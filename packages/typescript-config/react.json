@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "React SPA (Vite)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": ["vite/client"],
+    // ! 타입 전용 import 는 반드시 `import type` 으로 — 번들러가 지워도 되는지 파일 하나만 보고 알 수 있다.
+    "verbatimModuleSyntax": true,
+    // ! enum·namespace·parameter property 처럼 런타임 코드를 만드는 TS 문법 금지.
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "useDefineForClassFields": true
+  }
+}

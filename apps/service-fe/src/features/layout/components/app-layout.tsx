@@ -1,0 +1,34 @@
+import { Link, Outlet } from '@tanstack/react-router';
+import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+
+import { APP_NAME } from '@/shared/config/app';
+
+const NAV_ITEMS = [
+  { to: '/', label: '홈' },
+  { to: '/about', label: '소개' },
+] as const;
+
+export function AppLayout() {
+  return (
+    <div className="min-h-svh">
+      <header className="border-b">
+        <nav className="mx-auto flex max-w-5xl items-center gap-6 p-4 text-sm">
+          <span className="font-semibold">{APP_NAME}</span>
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: true }}
+              className="text-muted-foreground data-[status=active]:font-medium data-[status=active]:text-foreground"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <Outlet />
+      {/* ! 개발 서버에서만 보인다. 운영 빌드에서는 TanStack 이 no-op 으로 바꾼다. */}
+      {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
+    </div>
+  );
+}

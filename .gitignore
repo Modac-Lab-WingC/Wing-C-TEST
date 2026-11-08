@@ -1,0 +1,28 @@
+# dependencies
+node_modules
+
+# build / cache
+dist
+coverage
+.turbo
+*.tsbuildinfo
+
+# env — .env.example 만 커밋한다
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# os / editor
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# claude code (개인 설정)
+.claude/settings.local.json

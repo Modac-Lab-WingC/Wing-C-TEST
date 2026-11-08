@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Node (NestJS, ESM)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    // ! Nest DI 는 생성자 파라미터 타입을 런타임 메타데이터로 읽는다.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    // ! DTO/엔티티는 데코레이터로 채워지므로 생성자 초기화를 강제하지 않는다.
+    "strictPropertyInitialization": false,
+    "sourceMap": true,
+    "declaration": false,
+    "removeComments": true
+  }
+}

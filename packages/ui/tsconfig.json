@@ -1,0 +1,9 @@
+{
+  "extends": "@wing/typescript-config/react-library.json",
+  "compilerOptions": {
+    "paths": {
+      "@wing/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

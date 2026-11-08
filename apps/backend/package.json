@@ -1,0 +1,71 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#domain/*": {
+      "types": "./src/domain/*",
+      "source": "./src/domain/*",
+      "default": "./dist/domain/*"
+    },
+    "#application/*": {
+      "types": "./src/application/*",
+      "source": "./src/application/*",
+      "default": "./dist/application/*"
+    },
+    "#infrastructure/*": {
+      "types": "./src/infrastructure/*",
+      "source": "./src/infrastructure/*",
+      "default": "./dist/infrastructure/*"
+    },
+    "#presentation/*": {
+      "types": "./src/presentation/*",
+      "source": "./src/presentation/*",
+      "default": "./dist/presentation/*"
+    },
+    "#module/*": {
+      "types": "./src/module/*",
+      "source": "./src/module/*",
+      "default": "./dist/module/*"
+    }
+  },
+  "scripts": {
+    "dev": "nest start --watch",
+    "debug": "nest start --debug 0.0.0.0:9229 --watch",
+    "build": "nest build -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "migration:generate": "nest build -p tsconfig.build.json && typeorm migration:generate -p -d dist/infrastructure/persistence/common/data-source.js",
+    "migration:check": "nest build -p tsconfig.build.json && typeorm migration:generate --check -d dist/infrastructure/persistence/common/data-source.js src/migrations/schema-drift",
+    "migration:create": "typeorm migration:create",
+    "migration:run": "nest build -p tsconfig.build.json && typeorm migration:run -d dist/infrastructure/persistence/common/data-source.js",
+    "migration:revert": "nest build -p tsconfig.build.json && typeorm migration:revert -d dist/infrastructure/persistence/common/data-source.js",
+    "migration:show": "nest build -p tsconfig.build.json && typeorm migration:show -d dist/infrastructure/persistence/common/data-source.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/config": "catalog:",
+    "@nestjs/core": "catalog:",
+    "@nestjs/platform-express": "catalog:",
+    "@nestjs/typeorm": "catalog:",
+    "mysql2": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "typeorm": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "catalog:",
+    "@nestjs/schematics": "catalog:",
+    "@types/express": "catalog:",
+    "@types/node": "catalog:",
+    "@wing/eslint-config": "workspace:*",
+    "@wing/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

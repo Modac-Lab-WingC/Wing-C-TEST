@@ -1,0 +1,32 @@
+# .claude/docs — 에이전트용 문서 인덱스
+
+작업 대상에 맞는 문서만 읽는다. 각 앱 폴더의 `CLAUDE.md` 가 해당 문서를 자동으로 불러오므로,
+앱 안의 파일을 다루기 시작하면 그 앱 문서는 이미 컨텍스트에 있다.
+
+| 문서                                 | 언제 읽나                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| [onboarding.md](./onboarding.md)     | 처음 세팅·매일 개발 흐름·Claude Code 환경·문제 해결 (새 팀원은 여기부터)      |
+| [architecture.md](./architecture.md) | 전체 구조, 포트·경로, 요청 흐름(nginx / Vite proxy), 서비스 간 관계           |
+| [frontend.md](./frontend.md)         | admin-fe·service-fe 공통 — 폴더 구조, TanStack Router, 레이어 규칙, 코드 규칙 |
+| [admin-fe.md](./admin-fe.md)         | admin-fe 고유 사항 — `/admin` basepath, 포트, 현재 라우트·feature             |
+| [service-fe.md](./service-fe.md)     | service-fe 고유 사항 — `/admin` 경로 금지, 포트, 현재 라우트·feature          |
+| [backend.md](./backend.md)           | NestJS — Clean Architecture 레이어, `#별칭`, 엔드포인트 추가 레시피, 테스트   |
+| [ui.md](./ui.md)                     | `@wing/ui` — shadcn 컴포넌트 추가·사용, 테마 토큰                             |
+| [tooling.md](./tooling.md)           | catalog·의존성 추가, ESLint/TS 설정 패키지, Turborepo, Docker, CI             |
+
+## 공통 원칙 (모든 작업)
+
+- 루트에서 `pnpm --filter <앱>` 으로 실행한다. 앱 디렉터리로 `cd` 하지 않는다.
+- 외부 의존성 버전은 `pnpm-workspace.yaml` 의 `catalog` 에만 적는다. package.json 은 `"catalog:"`.
+- 끝내기 전에 `pnpm check` (lint + typecheck + build) 와 `pnpm format:check` 를 통과시킨다.
+  lint 는 `--max-warnings 0` 이라 warning 도 실패다.
+- ESLint 규칙을 `eslint-disable` 로 끄지 않는다. 규칙에 걸리면 구조를 고친다. 정말 예외가 필요하면
+  `packages/eslint-config` 에 이유와 함께 추가하고 사용자에게 알린다.
+- 버전이 학습 시점보다 새롭다(React 19.3, NestJS 12, Vite 8, Tailwind 4, TS 6, ESLint 10).
+  API 가 확실하지 않으면 추측하지 말고 llms.txt 를 먼저 읽는다:
+  - shadcn/ui https://ui.shadcn.com/llms.txt
+  - NestJS https://docs.nestjs.com/llms.txt
+  - React https://react.dev/llms.txt
+  - Vite https://vite.dev/llms.txt
+  - Turborepo https://turborepo.com/llms.txt
+  - TanStack Router https://tanstack.com/router/latest/docs/framework/react/overview

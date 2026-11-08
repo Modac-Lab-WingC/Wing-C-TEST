@@ -1,0 +1,43 @@
+# service-fe
+
+사용자용 SPA. 구조·규칙은 [frontend.md](./frontend.md) 를 따르고, 여기에는 service-fe 에만 해당하는 것만 적는다.
+
+| 항목         | 값                                                   |
+| ------------ | ---------------------------------------------------- |
+| 위치         | `apps/service-fe`                                    |
+| URL (Docker) | `http://localhost/`                                  |
+| URL (로컬)   | `http://localhost:5173/`                             |
+| Vite `base`  | `/`                                                  |
+| API          | `/api/*` → Vite proxy → backend (`API_PROXY_TARGET`) |
+| 실행         | `pnpm --filter service-fe dev`                       |
+
+## ⛔ 사용자는 /admin 으로 갈 수 없다
+
+`/admin` 이하는 admin-fe 전용이다. service-fe 에서는 **라우트도, 링크도, 이동도 만들 수 없다.** 네 겹으로 막혀 있다.
+
+| 단계        | 무엇이 막나                                                                                                    | 위치                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| ESLint      | `createFileRoute('/admin…')`, `'/admin…'` 문자열·템플릿, `https://…/admin…` (href·Link·navigate·redirect 전부) | `eslint.config.js` → `reservedPathPrefixes`       |
+| 라우트 트리 | 생성된 `route-tree.gen.ts` 에 `/admin` 이하 URL 이 있으면 lint·typecheck·build 실패                            | `scripts/reserved-routes.ts`, `pnpm routes:check` |
+| Vite        | dev 중 라우트가 생기면 에러 오버레이, build 실패                                                               | `reservedRoutesGuard()`                           |
+| 서버        | service-fe 서버(5173, preview)로 들어온 `/admin…` 요청은 **403**                                               | `blockReservedPaths()`                            |
+
+- `/administrator` 처럼 접두사만 같은 경로는 허용된다(정확히 `/admin` 또는 `/admin/…` 만 금지, 대소문자 무시).
+- 관리자 기능이 필요하면 **admin-fe 에 만든다.** 이 규칙을 우회하거나 끄지 않는다.
+- 금지 목록을 바꿔야 하면 `scripts/reserved-routes.ts` 의 `RESERVED_ROUTE_PREFIXES` 와
+  `eslint.config.js` 의 `reservedPathPrefixes` 를 함께 바꾸고 사용자에게 확인받는다.
+
+## 현재 상태
+
+| 라우트 (URL) | 파일                    | 내용                        |
+| ------------ | ----------------------- | --------------------------- |
+| `/`          | `src/routes/index.tsx`  | 서비스 홈 + backend 헬스    |
+| `/about`     | `src/routes/about.tsx`  | 소개                        |
+| (not found)  | `src/routes/__root.tsx` | `shared/ui/route-not-found` |
+
+| feature        | 내용                                                   |
+| -------------- | ------------------------------------------------------ |
+| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools |
+| `health-check` | `GET /api/health` 호출·표시                            |
+
+화면·feature 를 추가하면 이 표를 갱신한다.

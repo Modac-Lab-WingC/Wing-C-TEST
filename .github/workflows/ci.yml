@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint · Typecheck · Build · Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 3306
+      DATABASE_USERNAME: wing
+      DATABASE_PASSWORD: wing
+      DATABASE_NAME: wing
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: wing
+          MYSQL_USER: wing
+          MYSQL_PASSWORD: wing
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=3s
+          --health-timeout=3s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # ! pnpm 버전은 루트 package.json 의 packageManager 를 따른다.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Turbo cache
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint · Typecheck · Build
+        run: pnpm turbo run lint typecheck build --cache-dir=.turbo/cache
+
+      - name: DB migrations
+        run: pnpm --filter backend migration:run
+
+      - name: Schema drift (ORM entity ↔ migrations)
+        run: pnpm --filter backend migration:check
+
+  docker:
+    name: Docker compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate compose file
+        run: docker compose config -q
+
+      - name: Build dev image
+        run: docker compose build
+
+      # ! 실제로 띄워서 nginx → backend / service-fe / admin-fe 라우팅까지 확인한다.
+      - name: Smoke test
+        run: |
+          docker compose up -d
+          for i in $(seq 1 60); do
+            curl -sf http://localhost/api/health && break
+            sleep 5
+          done
+          curl -sf http://localhost/api/health
+          curl -sf http://localhost/ | grep -q '<div id="root">'
+          curl -sf http://localhost/admin/ | grep -q '<div id="root">'
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Down
+        if: always()
+        run: docker compose down -v
