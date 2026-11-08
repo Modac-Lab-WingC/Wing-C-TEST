@@ -18,7 +18,7 @@ pnpm workspace + Turborepo 모노레포.
 | [.claude/docs/admin-fe.md](.claude/docs/admin-fe.md)         | admin-fe 고유 사항                                     |
 | [.claude/docs/service-fe.md](.claude/docs/service-fe.md)     | service-fe 고유 사항 (`/admin` 금지)                   |
 | [.claude/docs/backend.md](.claude/docs/backend.md)           | NestJS 레이어, `#별칭`, 엔드포인트 추가 레시피         |
-| [.claude/docs/ui.md](.claude/docs/ui.md)                     | `@wing/ui`, shadcn 추가, 테마 토큰                     |
+| [.claude/docs/ui.md](.claude/docs/ui.md)                     | shadcn 사용법 (추가·블록·사용·테마)                    |
 | [.claude/docs/tooling.md](.claude/docs/tooling.md)           | catalog, 설정 패키지, Turborepo, Docker, CI, 훅        |
 
 ## 꼭 지킬 것

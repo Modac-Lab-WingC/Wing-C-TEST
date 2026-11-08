@@ -3,3 +3,6 @@ coverage
 .turbo
 pnpm-lock.yaml
 **/*.gen.ts
+packages/ui/src/components
+packages/ui/src/hooks
+packages/ui/src/lib/utils.ts

@@ -16,11 +16,10 @@
   "dependencies": {
     "@fontsource-variable/geist": "catalog:",
     "class-variance-authority": "catalog:",
-    "clsx": "catalog:",
+    "cn": "catalog:",
     "lucide-react": "catalog:",
     "radix-ui": "catalog:",
     "shadcn": "catalog:",
-    "tailwind-merge": "catalog:",
     "tw-animate-css": "catalog:"
   },
   "peerDependencies": {

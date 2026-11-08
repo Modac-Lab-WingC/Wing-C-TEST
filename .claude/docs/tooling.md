@@ -7,6 +7,7 @@ pnpm install
 pnpm dev                       # 3개 앱 동시 실행 (turbo)
 pnpm check                     # lint + typecheck + build  ← 끝내기 전에 반드시
 pnpm format / format:check     # prettier
+pnpm ui:add <c> / ui:block:admin <b> / ui:block:service <b> / ui:docs <c> / ui:search   # shadcn → ui.md
 pnpm --filter <앱> <script>    # 앱 하나만 (admin-fe | service-fe | backend | @wing/ui)
 pnpm docker:up                 # 전체를 http://localhost 로 (포그라운드 + 자동 재시작 감시)
 pnpm docker:up:bg              # 백그라운드로만 띄움 (감시 없음)

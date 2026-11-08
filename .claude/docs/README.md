@@ -3,16 +3,16 @@
 작업 대상에 맞는 문서만 읽는다. 각 앱 폴더의 `CLAUDE.md` 가 해당 문서를 자동으로 불러오므로,
 앱 안의 파일을 다루기 시작하면 그 앱 문서는 이미 컨텍스트에 있다.
 
-| 문서                                 | 언제 읽나                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| [onboarding.md](./onboarding.md)     | 처음 세팅·매일 개발 흐름·Claude Code 환경·문제 해결 (새 팀원은 여기부터)      |
-| [architecture.md](./architecture.md) | 전체 구조, 포트·경로, 요청 흐름(nginx / Vite proxy), 서비스 간 관계           |
-| [frontend.md](./frontend.md)         | admin-fe·service-fe 공통 — 폴더 구조, TanStack Router, 레이어 규칙, 코드 규칙 |
-| [admin-fe.md](./admin-fe.md)         | admin-fe 고유 사항 — `/admin` basepath, 포트, 현재 라우트·feature             |
-| [service-fe.md](./service-fe.md)     | service-fe 고유 사항 — `/admin` 경로 금지, 포트, 현재 라우트·feature          |
-| [backend.md](./backend.md)           | NestJS — Clean Architecture 레이어, `#별칭`, 엔드포인트 추가 레시피, 테스트   |
-| [ui.md](./ui.md)                     | `@wing/ui` — shadcn 컴포넌트 추가·사용, 테마 토큰                             |
-| [tooling.md](./tooling.md)           | catalog·의존성 추가, ESLint/TS 설정 패키지, Turborepo, Docker, CI             |
+| 문서                                 | 언제 읽나                                                                               |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
+| [onboarding.md](./onboarding.md)     | 처음 세팅·매일 개발 흐름·Claude Code 환경·문제 해결 (새 팀원은 여기부터)                |
+| [architecture.md](./architecture.md) | 전체 구조, 포트·경로, 요청 흐름(nginx / Vite proxy), 서비스 간 관계                     |
+| [frontend.md](./frontend.md)         | admin-fe·service-fe 공통 — 폴더 구조, TanStack Router, 레이어 규칙, 코드 규칙           |
+| [admin-fe.md](./admin-fe.md)         | admin-fe 고유 사항 — `/admin` basepath, 포트, 현재 라우트·feature                       |
+| [service-fe.md](./service-fe.md)     | service-fe 고유 사항 — `/admin` 경로 금지, 포트, 현재 라우트·feature                    |
+| [backend.md](./backend.md)           | NestJS — Clean Architecture 레이어, `#별칭`, 엔드포인트 추가 레시피, 테스트             |
+| [ui.md](./ui.md)                     | shadcn 사용법 — 컴포넌트·블록 추가 명령, 어디에 두나, 원본 유지, 사용 예, 테마·다크모드 |
+| [tooling.md](./tooling.md)           | catalog·의존성 추가, ESLint/TS 설정 패키지, Turborepo, Docker, CI                       |
 
 ## 공통 원칙 (모든 작업)
 

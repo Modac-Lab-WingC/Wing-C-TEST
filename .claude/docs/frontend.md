@@ -11,7 +11,7 @@ apps/<앱>/
 ├── index.html                # <script src="/src/app/main.tsx">
 ├── vite.config.ts            # base, port, /api proxy, tanstackRouter() 플러그인
 ├── tsr.config.json           # TanStack Router 생성기 설정 (vite 플러그인·CLI 공용)
-├── components.json           # shadcn CLI 설정 (ui 는 @wing/ui 로 간다)
+├── components.json           # shadcn CLI 설정 — 기본 컴포넌트는 @wing/ui, 블록은 src/shared/ui (→ ui.md)
 ├── eslint.config.js          # createReactAppConfig(...)
 ├── tsconfig.json             # solution — tsconfig.app.json(src) + tsconfig.node.json(vite.config)
 └── src/

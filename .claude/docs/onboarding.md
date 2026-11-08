@@ -58,7 +58,7 @@ pnpm docker:up      # 띄워두고 코드만 고친다 (Ctrl+C 로 종료, 또�
 - 커밋 전: `pnpm check && pnpm format:check`
 - DB 초기화: `pnpm db:reset` (데이터 전부 삭제)
 
-호스트에서 하는 작업(Docker 안이 아님): `pnpm check`, `pnpm format`, `pnpm ui:add <컴포넌트>`,
+호스트에서 하는 작업(Docker 안이 아님): `pnpm check`, `pnpm format`, `pnpm ui:add <컴포넌트>` · `pnpm ui:block:admin|service <블록>`(→ [ui.md](./ui.md)),
 `pnpm --filter backend migration:*`(Docker 의 MySQL `localhost:3306` 에 붙는다), 의존성 추가(`pnpm install`).
 
 Docker 없이 하려면: `pnpm db:up` (MySQL 만) → `pnpm dev` → `localhost:5173`, `localhost:5174/admin/`, `localhost:3000/api`.

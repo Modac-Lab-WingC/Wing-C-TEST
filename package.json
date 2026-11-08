@@ -17,6 +17,10 @@
     "db:up": "docker compose up -d --wait mysql",
     "db:reset": "docker compose rm -sfv mysql && docker volume rm -f wing_mysql-data && docker compose up -d --wait mysql",
     "ui:add": "pnpm --filter @wing/ui exec shadcn add",
+    "ui:block:admin": "pnpm --filter @wing/ui exec shadcn add -c ../../apps/admin-fe",
+    "ui:block:service": "pnpm --filter @wing/ui exec shadcn add -c ../../apps/service-fe",
+    "ui:docs": "pnpm --filter @wing/ui exec shadcn docs",
+    "ui:search": "pnpm --filter @wing/ui exec shadcn search",
     "docker:up:bg": "docker compose up --build -d"
   },
   "devDependencies": {
