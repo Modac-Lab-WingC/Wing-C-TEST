@@ -1,0 +1,28 @@
+name: Setup
+description: pnpm, Node, 의존성 설치, Turbo 캐시 복원
+
+inputs:
+  cache-key:
+    description: Turbo 캐시를 job 별로 나누는 키
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Turbo cache
+      uses: actions/cache@v6
+      with:
+        path: .turbo/cache
+        key: turbo-${{ inputs.cache-key }}-${{ runner.os }}-${{ github.sha }}
+        restore-keys: turbo-${{ inputs.cache-key }}-${{ runner.os }}-

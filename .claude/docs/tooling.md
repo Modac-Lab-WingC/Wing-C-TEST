@@ -70,14 +70,23 @@ pnpm db:reset                  # MySQL 데이터 초기화
 
 ## CI (`.github/workflows/ci.yml`)
 
-PR·main push 마다:
+앱별 job 으로 나뉘고, **바뀐 앱만** 돈다(`dorny/paths-filter`). 공통 설치는 `.github/actions/setup`(composite action).
 
-1. `check` job (MySQL 서비스 포함) — `pnpm install --frozen-lockfile` → `format:check` → `turbo run lint typecheck build`
-   → `migration:run` → `migration:check`(스키마 drift)
-2. `docker` job — `docker compose build` → 띄워서 `/api/health`, `/`, `/admin/` 스모크 테스트
+| job          | 언제 도나                                               | 하는 일                                                                       |
+| ------------ | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `format`     | 항상                                                    | `pnpm format:check`                                                           |
+| `admin-fe`   | `apps/admin-fe/**` 또는 공용 파일 변경                  | lint → typecheck → build (`--filter=admin-fe...`, `@wing/ui` 포함)            |
+| `service-fe` | `apps/service-fe/**` 또는 공용 파일 변경                | `/admin` 라우트 검사 → lint → typecheck → build                               |
+| `backend`    | `apps/backend/**` 또는 공용 파일 변경                   | MySQL 서비스 + lint → typecheck → build → `migration:run` → `migration:check` |
+| `dev-env`    | `docker-compose.yml`·`.compose/**`·`.dockerignore` 변경 | compose 로 전체를 띄워 `/`, `/admin/`, `/api/health`, `5173/admin`=403 확인   |
+| `CI OK`      | 항상 (마지막)                                           | 위 job 이 모두 success 또는 skipped 면 통과                                   |
 
-로컬에서 `pnpm db:up` 후 `pnpm check && pnpm format:check && pnpm --filter backend migration:check`
-가 통과하면 CI 1단계도 통과한다.
+- 공용 파일: `packages/**`, 루트 `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.github/**`.
+  이것들이 바뀌면 세 앱 job 이 모두 돈다.
+- 브랜치 보호 규칙의 required check 는 **`CI OK` 하나만** 걸면 된다(건너뛴 job 때문에 PR 이 막히지 않는다).
+- 새 앱을 추가하면 `changes` 의 filter·outputs, 앱 job, `CI OK` 의 `needs` 에 같이 추가한다.
+
+로컬에서 같은 검사: `pnpm check && pnpm format:check && pnpm --filter backend migration:check` (`pnpm db:up` 필요).
 
 ## Claude Code 훅 (`.claude/settings.json`)
 
