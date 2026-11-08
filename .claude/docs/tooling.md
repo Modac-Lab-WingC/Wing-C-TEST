@@ -72,14 +72,13 @@ pnpm db:reset                  # MySQL 데이터 초기화
 
 앱별 job 으로 나뉘고, **바뀐 앱만** 돈다(`dorny/paths-filter`). 공통 설치는 `.github/actions/setup`(composite action).
 
-| job          | 언제 도나                                               | 하는 일                                                                       |
-| ------------ | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `format`     | 항상                                                    | `pnpm format:check`                                                           |
-| `admin-fe`   | `apps/admin-fe/**` 또는 공용 파일 변경                  | lint → typecheck → build (`--filter=admin-fe...`, `@wing/ui` 포함)            |
-| `service-fe` | `apps/service-fe/**` 또는 공용 파일 변경                | `/admin` 라우트 검사 → lint → typecheck → build                               |
-| `backend`    | `apps/backend/**` 또는 공용 파일 변경                   | MySQL 서비스 + lint → typecheck → build → `migration:run` → `migration:check` |
-| `dev-env`    | `docker-compose.yml`·`.compose/**`·`.dockerignore` 변경 | compose 로 전체를 띄워 `/`, `/admin/`, `/api/health`, `5173/admin`=403 확인   |
-| `CI OK`      | 항상 (마지막)                                           | 위 job 이 모두 success 또는 skipped 면 통과                                   |
+| job          | 언제 도나                                | 하는 일                                                                       |
+| ------------ | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `format`     | 항상                                     | `pnpm format:check`                                                           |
+| `admin-fe`   | `apps/admin-fe/**` 또는 공용 파일 변경   | lint → typecheck → build (`--filter=admin-fe...`, `@wing/ui` 포함)            |
+| `service-fe` | `apps/service-fe/**` 또는 공용 파일 변경 | `/admin` 라우트 검사 → lint → typecheck → build                               |
+| `backend`    | `apps/backend/**` 또는 공용 파일 변경    | MySQL 서비스 + lint → typecheck → build → `migration:run` → `migration:check` |
+| `CI OK`      | 항상 (마지막)                            | 위 job 이 모두 success 또는 skipped 면 통과                                   |
 
 - 공용 파일: `packages/**`, 루트 `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.github/**`.
   이것들이 바뀌면 세 앱 job 이 모두 돈다.

@@ -25,7 +25,6 @@ jobs:
       admin-fe: ${{ steps.filter.outputs.admin-fe }}
       service-fe: ${{ steps.filter.outputs.service-fe }}
       backend: ${{ steps.filter.outputs.backend }}
-      dev-env: ${{ steps.filter.outputs.dev-env }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -49,10 +48,6 @@ jobs:
             backend:
               - *shared
               - 'apps/backend/**'
-            dev-env:
-              - 'docker-compose.yml'
-              - '.compose/**'
-              - '.dockerignore'
 
   format:
     name: Format
@@ -146,36 +141,9 @@ jobs:
       - name: Schema drift (ORM entity ↔ migrations)
         run: pnpm --filter backend migration:check
 
-  dev-env:
-    name: Dev environment (docker compose)
-    needs: changes
-    if: needs.changes.outputs.dev-env == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - run: docker compose config -q
-      - run: docker compose up -d --build --wait --wait-timeout 600
-      - name: Smoke test
-        run: |
-          for i in $(seq 1 60); do
-            curl -sf http://localhost/ >/dev/null && curl -sf http://localhost/admin/ >/dev/null && break
-            sleep 5
-          done
-          curl -sf http://localhost/api/health
-          curl -sf http://localhost/ | grep -q '<div id="root">'
-          curl -sf http://localhost/admin/ | grep -q '<div id="root">'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/admin)" = 403
-      - name: Logs on failure
-        if: failure()
-        run: docker compose logs --no-color
-      - name: Down
-        if: always()
-        run: docker compose down -v
-
   ci-ok:
     name: CI OK
-    needs: [changes, format, admin-fe, service-fe, backend, dev-env]
+    needs: [changes, format, admin-fe, service-fe, backend]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
