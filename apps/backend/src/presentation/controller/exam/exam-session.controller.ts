@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 
 import { ExamService } from '#application/service/exam/exam.service.js';
-import { ExamRunService } from '#application/service/exam/exam-run.service.js';
+import { ExamRunService, type FinalSubmissionReceipt } from '#application/service/exam/exam-run.service.js';
 import type { ExamSessionView } from '#application/service/exam/exam-views.js';
 import {
   FacilitatorService,
@@ -91,7 +91,10 @@ export class ExamSessionController {
 
   @Post('submissions')
   @HttpCode(HttpStatus.OK)
-  submit(@Param('sessionId') sessionId: string, @Body() body: unknown): Promise<PublicCheckReport> {
+  submit(
+    @Param('sessionId') sessionId: string,
+    @Body() body: unknown,
+  ): Promise<PublicCheckReport | FinalSubmissionReceipt> {
     return mapExamErrors(() => this.runs.submit(sessionId, readSubmitRequest(body)));
   }
 }

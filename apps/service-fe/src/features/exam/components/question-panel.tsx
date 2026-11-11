@@ -44,6 +44,16 @@ function viewOf(session: ExamSession, stage: Stage): StageView {
   return { problem: session.readme, materials: session.materials, closed: isFinished(session) };
 }
 
+function stageNotice(session: ExamSession): string {
+  if (isFinished(session)) {
+    return '최종 제출을 마쳤습니다. 1·2단계 문제와 받은 자료만 다시 볼 수 있습니다.';
+  }
+  if (session.stageTwo === null) {
+    return '이 과제는 2단계로 진행됩니다. 1단계를 제출하면 2단계(운영 상황 대응)가 열립니다.';
+  }
+  return '2단계 진행 중입니다. 1단계로 돌아가 자료를 더 보거나(남은 횟수 안에서) 1단계를 다시 제출할 수 있습니다.';
+}
+
 function StageSwitcher({
   session,
   stage,
@@ -81,15 +91,13 @@ function StageSwitcher({
           >
             {item.locked && <Lock className="size-3" />}
             {item.label} · {item.minutes}분
-            {session.stage === item.value && <span className="size-1.5 rounded-full bg-primary" aria-label="진행 중" />}
+            {!isFinished(session) && session.stage === item.value && (
+              <span className="size-1.5 rounded-full bg-primary" aria-label="진행 중" />
+            )}
           </button>
         ))}
       </div>
-      <p className="px-1 text-[11px] text-muted-foreground">
-        {session.stageTwo === null
-          ? '이 과제는 2단계로 진행됩니다. 1단계를 제출하면 2단계(운영 상황 대응)가 열립니다.'
-          : '2단계 진행 중입니다. 1단계로 돌아가 자료를 더 보거나(남은 횟수 안에서) 1단계를 다시 제출할 수 있습니다.'}
-      </p>
+      <p className="px-1 text-[11px] text-muted-foreground">{stageNotice(session)}</p>
     </div>
   );
 }

@@ -57,7 +57,13 @@ function bottomPanels(
   preview: PreviewState,
 ): Record<BottomTab, ReactNode> {
   return {
-    results: <PublicCheckPanel result={actions.result ?? session.lastCheck} running={actions.running} />,
+    results: (
+      <PublicCheckPanel
+        result={actions.result ?? session.lastCheck}
+        running={actions.running}
+        finished={isFinished(session)}
+      />
+    ),
     terminal: <TerminalPanel terminal={terminal} />,
     preview: <PreviewPanel preview={preview} />,
   };
@@ -97,7 +103,7 @@ export function ExamWorkbench({ sessionId }: { sessionId: string }) {
         onSubmit={() => {
           setBottomTab('results');
           setViewStage(null);
-          void actions.submit(stage, stage === 'stage2');
+          void actions.submit(stage);
         }}
       />
       <WorkbenchNotice session={session} error={actions.error ?? workspace.error} />

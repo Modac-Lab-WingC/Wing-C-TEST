@@ -7,6 +7,7 @@ import type { PublicCheck } from '@/features/exam/types/exam';
 interface PublicCheckPanelProps {
   result: CheckResult | null;
   running: string | null;
+  finished: boolean;
 }
 
 function CheckRow({ check }: { check: PublicCheck }) {
@@ -55,7 +56,15 @@ function Summary({ result }: { result: CheckResult }) {
   );
 }
 
-export function PublicCheckPanel({ result, running }: PublicCheckPanelProps) {
+export function PublicCheckPanel({ result, running, finished }: PublicCheckPanelProps) {
+  if (finished) {
+    return (
+      <p className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
+        <CheckCircle2 className="size-4 text-primary" />
+        최종 제출을 마쳤습니다. 수고하셨습니다.
+      </p>
+    );
+  }
   if (running !== null && result === null) {
     return (
       <p className="flex items-center gap-2 p-3 text-xs text-muted-foreground">

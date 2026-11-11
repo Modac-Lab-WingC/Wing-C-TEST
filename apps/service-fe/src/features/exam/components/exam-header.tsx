@@ -19,6 +19,23 @@ interface ExamHeaderProps {
   onSubmit: () => void;
 }
 
+function StageStatus({ session }: { session: ExamSession }) {
+  if (isFinished(session)) {
+    return <Badge variant="outline">제출 완료</Badge>;
+  }
+  const stageTwo = session.stageTwo;
+  return (
+    <>
+      <Badge variant="outline">{stageName(session.stage)}</Badge>
+      {stageTwo === null ? (
+        <Countdown startedAt={session.startedAt} limitMin={session.timeLimitMin} />
+      ) : (
+        <Countdown startedAt={stageTwo.startedAt} limitMin={stageTwo.timeLimitMin} />
+      )}
+    </>
+  );
+}
+
 export function ExamHeader({
   session,
   stage,
@@ -30,16 +47,10 @@ export function ExamHeader({
   onSubmit,
 }: ExamHeaderProps) {
   const finished = isFinished(session);
-  const stageTwo = session.stageTwo;
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4 text-sm">
       <h1 className="truncate font-semibold">{session.title}</h1>
-      <Badge variant="outline">{stageName(session.stage)}</Badge>
-      {stageTwo === null ? (
-        <Countdown startedAt={session.startedAt} limitMin={session.timeLimitMin} />
-      ) : (
-        <Countdown startedAt={stageTwo.startedAt} limitMin={stageTwo.timeLimitMin} />
-      )}
+      <StageStatus session={session} />
       <div className="ml-auto flex items-center gap-2">
         <Button
           size="sm"

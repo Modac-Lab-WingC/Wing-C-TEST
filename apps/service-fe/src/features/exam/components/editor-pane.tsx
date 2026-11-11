@@ -83,7 +83,7 @@ export function EditorPane({ sessionId, workspace, readOnly }: EditorPaneProps) 
   return (
     <ResizablePanelGroup orientation="horizontal">
       <ResizablePanel defaultSize={TREE_DEFAULT_SIZE} minSize={TREE_MIN_SIZE}>
-        <FileExplorer sessionId={sessionId} workspace={workspace} />
+        <FileExplorer sessionId={sessionId} workspace={workspace} readOnly={readOnly} />
       </ResizablePanel>
       <ResizableHandle />
       <ResizablePanel>

@@ -1,9 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import type { ExamStage } from '#domain/entity/exam/exam-session.entity.js';
-import { applySubmission, assertCanSubmit, withLastCheck } from '#domain/model/exam/session-rules.js';
+import type { ExamStage, SubmissionRecord } from '#domain/entity/exam/exam-session.entity.js';
+import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
+import {
+  appendSubmissionRecord,
+  applyFinalSubmission,
+  applyStageSubmission,
+  assertCanSubmit,
+  withLastCheck,
+} from '#domain/model/exam/session-rules.js';
 import { parseTerminalCommand, TERMINAL_HELP, type TerminalResult } from '#domain/model/exam/terminal-commands.js';
 import type { PublicCheckReport, TestRunReport } from '#domain/model/exam/test-report.js';
+import type { GradeOutcome } from '#domain/repository/exam/exam-runner.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -17,6 +25,10 @@ import {
 import { nowIso, requireSessionContext } from './session-access.js';
 import { SubmissionArchiver } from './submission-archiver.js';
 
+export interface FinalSubmissionReceipt {
+  readonly finishedAt: string;
+}
+
 export interface SubmitRequest {
   readonly stage: ExamStage | null;
   readonly final: boolean;
@@ -26,8 +38,14 @@ function runLabel(kind: string): string {
   return `${kind}-${nowIso().replace(/[:.]/g, '-')}`;
 }
 
+function submissionRecord(stage: ExamStage, outcome: GradeOutcome): SubmissionRecord {
+  return { stage, submittedAt: nowIso(), setup: outcome.publicChecks.setup, resultPath: outcome.resultPath };
+}
+
 @Injectable()
 export class ExamRunService {
+  private readonly logger = new Logger(ExamRunService.name);
+
   constructor(
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
@@ -74,29 +92,53 @@ export class ExamRunService {
     return outcome.publicChecks;
   }
 
-  async submit(sessionId: string, request: SubmitRequest): Promise<PublicCheckReport> {
+  async submit(sessionId: string, request: SubmitRequest): Promise<PublicCheckReport | FinalSubmissionReceipt> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     const stage = request.stage ?? session.stage;
     assertCanSubmit(session, stage, request.final);
-    const workspaceDir = this.sessions.workspaceDir(sessionId);
-    const outDir = await this.sessions.outputDir(sessionId, runLabel(`grade-${stage}${request.final ? '-final' : ''}`));
-    const outcome = await this.runner.grade(exam, workspaceDir, outDir);
-    await this.archiver.archive({ sessionId, exam, stage, workspaceDir, isFinal: request.final }, outcome);
-    const submittedAt = nowIso();
     if (request.final) {
-      await this.archiver.markFinished(sessionId, new Date(submittedAt));
+      const finishedAt = nowIso();
+      await this.sessions.save(applyFinalSubmission(session, finishedAt));
+      await this.archiver.markFinished(sessionId, new Date(finishedAt));
+      void this.gradeFinalInBackground(sessionId, exam);
+      return { finishedAt };
     }
-    const latest = (await this.sessions.findById(sessionId)) ?? session;
-    await this.sessions.save(
-      applySubmission(latest, {
-        stage,
-        final: request.final,
-        submittedAt,
-        setup: outcome.publicChecks.setup,
-        resultPath: outcome.resultPath,
-        report: outcome.publicChecks,
-      }),
-    );
+    return this.gradeStage(sessionId, exam, stage);
+  }
+
+  private async gradeAndArchive(
+    sessionId: string,
+    exam: ExamPackage,
+    stage: ExamStage,
+    isFinal: boolean,
+  ): Promise<GradeOutcome> {
+    const workspaceDir = this.sessions.workspaceDir(sessionId);
+    const outDir = await this.sessions.outputDir(sessionId, runLabel(`grade-${stage}${isFinal ? '-final' : ''}`));
+    const outcome = await this.runner.grade(exam, workspaceDir, outDir);
+    await this.archiver.archive({ sessionId, exam, stage, workspaceDir, isFinal }, outcome);
+    return outcome;
+  }
+
+  private async gradeStage(sessionId: string, exam: ExamPackage, stage: ExamStage): Promise<PublicCheckReport> {
+    const outcome = await this.gradeAndArchive(sessionId, exam, stage, false);
+    const latest = await this.sessions.findById(sessionId);
+    if (latest !== null) {
+      await this.sessions.save(
+        applyStageSubmission(latest, { record: submissionRecord(stage, outcome), report: outcome.publicChecks }),
+      );
+    }
     return outcome.publicChecks;
+  }
+
+  private async gradeFinalInBackground(sessionId: string, exam: ExamPackage): Promise<void> {
+    try {
+      const outcome = await this.gradeAndArchive(sessionId, exam, 'stage2', true);
+      const latest = await this.sessions.findById(sessionId);
+      if (latest !== null) {
+        await this.sessions.save(appendSubmissionRecord(latest, submissionRecord('stage2', outcome)));
+      }
+    } catch (error) {
+      this.logger.error(`최종 제출 채점 실패: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }

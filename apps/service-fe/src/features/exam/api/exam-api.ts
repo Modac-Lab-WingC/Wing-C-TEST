@@ -63,11 +63,15 @@ export function checkPublicCriteria(sessionId: string): Promise<PublicCheckRepor
   return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/public-checks'));
 }
 
-export function submitExam(
-  sessionId: string,
-  request: { stage: ExamStage; final: boolean },
-): Promise<PublicCheckReport> {
-  return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/submissions'), request);
+export function submitStage(sessionId: string, stage: ExamStage): Promise<PublicCheckReport> {
+  return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/submissions'), { stage, final: false });
+}
+
+export function submitFinal(sessionId: string): Promise<{ finishedAt: string }> {
+  return sendJson<{ finishedAt: string }>('POST', sessionPath(sessionId, '/submissions'), {
+    stage: 'stage2',
+    final: true,
+  });
 }
 
 export function chatWithAssistant(

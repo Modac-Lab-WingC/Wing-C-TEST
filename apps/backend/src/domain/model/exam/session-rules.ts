@@ -1,12 +1,13 @@
 import { ExamRuleViolationError } from '#domain/entity/exam/exam-rule-violation.error.js';
-import type { ExamSession, ExamStage, LastCheckRecord } from '#domain/entity/exam/exam-session.entity.js';
+import type {
+  ExamSession,
+  ExamStage,
+  LastCheckRecord,
+  SubmissionRecord,
+} from '#domain/entity/exam/exam-session.entity.js';
 
-export interface SubmissionResult {
-  readonly stage: ExamStage;
-  readonly final: boolean;
-  readonly submittedAt: string;
-  readonly setup: string;
-  readonly resultPath: string;
+export interface StageSubmissionResult {
+  readonly record: SubmissionRecord;
   readonly report: unknown;
 }
 
@@ -38,16 +39,20 @@ export function withLastCheck(session: ExamSession, check: LastCheckRecord): Exa
   return { ...session, lastCheck: check };
 }
 
-export function applySubmission(session: ExamSession, result: SubmissionResult): ExamSession {
+export function applyFinalSubmission(session: ExamSession, finishedAt: string): ExamSession {
+  return { ...session, stage: 'stage2', finishedAt, lastCheck: null };
+}
+
+export function appendSubmissionRecord(session: ExamSession, record: SubmissionRecord): ExamSession {
+  return { ...session, submissions: [...session.submissions, record] };
+}
+
+export function applyStageSubmission(session: ExamSession, result: StageSubmissionResult): ExamSession {
+  const { submittedAt } = result.record;
   return {
-    ...session,
+    ...appendSubmissionRecord(session, result.record),
     stage: 'stage2',
-    stageTwoStartedAt: session.stageTwoStartedAt ?? result.submittedAt,
-    finishedAt: result.final ? result.submittedAt : (session.finishedAt ?? null),
-    submissions: [
-      ...session.submissions,
-      { stage: result.stage, submittedAt: result.submittedAt, setup: result.setup, resultPath: result.resultPath },
-    ],
-    lastCheck: { kind: 'submit', finishedAt: result.submittedAt, report: result.report },
+    stageTwoStartedAt: session.stageTwoStartedAt ?? submittedAt,
+    lastCheck: { kind: 'submit', finishedAt: submittedAt, report: result.report },
   };
 }

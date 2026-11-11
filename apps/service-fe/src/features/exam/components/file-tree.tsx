@@ -23,6 +23,7 @@ interface FileTreeProps {
   files: WorkspaceFileEntry[];
   activePath: string | null;
   operations: FileOperations;
+  readOnly: boolean;
   onOpen: (path: string) => void;
 }
 
@@ -38,13 +39,18 @@ function isMutable(node: FileTreeNode): boolean {
 function NodeMenu({
   node,
   operations,
+  readOnly,
   children,
 }: {
   node: FileTreeNode;
   operations: FileOperations;
+  readOnly: boolean;
   children: ReactNode;
 }) {
   const mutable = isMutable(node);
+  if (readOnly) {
+    return children;
+  }
   return (
     <ContextMenu
       onOpenChange={(open) => {
@@ -95,7 +101,7 @@ function paddingOf(depth: number): number {
 function FileRow(props: NodeProps) {
   const { node, depth, operations, onOpen } = props;
   return (
-    <NodeMenu node={node} operations={operations}>
+    <NodeMenu node={node} operations={operations} readOnly={props.readOnly}>
       <button
         type="button"
         style={{ paddingLeft: `${String(paddingOf(depth))}rem` }}
@@ -122,7 +128,7 @@ function FolderRow(props: NodeProps) {
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
     <div>
-      <NodeMenu node={node} operations={operations}>
+      <NodeMenu node={node} operations={operations} readOnly={props.readOnly}>
         <button
           type="button"
           style={{ paddingLeft: `${String(paddingOf(depth))}rem` }}
