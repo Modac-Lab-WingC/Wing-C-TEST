@@ -3,3 +3,5 @@
 **/.turbo
 **/coverage
 .git
+exam-packages
+.exam-data

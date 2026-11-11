@@ -74,11 +74,25 @@ services:
           action: restart
     ports:
       - '3000:3000'
+    volumes:
+      - .:/app
+      - pnpm-store:/pnpm/store
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /app/node_modules
+      - /app/apps/admin-fe/node_modules
+      - /app/apps/service-fe/node_modules
+      - /app/apps/backend/node_modules
+      - /app/packages/ui/node_modules
+      - /app/packages/eslint-config/node_modules
+      - /app/packages/typescript-config/node_modules
     depends_on:
       mysql:
         condition: service_healthy
     environment:
       PORT: 3000
+      EXAM_PACKAGES_DIR: /app/exam-packages
+      EXAM_DATA_DIR: /app/.exam-data
+      EXAM_DOCKER_HOST_DATA_DIR: ${PWD}/.exam-data
       DATABASE_HOST: mysql
       DATABASE_PORT: 3306
       DATABASE_USERNAME: wing
