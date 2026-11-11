@@ -22,11 +22,11 @@ function RouteComponent() {
     return <RouteNotFound />;
   }
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
+    <main key={report.sessionId} className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
       <Link to="/candidates" className="text-sm text-muted-foreground hover:text-foreground">
         ← 지원자 목록
       </Link>
-      <ReportHeader key={report.sessionId} report={report} />
+      <ReportHeader report={report} />
       <SubmissionSection submissions={report.submissions} />
       <RubricScoreSection
         title="① 결과 평가"
@@ -40,7 +40,7 @@ function RouteComponent() {
         scores={report.processScores}
         timeline={report.timeline}
       />
-      <ScoreConfirmForm key={report.sessionId} report={report} />
+      <ScoreConfirmForm report={report} />
       <InterviewQuestionSection report={report} />
       <ProcessTimeline timeline={report.timeline} />
     </main>

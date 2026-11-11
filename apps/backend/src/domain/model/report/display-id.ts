@@ -2,9 +2,12 @@ import type { ReportSessionRecord } from '#domain/entity/report/report-record.en
 
 const DISPLAY_NUMBER_WIDTH = 2;
 
-export function assignDisplayIds(sessions: readonly ReportSessionRecord[]): Map<string, string> {
-  const ordered = [...sessions].sort((left, right) => left.startedAt.getTime() - right.startedAt.getTime());
-  return new Map(
-    ordered.map((session, index) => [session.sessionId, `C-${String(index + 1).padStart(DISPLAY_NUMBER_WIDTH, '0')}`]),
-  );
+export function orderSessionIdsByStart(sessions: readonly ReportSessionRecord[]): string[] {
+  return [...sessions]
+    .sort((left, right) => left.startedAt.getTime() - right.startedAt.getTime())
+    .map((session) => session.sessionId);
+}
+
+export function formatDisplayId(displayNumber: number): string {
+  return `C-${String(displayNumber).padStart(DISPLAY_NUMBER_WIDTH, '0')}`;
 }

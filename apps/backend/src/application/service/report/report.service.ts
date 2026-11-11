@@ -4,9 +4,13 @@ import type { CandidateReportView, ReportSummaryView } from '#application/servic
 import { createUnknownExamInfo } from '#domain/entity/report/report-exam-info.entity.js';
 import type { ReportSessionRecord } from '#domain/entity/report/report-record.entity.js';
 import { ReportSessionNotFoundError } from '#domain/entity/report/report-session-not-found.error.js';
-import { assignDisplayIds } from '#domain/model/report/display-id.js';
+import { formatDisplayId, orderSessionIdsByStart } from '#domain/model/report/display-id.js';
 import { decideReportStatus } from '#domain/model/report/report-status.js';
 import { buildReportTimeline } from '#domain/model/report/report-timeline.js';
+import {
+  REPORT_DISPLAY_NUMBER_REPOSITORY,
+  type ReportDisplayNumberRepository,
+} from '#domain/repository/report/report-display-number.repository.js';
 import {
   REPORT_EXAM_INFO_REPOSITORY,
   type ReportExamInfoRepository,
@@ -21,11 +25,12 @@ export class ReportService {
   constructor(
     @Inject(REPORT_RECORD_REPOSITORY) private readonly records: ReportRecordRepository,
     @Inject(REPORT_EXAM_INFO_REPOSITORY) private readonly examInfos: ReportExamInfoRepository,
+    @Inject(REPORT_DISPLAY_NUMBER_REPOSITORY) private readonly displayNumbers: ReportDisplayNumberRepository,
   ) {}
 
   async listSummaries(): Promise<ReportSummaryView[]> {
     const sessions = await this.records.listSessions();
-    const displayIds = assignDisplayIds(sessions);
+    const displayIds = await this.loadDisplayIds(sessions);
     return Promise.all(sessions.map((session) => this.toSummary(session, displayIds)));
   }
 
@@ -34,12 +39,20 @@ export class ReportService {
     if (records === null) {
       throw new ReportSessionNotFoundError(sessionId);
     }
-    const displayIds = assignDisplayIds(await this.records.listSessions());
+    const displayIds = await this.loadDisplayIds(await this.records.listSessions());
     const summary = await this.toSummary(records.session, displayIds);
     return { ...summary, timeline: buildReportTimeline(records) };
   }
 
-  private async toSummary(session: ReportSessionRecord, displayIds: Map<string, string>): Promise<ReportSummaryView> {
+  private async loadDisplayIds(sessions: readonly ReportSessionRecord[]): Promise<ReadonlyMap<string, string>> {
+    const numbers = await this.displayNumbers.ensureNumbers(orderSessionIdsByStart(sessions), new Date());
+    return new Map([...numbers].map(([sessionId, displayNumber]) => [sessionId, formatDisplayId(displayNumber)]));
+  }
+
+  private async toSummary(
+    session: ReportSessionRecord,
+    displayIds: ReadonlyMap<string, string>,
+  ): Promise<ReportSummaryView> {
     const examInfo = await this.examInfos.findByExamId(session.examId);
     return {
       session,
