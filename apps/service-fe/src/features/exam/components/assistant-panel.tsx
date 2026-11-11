@@ -4,28 +4,31 @@ import { Bot, FilePen } from 'lucide-react';
 import { AssistantComposer } from '@/features/exam/components/assistant-composer';
 import { FacilitatorThread } from '@/features/exam/components/facilitator-thread';
 import { useAssistantChat, type AssistantChatOptions, type ChatEntry } from '@/features/exam/hooks/use-assistant-chat';
+import { MarkdownView } from '@/shared/ui/markdown-view';
 
 type AssistantPanelProps = AssistantChatOptions;
 
 function EntryBubble({ entry }: { entry: ChatEntry }) {
   return (
     <li className={cn('flex flex-col gap-1', entry.role === 'user' ? 'items-end' : 'items-start')}>
-      <div
-        className={cn(
-          'max-w-[90%] rounded-lg px-3 py-2 text-sm break-words whitespace-pre-wrap',
-          entry.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted',
-        )}
-      >
-        {entry.text}
-      </div>
+      {entry.role === 'user' ? (
+        <div className="max-w-[90%] rounded-lg bg-primary px-3 py-2 text-sm break-words whitespace-pre-wrap text-primary-foreground">
+          {entry.text}
+        </div>
+      ) : (
+        <div className="max-w-[90%] rounded-lg bg-muted px-3 py-2 break-words">
+          <MarkdownView source={entry.text} size="chat" />
+        </div>
+      )}
       {entry.edits.map((edit) => (
         <div
           key={edit.path}
-          className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground"
+          title={`${edit.path}\n${edit.summary}`}
+          className="grid h-12 w-full max-w-[90%] grid-cols-[auto_1fr] items-center gap-x-2 rounded-md border px-2.5 text-xs"
         >
-          <FilePen className="size-3.5" />
-          <span className="font-medium text-foreground">{edit.path}</span>
-          {edit.summary}
+          <FilePen className="row-span-2 size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate font-medium text-foreground">{edit.path}</span>
+          <span className="truncate text-muted-foreground">{edit.summary}</span>
         </div>
       ))}
     </li>
