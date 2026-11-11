@@ -6,3 +6,5 @@ pnpm-lock.yaml
 packages/ui/src/components
 packages/ui/src/hooks
 packages/ui/src/lib/utils.ts
+exam-packages
+.exam-data
