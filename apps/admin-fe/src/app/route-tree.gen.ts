@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './../routes/__root';
 import { Route as IndexRouteImport } from './../routes/index';
 import { Route as AboutRouteImport } from './../routes/about';
+import { Route as CandidatesIndexRouteImport } from './../routes/candidates/index';
+import { Route as CandidatesSessionIdRouteImport } from './../routes/candidates/$sessionId';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +24,49 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any);
+const CandidatesIndexRoute = CandidatesIndexRouteImport.update({
+  id: '/candidates/',
+  path: '/candidates/',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CandidatesSessionIdRoute = CandidatesSessionIdRouteImport.update({
+  id: '/candidates/$sessionId',
+  path: '/candidates/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/candidates/': typeof CandidatesIndexRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/candidates': typeof CandidatesIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/candidates/': typeof CandidatesIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/about';
+  fullPaths: '/' | '/about' | '/candidates/$sessionId' | '/candidates/';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/about';
-  id: '__root__' | '/' | '/about';
+  to: '/' | '/about' | '/candidates/$sessionId' | '/candidates';
+  id: '__root__' | '/' | '/about' | '/candidates/$sessionId' | '/candidates/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   AboutRoute: typeof AboutRoute;
+  CandidatesSessionIdRoute: typeof CandidatesSessionIdRoute;
+  CandidatesIndexRoute: typeof CandidatesIndexRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +85,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/candidates/': {
+      id: '/candidates/';
+      path: '/candidates';
+      fullPath: '/candidates/';
+      preLoaderRoute: typeof CandidatesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/candidates/$sessionId': {
+      id: '/candidates/$sessionId';
+      path: '/candidates/$sessionId';
+      fullPath: '/candidates/$sessionId';
+      preLoaderRoute: typeof CandidatesSessionIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  CandidatesSessionIdRoute: CandidatesSessionIdRoute,
+  CandidatesIndexRoute: CandidatesIndexRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

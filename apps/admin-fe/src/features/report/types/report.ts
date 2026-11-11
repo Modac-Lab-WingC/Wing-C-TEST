@@ -1,0 +1,114 @@
+export type ReportStatus = 'in_progress' | 'submitted' | 'scored' | 'confirmed';
+
+export type ExamStage = 'stage1' | 'stage2';
+
+export type TimelineKind =
+  | 'session_start'
+  | 'material_request'
+  | 'facilitator_question'
+  | 'candidate_message'
+  | 'assistant_reply'
+  | 'assistant_blocked'
+  | 'assistant_code_edit'
+  | 'stage_start'
+  | 'submit'
+  | 'followup_answer';
+
+export interface TimelineEvent {
+  eventId: string;
+  t: number;
+  stage: ExamStage;
+  kind: TimelineKind;
+  title: string;
+  detail?: string;
+}
+
+export interface JobInfo {
+  postingId: string;
+  company: string;
+  title: string;
+}
+
+export interface TaskInfo {
+  examId: string;
+  title: string;
+  stageOneMinutes: number;
+  stageTwoMinutes: number;
+  assistantModel: string;
+}
+
+export interface SubmissionResult {
+  eventId: string | null;
+  t: number;
+  stage: ExamStage;
+  isFinal: boolean;
+  publicPassed: number;
+  publicTotal: number;
+  hiddenPassed: number;
+  hiddenTotal: number;
+}
+
+export interface RubricScore {
+  criterionId: string;
+  label: string;
+  aiScore: number | null;
+  reason: string;
+  evidenceIds: string[];
+}
+
+export interface ConfirmedScore {
+  criterionId: string;
+  score: number | null;
+  editReason: string;
+}
+
+export interface AiScoringMeta {
+  version: number;
+  model: string;
+  promptVersion: string;
+  scoredAt: string;
+}
+
+export interface FollowUp {
+  question: string;
+  answer: string | null;
+  evidenceIds: string[];
+}
+
+export interface InterviewQuestion {
+  question: string;
+  evidenceIds: string[];
+}
+
+export interface CandidateReport {
+  sessionId: string;
+  displayId: string;
+  candidateId: string;
+  status: ReportStatus;
+  job: JobInfo;
+  task: TaskInfo;
+  submissions: SubmissionResult[];
+  resultScores: RubricScore[];
+  processScores: RubricScore[];
+  aiScoring: AiScoringMeta | null;
+  confirmedScores: ConfirmedScore[] | null;
+  followUps: FollowUp[];
+  interviewQuestions: InterviewQuestion[];
+  timeline: TimelineEvent[];
+}
+
+export interface SummaryScore {
+  criterionId: string;
+  label: string;
+  score: number | null;
+}
+
+export interface CandidateSummary {
+  sessionId: string;
+  displayId: string;
+  status: ReportStatus;
+  jobTitle: string;
+  taskTitle: string;
+  resultScores: SummaryScore[];
+  processScores: SummaryScore[];
+}
