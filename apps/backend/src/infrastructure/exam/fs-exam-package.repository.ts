@@ -63,6 +63,7 @@ export class FsExamPackageRepository implements ExamPackageRepository {
       lockedFiles: this.paths.lockedFiles,
       previewPath: previewPathOf(readme),
       assistantBlockedTerms: this.paths.assistantBlockedTerms,
+      assistantMode: this.paths.assistantMode,
     };
   }
 }

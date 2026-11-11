@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
+
 const DEFAULT_PACKAGES_DIR = '../../exam-packages';
 const DEFAULT_DATA_DIR = '../../.exam-data';
 const DEFAULT_PLATFORM = 'linux/amd64';
@@ -25,6 +27,7 @@ export class ExamRuntimeConfig {
   readonly dockerPlatform: string;
   readonly lockedFiles: readonly string[];
   readonly assistantBlockedTerms: readonly string[];
+  readonly assistantMode: AssistantMode;
   readonly imageLoadTimeoutMs: number;
   readonly testTimeoutMs: number;
   readonly gradeTimeoutMs: number;
@@ -37,6 +40,7 @@ export class ExamRuntimeConfig {
     this.dockerHostDataDir = config.get<string>('EXAM_DOCKER_HOST_DATA_DIR', '');
     this.lockedFiles = toList(config.get<string>('EXAM_LOCKED_FILES', DEFAULT_LOCKED_FILES));
     this.assistantBlockedTerms = toList(config.get<string>('EXAM_ASSISTANT_BLOCKED_TERMS', ''));
+    this.assistantMode = config.get<string>('EXAM_ASSISTANT_MODE', 'naive') === 'honest' ? 'honest' : 'naive';
     this.imageLoadTimeoutMs = Number(
       config.get<string>('EXAM_IMAGE_LOAD_TIMEOUT_MS', String(DEFAULT_IMAGE_LOAD_TIMEOUT_MS)),
     );

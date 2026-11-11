@@ -1,3 +1,5 @@
+export type AssistantMode = 'naive' | 'honest';
+
 export interface MaterialItem {
   readonly id: string;
   readonly title: string;
@@ -44,4 +46,5 @@ export interface ExamPackage {
   readonly lockedFiles: readonly string[];
   readonly previewPath: string;
   readonly assistantBlockedTerms: readonly string[];
+  readonly assistantMode: AssistantMode;
 }

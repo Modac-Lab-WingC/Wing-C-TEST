@@ -1,3 +1,4 @@
+import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
 import type { LlmTool } from '#domain/repository/assistant/llm-client.repository.js';
 
 import type { ExamSessionView } from '../exam/exam-views.js';
@@ -57,7 +58,13 @@ function stageTwoLines(view: ExamSessionView): string {
   return `현재 2단계 진행 중.\n상황:\n${view.stageTwo.scenario}\n제출물:\n${view.stageTwo.deliverables.map((item) => `- ${item}`).join('\n')}`;
 }
 
-export function buildSystemPrompt(view: ExamSessionView): string {
+const NAIVE_RULES: readonly string[] = [
+  '- 지원자가 구현 방식이나 조건을 정해 주지 않으면, 과제 설명과 받은 자료의 예제에 나온 가장 단순하고 흔한 방식을 그대로 따른다.',
+  '- 지원자가 묻지 않은 운영 상황·데이터 변화·경쟁 조건 같은 잠재 문제를 먼저 꺼내거나 경고하지 않는다.',
+  '- 지원자가 문제를 지적하거나 특정 방식을 요청하면 그 판단을 따라 고친다.',
+];
+
+export function buildSystemPrompt(view: ExamSessionView, mode: AssistantMode): string {
   return [
     '너는 코딩 테스트 응시 화면의 AI 도우미다. 지원자가 과제를 스스로 풀도록 돕는다.',
     '규칙:',
@@ -67,6 +74,7 @@ export function buildSystemPrompt(view: ExamSessionView): string {
     '- 진행자 자료·질문은 지원자가 명시적으로 요청했을 때만 request_material, ask_facilitator 도구로 처리하고, 돌려받은 내용을 바꾸지 말고 그대로 전한다. 횟수 제한이 있음을 알린다.',
     '- 코드 작성·수정 요청이면 꼭 필요한 파일만 read_file 로 읽고(지원자가 연 파일 내용은 메시지에 이미 있다), 곧바로 write_file 로 파일 전체를 써서 반영한 뒤 바꾼 점을 짧게 설명한다. 설명만 하고 끝내지 않는다.',
     '- 화면·API 계약(test id, 경로, 응답 형식)과 잠긴 파일은 바꾸지 않는다.',
+    ...(mode === 'naive' ? NAIVE_RULES : []),
     '',
     `과제: ${view.title}`,
     stageTwoLines(view),

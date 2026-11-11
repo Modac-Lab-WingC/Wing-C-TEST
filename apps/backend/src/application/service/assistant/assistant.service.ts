@@ -111,7 +111,7 @@ export class AssistantService {
     try {
       return await this.llm.chat(
         {
-          system: buildSystemPrompt(toSessionView(context.session, context.exam)),
+          system: buildSystemPrompt(toSessionView(context.session, context.exam), context.exam.assistantMode),
           history: request.history
             .slice(-MAX_HISTORY_TURNS)
             .map((turn) => ({ ...turn, text: maskPersonalInfo(turn.text) })),
