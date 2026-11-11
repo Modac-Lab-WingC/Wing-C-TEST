@@ -54,12 +54,19 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 
 ## 백엔드 API
 
-| 메서드 | 경로             | 응답                                                     |
-| ------ | ---------------- | -------------------------------------------------------- |
-| GET    | `/api/health`    | `{ status: 'ok' \| 'degraded', uptimeSeconds }`          |
-| GET    | `/api/users`     | `UserResponse[]` — `{ id, email, name, createdAt(ISO) }` |
-| GET    | `/api/users/:id` | `UserResponse` / 404                                     |
-| POST   | `/api/users`     | body `{ email, name }` → `UserResponse` 201 / 400 / 409  |
+| 메서드 | 경로                            | 응답                                                                                          |
+| ------ | ------------------------------- | --------------------------------------------------------------------------------------------- |
+| GET    | `/api/health`                   | `{ status: 'ok' \| 'degraded', uptimeSeconds }`                                               |
+| GET    | `/api/users`                    | `UserResponse[]` — `{ id, email, name, createdAt(ISO) }`                                      |
+| GET    | `/api/users/:id`                | `UserResponse` / 404                                                                          |
+| POST   | `/api/users`                    | body `{ email, name }` → `UserResponse` 201 / 400 / 409                                       |
+| GET    | `/api/admin/reports`            | `ReportSummaryResponse[]` — 지원자 목록 (번호 `displayId`, 상태, 직무·과제 제목, 항목별 점수) |
+| GET    | `/api/admin/reports/:sessionId` | `CandidateReportResponse` — 평가 리포트 한 건 / 404                                           |
+
+리포트 API 의 응답 양식은 admin-fe `features/report/types/report.ts` 와 같다.
+지금은 응시 기록·과제 정보를 샘플(`infrastructure/report/sample-*`)에서 읽는다. 점수·면접 질문은 아직 빈 값이다.
+응시 기록 테이블(`feat/problem-solve`)이 main 에 합쳐지면 `module/report.module.ts` 의 `useClass` 만 진짜 구현체로 바꾼다.
+아직 권한 검사가 없다 — 지원자가 부를 수 없게 막는 일은 남아 있다.
 
 ## DB
 

@@ -1,0 +1,37 @@
+export interface SummaryScoreResponse {
+  criterionId: string;
+  label: string;
+  score: number | null;
+}
+
+export interface RubricScoreResponse {
+  criterionId: string;
+  label: string;
+  aiScore: number | null;
+  reason: string;
+  evidenceIds: string[];
+}
+
+export interface ConfirmedScoreResponse {
+  criterionId: string;
+  score: number | null;
+  editReason: string;
+}
+
+export interface AiScoringResponse {
+  version: number;
+  model: string;
+  promptVersion: string;
+  scoredAt: string;
+}
+
+export interface FollowUpResponse {
+  question: string;
+  answer: string | null;
+  evidenceIds: string[];
+}
+
+export interface InterviewQuestionResponse {
+  question: string;
+  evidenceIds: string[];
+}
