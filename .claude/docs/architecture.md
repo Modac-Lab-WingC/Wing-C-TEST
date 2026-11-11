@@ -61,8 +61,40 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 | GET    | `/api/users/:id` | `UserResponse` / 404                                     |
 | POST   | `/api/users`     | body `{ email, name }` → `UserResponse` 201 / 400 / 409  |
 
+코딩 테스트 응시 API (`/api/exams`, `/api/exam-sessions/:id/...`) → [exam.md](./exam.md)
+
+| 메서드 | 경로                                          | 내용                                                    |
+| ------ | --------------------------------------------- | ------------------------------------------------------- |
+| GET    | `/api/exams`                                  | 과제 묶음 목록                                          |
+| POST   | `/api/exams/:id/sessions`                     | body `{ candidateId }` 응시 시작(작업 공간 생성) → 세션 |
+| GET    | `/api/exams/:id/sessions/latest?candidateId=` | 응시자의 최근 세션(이어서 응시) / 404                   |
+| GET    | `/api/exam-sessions/:id`                      | 세션(README·받은 자료·질문·2단계)                       |
+| POST   | `/api/exam-sessions/:id/materials`            | body `{ materialId }` 자료 요청                         |
+| POST   | `/api/exam-sessions/:id/questions`            | body `{ question }` 진행자 질문                         |
+| GET    | `/api/exam-sessions/:id/files`                | 작업 공간 파일 목록                                     |
+| GET    | `/api/exam-sessions/:id/file?path=`           | 파일 읽기                                               |
+| PUT    | `/api/exam-sessions/:id/file`                 | body `{ path, content }` 저장 (src/ 만)                 |
+| POST   | `/api/exam-sessions/:id/test-runs`            | 응시 이미지에서 tsc + vitest, 케이스별 ms               |
+| POST   | `/api/exam-sessions/:id/public-checks`        | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)    |
+| POST   | `/api/exam-sessions/:id/submissions`          | 채점 이미지 grade, 공개 결과만 응답 · DB 에 전체 저장   |
+| GET    | `/api/exam-sessions/:id/assistant`            | AI 대화 기록(DB) — 다시 들어올 때 복원                  |
+| POST   | `/api/exam-sessions/:id/assistant`            | AI 도우미(Gemini) 대화                                  |
+| POST   | `/api/exam-sessions/:id/files/reset`          | 작업 공간을 시작 코드로 초기화                          |
+| POST   | `/api/exam-sessions/:id/files/delete`         | body `{ path }` 파일·폴더 삭제 (src/ 만)                |
+| POST   | `/api/exam-sessions/:id/files/move`           | body `{ from, to }` 이동·이름 바꾸기                    |
+| POST   | `/api/exam-sessions/:id/files/copy`           | body `{ from, to }` 복사                                |
+| POST   | `/api/exam-sessions/:id/terminal`             | body `{ command }` 허용 목록 명령 실행                  |
+| POST   | `/api/exam-sessions/:id/preview`              | 미리보기 Vite 서버 시작 → `{ baseUrl, defaultPath }`    |
+| DELETE | `/api/exam-sessions/:id/preview`              | 미리보기 서버 종료                                      |
+
 ## DB
 
 MySQL 8.4 (docker compose `mysql`, `localhost:3306`, 사용자 `wing`/`wing`, DB `wing`). backend 만 접근한다.
 TypeORM + 마이그레이션 → [backend.md](./backend.md#db-mysql--typeorm).
-엔드포인트를 추가하면 이 목록도 갱신한다.
+
+| 테이블                                    | 내용                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `users`                                   | 예시 기능                                                                                  |
+| `exam_assistant_turns`                    | AI 도우미 대화 1회 = 1행. `payload`(JSON): 질문(개인정보 가림)·답변·도구 호출·AI가 쓴 코드 |
+| `exam_submissions`                        | 제출 1회 = 1행. `code`(JSON 전체 src)·`publicChecks`·`gradeResult`(숨은 케이스 포함 원본)  |
+| 엔드포인트를 추가하면 이 목록도 갱신한다. |

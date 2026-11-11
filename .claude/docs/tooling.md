@@ -54,6 +54,8 @@ pnpm db:reset                  # MySQL 데이터 초기화
 
 - `docker-compose.yml` (프로젝트 이름 `wing`): mysql(3306) + nginx(80) + backend + service-fe + admin-fe.
   backend 는 mysql healthy 를 기다리고, 부팅 시 마이그레이션을 적용한다. MySQL 데이터는 `wing_mysql-data` 볼륨.
+- backend 만 `/var/run/docker.sock` 을 마운트한다(코딩 테스트 응시·채점 컨테이너 실행용, 이미지에 `docker-cli`). → [exam.md](./exam.md)
+  그래서 backend 는 `volumes` 목록을 따로 갖는다 — 익명 볼륨을 추가할 땐 backend 목록에도 넣는다.
 - 레포 전체를 `/app` 에 마운트하고
   `node_modules` 는 익명 볼륨(linux 바이너리). 컨테이너 시작 시 `pnpm install --filter "<앱>..."`.
 - `.compose/node/Dockerfile` + `entrypoint.sh <앱> [script]` — 세 앱이 같은 이미지를 쓴다.
