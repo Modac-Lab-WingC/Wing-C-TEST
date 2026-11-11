@@ -4,6 +4,7 @@ import { getReport } from '@/features/report/api/get-reports';
 import { InterviewQuestionSection } from '@/features/report/components/interview-question-section';
 import { ProcessTimeline } from '@/features/report/components/process-timeline';
 import { ReportHeader } from '@/features/report/components/report-header';
+import { ReportLoadError } from '@/features/report/components/report-load-error';
 import { RubricScoreSection } from '@/features/report/components/rubric-score-section';
 import { ScoreConfirmForm } from '@/features/report/components/score-confirm-form';
 import { SubmissionSection } from '@/features/report/components/submission-section';
@@ -12,6 +13,7 @@ import { RouteNotFound } from '@/shared/ui/route-not-found';
 export const Route = createFileRoute('/candidates/$sessionId')({
   loader: ({ params }) => getReport(params.sessionId),
   component: RouteComponent,
+  errorComponent: ReportLoadError,
 });
 
 function RouteComponent() {
