@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './../routes/__root';
 import { Route as IndexRouteImport } from './../routes/index';
 import { Route as AboutRouteImport } from './../routes/about';
+import { Route as ExamSessionsSessionIdRouteImport } from './../routes/exam-sessions/$sessionId';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any);
+const ExamSessionsSessionIdRoute = ExamSessionsSessionIdRouteImport.update({
+  id: '/exam-sessions/$sessionId',
+  path: '/exam-sessions/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/exam-sessions/$sessionId': typeof ExamSessionsSessionIdRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/exam-sessions/$sessionId': typeof ExamSessionsSessionIdRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
+  '/exam-sessions/$sessionId': typeof ExamSessionsSessionIdRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/about';
+  fullPaths: '/' | '/about' | '/exam-sessions/$sessionId';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/about';
-  id: '__root__' | '/' | '/about';
+  to: '/' | '/about' | '/exam-sessions/$sessionId';
+  id: '__root__' | '/' | '/about' | '/exam-sessions/$sessionId';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   AboutRoute: typeof AboutRoute;
+  ExamSessionsSessionIdRoute: typeof ExamSessionsSessionIdRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/exam-sessions/$sessionId': {
+      id: '/exam-sessions/$sessionId';
+      path: '/exam-sessions/$sessionId';
+      fullPath: '/exam-sessions/$sessionId';
+      preLoaderRoute: typeof ExamSessionsSessionIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ExamSessionsSessionIdRoute: ExamSessionsSessionIdRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

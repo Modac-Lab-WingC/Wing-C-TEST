@@ -1,0 +1,34 @@
+import { Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
+
+import { ExamService, type ExamSummary } from '#application/service/exam/exam.service.js';
+import type { ExamSessionView } from '#application/service/exam/exam-views.js';
+import { asRecord } from '#domain/model/common/json-value.js';
+import { parseCandidateId } from '#presentation/dto/exam/candidate-id.dto.js';
+
+import { mapExamErrors } from './exam-http-error.js';
+
+@Controller('exams')
+export class ExamController {
+  constructor(private readonly exams: ExamService) {}
+
+  @Get()
+  list(): Promise<ExamSummary[]> {
+    return this.exams.list();
+  }
+
+  @Post(':examId/sessions')
+  start(@Param('examId') examId: string, @Body() body: unknown): Promise<ExamSessionView> {
+    const candidateId = parseCandidateId(asRecord(body).candidateId);
+    return mapExamErrors(() => this.exams.start(examId, candidateId));
+  }
+
+  @Get(':examId/sessions/latest')
+  async latest(@Param('examId') examId: string, @Query('candidateId') candidateId: unknown): Promise<ExamSessionView> {
+    const id = parseCandidateId(candidateId);
+    const view = await mapExamErrors(() => this.exams.latest(examId, id));
+    if (view === null) {
+      throw new NotFoundException('진행 중인 응시가 없습니다.');
+    }
+    return view;
+  }
+}

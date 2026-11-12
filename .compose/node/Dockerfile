@@ -6,7 +6,7 @@ ENV PATH="$PNPM_HOME:$PATH"
 # ! CI=true 면 pnpm 이 node_modules 재생성 여부를 묻지 않는다(비대화형).
 ENV CI=true
 
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat docker-cli
 # ! pnpm 버전은 루트 package.json 의 packageManager 필드가 결정한다.
 RUN corepack enable pnpm
 

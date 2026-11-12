@@ -29,15 +29,17 @@
 
 ## 현재 상태
 
-| 라우트 (URL) | 파일                    | 내용                        |
-| ------------ | ----------------------- | --------------------------- |
-| `/`          | `src/routes/index.tsx`  | 서비스 홈 + backend 헬스    |
-| `/about`     | `src/routes/about.tsx`  | 소개                        |
-| (not found)  | `src/routes/__root.tsx` | `shared/ui/route-not-found` |
+| 라우트 (URL)                | 파일                                      | 내용                                           |
+| --------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| `/`                         | `src/routes/index.tsx`                    | 코딩 테스트 문제 목록·응시 시작 + backend 헬스 |
+| `/about`                    | `src/routes/about.tsx`                    | 소개 (헤더가 없어 링크 없음, URL 로만)         |
+| `/exam-sessions/$sessionId` | `src/routes/exam-sessions/$sessionId.tsx` | 응시 화면 (질문·IDE·AI) → [exam.md](./exam.md) |
+| (not found)                 | `src/routes/__root.tsx`                   | `shared/ui/route-not-found`                    |
 
-| feature        | 내용                                                   |
-| -------------- | ------------------------------------------------------ |
-| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools |
-| `health-check` | `GET /api/health` 호출·표시                            |
+| feature        | 내용                                                         |
+| -------------- | ------------------------------------------------------------ |
+| `layout`       | `AppLayout` — 헤더 없음, 전체 높이 Outlet, devtools          |
+| `health-check` | `GET /api/health` 호출·표시                                  |
+| `exam`         | 응시 화면 — 질문 패널·파일 트리·Monaco·테스트 결과·AI 도우미 |
 
 화면·feature 를 추가하면 이 표를 갱신한다.

@@ -12,7 +12,15 @@
 | [service-fe.md](./service-fe.md)     | service-fe 고유 사항 — `/admin` 경로 금지, 포트, 현재 라우트·feature                    |
 | [backend.md](./backend.md)           | NestJS — Clean Architecture 레이어, `#별칭`, 엔드포인트 추가 레시피, 테스트             |
 | [ui.md](./ui.md)                     | shadcn 사용법 — 컴포넌트·블록 추가 명령, 어디에 두나, 원본 유지, 사용 예, 테마·다크모드 |
+| [exam.md](./exam.md)                 | 코딩 테스트 응시 — 과제 묶음(candidate/grader), Docker 실행·채점, Gemini AI 도우미      |
 | [tooling.md](./tooling.md)           | catalog·의존성 추가, ESLint/TS 설정 패키지, Turborepo, Docker, CI                       |
+
+## 프로젝트 스킬 (`.claude/skills/`)
+
+| 스킬                 | 언제                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `clean-architecture` | backend 설계·리뷰·리팩토링 — 규칙을 어느 레이어에 둘지 판단 기준과 점검 순서                                                      |
+| `refactor-loop`      | 한 번에 한 단위 리팩토링(로직 단순화·Toss Frontend Fundamentals·React 공식 문서·파일 분리). `/loop /refactor-loop [범위]` 로 반복 |
 
 ## 공통 원칙 (모든 작업)
 
