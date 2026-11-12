@@ -1,0 +1,15 @@
+import type { ReportExamInfo } from '#domain/entity/report/report-exam-info.entity.js';
+import type { ReportSessionRecord } from '#domain/entity/report/report-record.entity.js';
+import type { ReportStatus } from '#domain/model/report/report-status.js';
+import type { ReportTimeline } from '#domain/model/report/report-timeline.js';
+
+export interface ReportSummaryView {
+  readonly session: ReportSessionRecord;
+  readonly displayId: string;
+  readonly status: ReportStatus;
+  readonly examInfo: ReportExamInfo;
+}
+
+export interface CandidateReportView extends ReportSummaryView {
+  readonly timeline: ReportTimeline;
+}

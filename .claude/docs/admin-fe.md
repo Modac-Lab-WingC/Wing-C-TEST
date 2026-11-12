@@ -22,16 +22,30 @@
 
 ## 현재 상태
 
-| 라우트 (URL)   | 파일                    | 내용                        |
-| -------------- | ----------------------- | --------------------------- |
-| `/admin/`      | `src/routes/index.tsx`  | 관리자 홈 + backend 헬스    |
-| `/admin/about` | `src/routes/about.tsx`  | 소개                        |
-| (not found)    | `src/routes/__root.tsx` | `shared/ui/route-not-found` |
+| 라우트 (URL)                   | 파일                                   | 내용                                                                          |
+| ------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------- |
+| `/admin/`                      | `src/routes/index.tsx`                 | 관리자 홈 + backend 헬스                                                      |
+| `/admin/candidates`            | `src/routes/candidates/index.tsx`      | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
+| `/admin/candidates/:sessionId` | `src/routes/candidates/$sessionId.tsx` | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
+| (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
 
-| feature        | 내용                                                   |
-| -------------- | ------------------------------------------------------ |
-| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools |
-| `health-check` | `GET /api/health` 호출·표시                            |
+| feature        | 내용                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                  |
+| `health-check` | `GET /api/health` 호출·표시                                                                             |
+| `report`       | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다 |
+
+### report feature — 현재 상태
+
+- `api/get-reports.ts` 의 `getReportSummaries`·`getReport(sessionId)` 가 backend `GET /api/admin/reports`·`GET /api/admin/reports/:sessionId` 를 부른다. 404 면 `null` → 화면은 not found. 서버가 꺼져 있거나 다른 오류면 `components/report-load-error.tsx`("다시 시도")를 보여 준다.
+- backend 는 아직 샘플 응시 기록(C-01~C-03)을 돌려주고 점수·면접 질문은 빈 값이다. 그래서 지금 화면의 점수 칸은 모두 "채점 전"이다. 목록의 최종 점수(확정 점수가 있으면 확정 점수, 아니면 AI 점수)는 채점이 붙을 때 backend 가 계산해서 보낸다.
+- 데이터 양식은 코딩 테스트 응시 기록(`feat/problem-solve` 브랜치 `exam.md` 의 `exam_sessions`·`exam_assistant_turns`·`exam_submissions`, 세션의 자료 요청·진행자 질문)에 맞췄다. 1단계·2단계, 제출 회차별 공개·숨은 테스트 통과 수, 타임라인 종류(자료 요청·진행자 질문·AI에게 질문·AI 답변·AI 거절·AI 코드 수정·단계 시작·제출·꼬리질문 답).
+- 블라인드: 화면과 주소에는 응시자 ID(이메일·응시 코드·이름이 올 수 있음) 대신 익명 번호(`displayId`, 예: C-01)와 세션 ID 를 쓴다. 응시자 ID 는 리포트 머리의 "응시자 ID 보기"를 누를 때만 보인다. 번호는 backend 가 응시(세션)마다 하나씩 정해 `report_display_numbers` 테이블에 저장하므로, 지원자가 늘어도 이미 받은 번호는 바뀌지 않는다.
+- 점수 확정·다시 채점은 화면 상태만 바꾼다(저장 안 됨).
+- 지원자 목록은 평균을 내지 않고 루브릭 항목별 점수를 그대로 보여 준다(확정된 지원자는 확정 점수, 아니면 AI 점수). 항목 열은 데이터에 들어 있는 항목으로 만들고, 짧은 이름은 `constants/report-labels.ts` 의 `CRITERION_SHORT_LABEL`(없으면 원래 이름).
+- 필터(검색·상태·항목 점수 하한·보류 있는 지원자만)와 정렬은 화면 상태(`hooks/use-candidate-list-view.ts`)로만 갖는다. 계산은 `utils/candidate-list-view.ts`. 정렬은 머리글(지원자·상태·각 항목)을 누를 때마다 오름차순 → 내림차순 → 원래 순서이고, 보류·채점 전인 지원자는 방향과 상관없이 맨 아래다.
+- 결과 평가(생성팀 `target_competencies` 별 1~5점)와 과정 평가(`ai_axes` 4축)는 팀 확정 전 가정이다. 화면에 "가정 · 팀 확인 필요" 표시가 붙어 있다.
 
 화면·feature 를 추가하면 이 표를 갱신한다.
 
