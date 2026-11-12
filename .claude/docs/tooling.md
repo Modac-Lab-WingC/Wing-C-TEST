@@ -95,7 +95,16 @@ pnpm db:reset                  # MySQL 데이터 초기화
   `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
 - `GEMINI_API_KEY` 등 비밀 값은 `~/.config/wing/backend.env` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
 - 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 8443 의 `proxy_read_timeout` 은 1300s 다.
-- 미리보기 탭은 운영에서 동작하지 않는다. 미리보기 컨테이너가 서버의 `127.0.0.1:<빈 포트>` 에 붙어 외부 브라우저가 닿지 못한다.
+- 미리보기: 응시자 앱은 루트(`/`)·절대 경로 `/api/v1`·루트 범위 MSW service worker 를 전제로 하고 그 파일들이 잠겨 있어,
+  경로 prefix 로는 못 붙인다(Wing 과 같은 출처가 되면 Wing API·화면까지 건드린다). 그래서 **미리보기마다 별도 호스트명**을 쓴다.
+  backend 가 `EXAM_PREVIEW_PORTS=20000-20019` 에서 빈 포트를 골라 `127.0.0.1:<포트>` 에 붙이고
+  `https://p<포트>.<서버 IP 대시 표기>.sslip.io:8443` 를 돌려준다(`WING_PREVIEW_PORTS`, `WING_PREVIEW_URL_TEMPLATE`).
+  `task-nginx` 의 8443 미리보기 server 블록이 `server_name` 정규식으로 그 범위 포트만 넘긴다(범위 밖 로컬 포트 접근 차단),
+  Host 는 `localhost` 로 바꾸고(Vite 호스트 검사) WebSocket(HMR) 을 통과시킨다. Basic 인증은 걸지 않는다(iframe).
+- 미리보기 인증서: certbot(root, snap) `--cert-name wing-preview`, 호스트명 20개, webroot `/etc/task-spec/acme`.
+  갱신 훅 `/etc/letsencrypt/renewal-hooks/deploy/wing-preview.sh`(= `.deploy/certbot-deploy-hook.sh` 를 root 소유로 복사) 가
+  `/etc/task-spec/certs/wing-preview/` 로 복사하고 reload 한다. 훅 디렉터리 스크립트는 모든 인증서 갱신에 돌므로
+  각 훅은 `RENEWED_LINEAGE` 이름이 자기 것일 때만 동작한다(task-spec 훅도 같은 검사를 한다).
 - `wing-web` 의 `/admin` 403 차단은 없다. Vite dev/preview 서버에만 있는 기능이고, 운영에서는 nginx 의
   `location /admin/` 이 admin-fe 를 서빙한다.
 
