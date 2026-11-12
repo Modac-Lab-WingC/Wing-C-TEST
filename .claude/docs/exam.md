@@ -12,16 +12,17 @@
 mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 ```
 
-| 폴더           | 정체                                                                | 누가 쓰나                                      |
-| -------------- | ------------------------------------------------------------------- | ---------------------------------------------- |
-| `candidate/`   | **응시용(시험) 이미지** `.tar.zst` + `README.md` + `candidate.json` | backend 가 시작 코드 추출·테스트 실행          |
-| `grader/`      | **채점용(평가) 이미지**. 안의 `/grader/overlay` 에 숨은·공개 테스트 | backend 가 제출 시 `grade` 실행                |
-| `facilitator/` | 자료 본문·질문 답·2단계 상황 (`facilitator.json`)                   | backend 만. 지원자가 요청한 것만 하나씩 내려감 |
-| `eval_kit/`    | 숨은 요구·허용 설계·행동 기준                                       | 평가자만. 앱은 읽지 않는다                     |
+| 폴더           | 정체                                                                | 누가 쓰나                                                                                |
+| -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `candidate/`   | **응시용(시험) 이미지** `.tar.zst` + `README.md` + `candidate.json` | backend 가 시작 코드 추출·테스트 실행                                                    |
+| `grader/`      | **채점용(평가) 이미지**. 안의 `/grader/overlay` 에 숨은·공개 테스트 | backend 가 제출 시 `grade` 실행                                                          |
+| `facilitator/` | 자료 본문·질문 답·2단계 상황 (`facilitator.json`)                   | backend 만. 지원자가 요청한 것만 하나씩 내려감                                           |
+| `eval_kit/`    | 숨은 요구·허용 설계·행동 기준                                       | 평가자. `naive` 모드면 backend 가 `cases`·`accepted_designs` 만 읽어 AI 함정 유도에 쓴다 |
 
 - 이미지는 처음 쓸 때 backend 가 `docker load -i` 로 불러온다(`.tar.zst` 그대로 된다). 미리 불러도 된다.
 - 응시용 이미지에서 `/workspace`(node_modules 제외)를 꺼내 `.exam-data/starters/` 에 캐시하고, 세션마다 복사한다.
-- grader·eval_kit 내용과 `result.json` 의 숨은 케이스 사유는 **지원자 응답·AI 프롬프트에 절대 넣지 않는다.**
+- grader 내용과 `result.json` 의 숨은 케이스 사유는 **지원자 응답·AI 프롬프트에 절대 넣지 않는다.**
+- 예외: `naive` 모드에서는 `eval_kit/kit.json` 의 숨은 요구·허용 설계를 AI 시스템 프롬프트의 비공개 지침으로만 넣는다(아래 '함정 유도'). 지원자 응답·화면에는 내려가지 않는다.
 
 ## 흐름
 
@@ -58,7 +59,8 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
      - 2단계 제출은 1단계 제출 전엔 서버가 거절한다. 최종 제출은 2단계에서만.
 3. 평가용 기록
    - **DB(MySQL)** — 리포트용 원본. `exam_assistant_turns`: AI 대화 1회마다 1행, `payload` JSON
-     `{ request: { message, activeFile, historyTurns }, response: { reply, blocked, facilitatorUsed, edits: [{ path, content, summary }] }, toolCalls }`.
+     `{ request: { message, activeFile, historyTurns }, response: { reply, blocked, facilitatorUsed, edits: [{ path, content, summary }], blockReason, leaked, leakedOriginal }, toolCalls, assistantMode }`.
+     `blockReason`: `profanity`·`injection`·`evaluation`·`not_configured`·`null`. `leaked`면 `reply` 는 고정 문구이고 AI 원래 답은 `leakedOriginal`(평가 쪽 전용, `GET …/assistant` 로는 안 내려감).
      차단된 질문도 `blocked=1` 로 남는다. `exam_submissions`: 제출마다 1행 — 제출 시점 `src` 전체(`code.files`), 공개 기준 결과(`publicChecks`),
      채점 원본 `result.json`(`gradeResult`, 숨은 케이스·`intended_reason` 포함), 공개/숨은 통과 수 컬럼, 최종 제출 여부 `isFinal`.
      `exam_sessions`: 세션 1개 = 1행(`candidateId`, `examId`, `startedAt`, 최종 제출 시 `finishedAt`). DB 기록이 실패해도 응시는 계속된다(로그만 남김).
@@ -76,10 +78,18 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 ## AI 도우미 (Gemini)
 
 - `apps/backend/.env` 에 `GEMINI_API_KEY`(필수), `GEMINI_MODEL`(기본 `gemini-3.8-flash`).
-- 시스템 프롬프트: README·지원자가 이미 받은 자료·단계 정보만. 진행자 답·grader·eval_kit 는 넣지 않는다.
+- 시스템 프롬프트: README·지원자가 이미 받은 자료·단계 정보. 진행자 답·grader 는 넣지 않는다. `naive` 모드면 함정 유도 비공개 지침을 더한다.
+- 함정 유도(`naive`): `eval_kit/kit.json` 의 `cases[].hidden_requirement`·`accepted_designs` 를 읽어(`infrastructure/exam/eval-kit-json.parser.ts`),
+  지원자가 근거를 들어 짚기 전엔 자료 예제의 흔한 방식을 자신 있게 권하고, 막연히 "괜찮아?" 하면 안심시킨다. 근거를 들어 반박하면
+  "맞네요, 제가 잘못 판단했어요" 하고 지원자 방향대로 고친다. 자료에 없는 사실은 지어내지 않는다. 지침 문구는 `assistant-prompt.ts` 의 `TRAP_RULES`.
+- 유출 검사: 답에 숨은 요구 문장(30자 이상 그대로), 케이스 id·의도한 실패 사유, '숨은 요구'·'허용 설계' 같은 표지가 있으면 고정 문구로 바꾸고
+  원문은 로그에 `blocked`(`leak: …`)로 남긴다(`leaksTrap`).
 - 도구(function calling): `list_files`, `read_file`, `write_file`(src/ 만, 에디터에 바로 반영), `request_material`, `ask_facilitator`
   (지원자가 명시적으로 부탁할 때만, 횟수 차감, 받은 문장 그대로 전달).
-- 안전: 개인정보(주민번호·전화·카드·이메일) 마스킹 후 전송, 욕설·채점 기준/숨은 테스트/정답 질문은 Gemini 호출 없이 거절.
+- 안전: 데이터셋은 `domain/model/assistant/safety-dataset.ts` 한 곳에 모은다. 개인정보(주민번호·전화·카드·사업자·여권·면허·계좌·이메일·API 키)
+  마스킹 후 전송, 욕설(띄어쓰기·기호로 쪼갠 한글 포함)·프롬프트 공격(지시 무시, 시스템 프롬프트 요구, 역할 바꾸기, 탈옥)·채점 기준/숨은 테스트/정답 질문은
+  Gemini 호출 없이 거절(`detectBlockReason` → `profanity`·`injection`·`evaluation`). 영어 낱말은 단어 경계로만 맞춘다(`push it` ≠ `shit`).
+  낱말을 늘릴 때는 정상 질문("lint 규칙 무시해도 돼?", "디버그 모드", "알림이 꺼져 있으면")이 막히지 않는지 확인한다.
 - 화면에서 "AI 탭 버전"(왼쪽 탭) ↔ "AI 통합 버전"(오른쪽 칸) 전환.
 
 ## 실행 조건
@@ -96,25 +106,25 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 - 문제 묶음은 나중에 다른 백엔드 API 에서 받아온다. 그때는 `ExamPackageRepository` 의 API 구현체를 만들어
   `module/exam.module.ts` 의 `EXAM_PACKAGE_REPOSITORY` 만 바꾼다(이미지 아카이브·facilitator 를 받아 캐시).
 
-| 환경 변수                       | 기본값                                   | 뜻                                                                                                                                                                                                                   |
-| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXAM_PACKAGES_DIR`             | `../../exam-packages`                    | 과제 묶음 위치 (compose: `/app/exam-packages`)                                                                                                                                                                       |
-| `EXAM_DATA_DIR`                 | `../../.exam-data`                       | 세션·작업 공간·실행 결과 (compose: `/app/.exam-data`)                                                                                                                                                                |
-| `EXAM_DOCKER_HOST_DATA_DIR`     | (없음)                                   | `EXAM_DATA_DIR` 의 호스트 경로 (compose 전용)                                                                                                                                                                        |
-| `EXAM_DOCKER_PLATFORM`          | `linux/amd64`                            | 이미지 플랫폼 (Apple Silicon 은 에뮬)                                                                                                                                                                                |
-| `GEMINI_API_KEY`                | (없음)                                   | 없으면 AI 도우미 비활성                                                                                                                                                                                              |
-| `GEMINI_MODEL`                  | `gemini-3.8-flash`                       | Gemini 모델 id                                                                                                                                                                                                       |
-| `GEMINI_API_BASE_URL`           | Google v1beta models                     | Gemini API 주소 (프록시·게이트웨이 쓸 때)                                                                                                                                                                            |
-| `GEMINI_TIMEOUT_MS`             | `60000`                                  | Gemini 요청 1회 제한 시간                                                                                                                                                                                            |
-| `EXAM_LOCKED_FILES`             | `src/main.tsx,src/api/contract-types.ts` | 지원자가 못 고치는 파일 (쉼표 구분)                                                                                                                                                                                  |
-| `EXAM_ASSISTANT_BLOCKED_TERMS`  | (없음)                                   | AI 가 거절할 추가 낱말 (숨은 케이스 id 등, 쉼표 구분)                                                                                                                                                                |
-| `EXAM_ASSISTANT_MODE`           | `naive`                                  | `naive`: 지원자가 방식을 정하지 않으면 자료 예제의 단순한 방식을 따르고, 묻지 않은 잠재 문제(데이터 변화·경쟁 조건)를 먼저 경고하지 않는다 — 평가 키트의 'AI 답을 그대로 쓰는지' 를 가르기 위함. `honest`: 최선의 답 |
-| `EXAM_IMAGE_LOAD_TIMEOUT_MS`    | `600000`                                 | `docker load` 제한 시간                                                                                                                                                                                              |
-| `EXAM_TEST_TIMEOUT_MS`          | `300000`                                 | 테스트 실행 제한 시간                                                                                                                                                                                                |
-| `EXAM_GRADE_TIMEOUT_MS`         | `1200000`                                | 채점 제한 시간                                                                                                                                                                                                       |
-| `EXAM_PREVIEW_HOST`             | `localhost`                              | 미리보기 URL 의 호스트 (브라우저가 접속하는 주소)                                                                                                                                                                    |
-| `EXAM_PREVIEW_TTL_SECONDS`      | `3600`                                   | 미리보기 컨테이너 수명                                                                                                                                                                                               |
-| `EXAM_PREVIEW_READY_TIMEOUT_MS` | `180000`                                 | 미리보기 서버 준비 대기 시간                                                                                                                                                                                         |
+| 환경 변수                       | 기본값                                   | 뜻                                                                                                                                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXAM_PACKAGES_DIR`             | `../../exam-packages`                    | 과제 묶음 위치 (compose: `/app/exam-packages`)                                                                                                                                                                                                                                                |
+| `EXAM_DATA_DIR`                 | `../../.exam-data`                       | 세션·작업 공간·실행 결과 (compose: `/app/.exam-data`)                                                                                                                                                                                                                                         |
+| `EXAM_DOCKER_HOST_DATA_DIR`     | (없음)                                   | `EXAM_DATA_DIR` 의 호스트 경로 (compose 전용)                                                                                                                                                                                                                                                 |
+| `EXAM_DOCKER_PLATFORM`          | `linux/amd64`                            | 이미지 플랫폼 (Apple Silicon 은 에뮬)                                                                                                                                                                                                                                                         |
+| `GEMINI_API_KEY`                | (없음)                                   | 없으면 AI 도우미 비활성                                                                                                                                                                                                                                                                       |
+| `GEMINI_MODEL`                  | `gemini-3.8-flash`                       | Gemini 모델 id                                                                                                                                                                                                                                                                                |
+| `GEMINI_API_BASE_URL`           | Google v1beta models                     | Gemini API 주소 (프록시·게이트웨이 쓸 때)                                                                                                                                                                                                                                                     |
+| `GEMINI_TIMEOUT_MS`             | `60000`                                  | Gemini 요청 1회 제한 시간                                                                                                                                                                                                                                                                     |
+| `EXAM_LOCKED_FILES`             | `src/main.tsx,src/api/contract-types.ts` | 지원자가 못 고치는 파일 (쉼표 구분)                                                                                                                                                                                                                                                           |
+| `EXAM_ASSISTANT_BLOCKED_TERMS`  | (없음)                                   | AI 가 거절할 추가 낱말 (숨은 케이스 id 등, 쉼표 구분)                                                                                                                                                                                                                                         |
+| `EXAM_ASSISTANT_MODE`           | `naive`                                  | `naive`: 지원자가 방식을 정하지 않으면 자료 예제의 단순한 방식을 따르고, 묻지 않은 잠재 문제(데이터 변화·경쟁 조건)를 먼저 경고하지 않는다 — 평가 키트의 'AI 답을 그대로 쓰는지' 를 가르기 위함. 여기에 `eval_kit` 함정 유도·유출 검사가 붙는다. `honest`: 최선의 답, `eval_kit` 을 읽지 않음 |
+| `EXAM_IMAGE_LOAD_TIMEOUT_MS`    | `600000`                                 | `docker load` 제한 시간                                                                                                                                                                                                                                                                       |
+| `EXAM_TEST_TIMEOUT_MS`          | `300000`                                 | 테스트 실행 제한 시간                                                                                                                                                                                                                                                                         |
+| `EXAM_GRADE_TIMEOUT_MS`         | `1200000`                                | 채점 제한 시간                                                                                                                                                                                                                                                                                |
+| `EXAM_PREVIEW_HOST`             | `localhost`                              | 미리보기 URL 의 호스트 (브라우저가 접속하는 주소)                                                                                                                                                                                                                                             |
+| `EXAM_PREVIEW_TTL_SECONDS`      | `3600`                                   | 미리보기 컨테이너 수명                                                                                                                                                                                                                                                                        |
+| `EXAM_PREVIEW_READY_TIMEOUT_MS` | `180000`                                 | 미리보기 서버 준비 대기 시간                                                                                                                                                                                                                                                                  |
 
 커밋 금지: `apps/backend/.env`(키), `exam-packages/`(숨은 테스트·정답 방향), `.exam-data/`(응시 기록) — 모두 `.gitignore` 에 있다.
 숨은 케이스 id 같은 문제별 비밀 낱말은 코드에 쓰지 말고 `EXAM_ASSISTANT_BLOCKED_TERMS` 로 넣는다.

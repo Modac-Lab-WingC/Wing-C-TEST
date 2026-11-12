@@ -6,6 +6,7 @@ import { Injectable } from '@nestjs/common';
 import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamPackageRepository } from '#domain/repository/exam/exam-package.repository.js';
 
+import { parseAssistantTraps } from './eval-kit-json.parser.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
 import { parseStageOne, parseStageTwo, readImage, readTitle } from './facilitator-json.parser.js';
 
@@ -18,6 +19,14 @@ function previewPathOf(readme: string): string {
 
 async function readJson(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, 'utf8')) as unknown;
+}
+
+async function readOptionalJson(path: string): Promise<unknown> {
+  try {
+    return await readJson(path);
+  } catch {
+    return null;
+  }
 }
 
 async function isDirectory(path: string): Promise<boolean> {
@@ -52,6 +61,8 @@ export class FsExamPackageRepository implements ExamPackageRepository {
     const candidateImage = readImage(candidate);
     const readme = await readFile(join(root, 'candidate', 'README.md'), 'utf8');
     const graderImage = readImage(grader);
+    const kit =
+      this.paths.assistantMode === 'naive' ? await readOptionalJson(join(root, 'eval_kit', 'kit.json')) : null;
     return {
       id,
       title: readTitle(candidate),
@@ -64,6 +75,7 @@ export class FsExamPackageRepository implements ExamPackageRepository {
       previewPath: previewPathOf(readme),
       assistantBlockedTerms: this.paths.assistantBlockedTerms,
       assistantMode: this.paths.assistantMode,
+      assistantTraps: parseAssistantTraps(kit),
     };
   }
 }

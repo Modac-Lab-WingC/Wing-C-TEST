@@ -92,9 +92,9 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 MySQL 8.4 (docker compose `mysql`, `localhost:3306`, 사용자 `wing`/`wing`, DB `wing`). backend 만 접근한다.
 TypeORM + 마이그레이션 → [backend.md](./backend.md#db-mysql--typeorm).
 
-| 테이블                                    | 내용                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `users`                                   | 예시 기능                                                                                  |
-| `exam_assistant_turns`                    | AI 도우미 대화 1회 = 1행. `payload`(JSON): 질문(개인정보 가림)·답변·도구 호출·AI가 쓴 코드 |
-| `exam_submissions`                        | 제출 1회 = 1행. `code`(JSON 전체 src)·`publicChecks`·`gradeResult`(숨은 케이스 포함 원본)  |
+| 테이블                                    | 내용                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `users`                                   | 예시 기능                                                                                                      |
+| `exam_assistant_turns`                    | AI 도우미 대화 1회 = 1행. `payload`(JSON): 질문(개인정보 가림)·답변·도구 호출·AI가 쓴 코드·차단 사유·유출 원문 |
+| `exam_submissions`                        | 제출 1회 = 1행. `code`(JSON 전체 src)·`publicChecks`·`gradeResult`(숨은 케이스 포함 원본)                      |
 | 엔드포인트를 추가하면 이 목록도 갱신한다. |

@@ -1,7 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { AssistantLogRecord } from '#domain/entity/exam/exam-session.entity.js';
-import { BLOCK_MESSAGES, detectBlockReason, maskPersonalInfo } from '#domain/model/assistant/safety-filter.js';
+import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
+import {
+  type BlockReason,
+  BLOCK_MESSAGES,
+  LEAK_REPLACEMENT,
+  detectBlockReason,
+  leaksTrap,
+  maskPersonalInfo,
+} from '#domain/model/assistant/safety-filter.js';
 import { LLM_CLIENT, type LlmClient, type LlmTurn } from '#domain/repository/assistant/llm-client.repository.js';
 import { assertSessionOpen } from '#domain/model/exam/session-rules.js';
 
@@ -38,11 +46,18 @@ function withActiveFile(message: string, activeFile: string | null, content: str
   return `${message}\n\n(지원자가 지금 에디터에서 연 파일: ${activeFile})${body}`;
 }
 
+interface TurnAudit {
+  readonly tools: unknown;
+  readonly blockReason: BlockReason | 'not_configured' | null;
+  readonly leakedOriginal: string | null;
+  readonly assistantMode: AssistantMode;
+}
+
 function payloadOf(
   request: AssistantRequest,
   message: string,
   reply: AssistantReply,
-  tools: unknown,
+  audit: TurnAudit,
 ): Record<string, unknown> {
   return {
     request: { message, activeFile: request.activeFile, historyTurns: request.history.length },
@@ -51,8 +66,12 @@ function payloadOf(
       blocked: reply.blocked,
       facilitatorUsed: reply.facilitatorUsed,
       edits: reply.edits,
+      blockReason: audit.blockReason,
+      leaked: audit.leakedOriginal !== null,
+      leakedOriginal: audit.leakedOriginal,
     },
-    toolCalls: tools,
+    toolCalls: audit.tools,
+    assistantMode: audit.assistantMode,
   };
 }
 
@@ -82,12 +101,19 @@ export class AssistantService {
       await this.gateway.record(context, {
         blocked: true,
         logs: [this.log('blocked', message), this.log('assistant', text)],
-        payload: payloadOf(request, message, reply, []),
+        payload: payloadOf(request, message, reply, {
+          tools: [],
+          blockReason: blockReason ?? 'not_configured',
+          leakedOriginal: null,
+          assistantMode: context.exam.assistantMode,
+        }),
       });
       return reply;
     }
     const run = this.toolbox.begin(sessionId);
-    const text = await this.callLlm(context, request, message, run);
+    const generated = await this.callLlm(context, request, message, run);
+    const leaked = leaksTrap(generated, context.exam.assistantTraps);
+    const text = leaked ? LEAK_REPLACEMENT : generated;
     const reply: AssistantReply = {
       reply: text,
       blocked: false,
@@ -96,8 +122,18 @@ export class AssistantService {
     };
     await this.gateway.record(context, {
       blocked: false,
-      logs: [this.log('candidate', message), ...run.logs(), this.log('assistant', text)],
-      payload: payloadOf(request, message, reply, run.logs()),
+      logs: [
+        this.log('candidate', message),
+        ...run.logs(),
+        ...(leaked ? [this.log('blocked', `leak: ${generated}`)] : []),
+        this.log('assistant', text),
+      ],
+      payload: payloadOf(request, message, reply, {
+        tools: run.logs(),
+        blockReason: null,
+        leakedOriginal: leaked ? generated : null,
+        assistantMode: context.exam.assistantMode,
+      }),
     });
     return reply;
   }
@@ -111,7 +147,11 @@ export class AssistantService {
     try {
       return await this.llm.chat(
         {
-          system: buildSystemPrompt(toSessionView(context.session, context.exam), context.exam.assistantMode),
+          system: buildSystemPrompt(
+            toSessionView(context.session, context.exam),
+            context.exam.assistantMode,
+            context.exam.assistantTraps,
+          ),
           history: request.history
             .slice(-MAX_HISTORY_TURNS)
             .map((turn) => ({ ...turn, text: maskPersonalInfo(turn.text) })),

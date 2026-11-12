@@ -30,6 +30,14 @@ export interface StageTwoScript {
   readonly materials: readonly MaterialItem[];
 }
 
+export interface AssistantTrap {
+  readonly trapId: string;
+  readonly caseId: string;
+  readonly intendedReason: string;
+  readonly hiddenRequirement: string;
+  readonly acceptedDesigns: readonly string[];
+}
+
 export interface ContainerImage {
   readonly archivePath: string;
   readonly name: string;
@@ -47,4 +55,5 @@ export interface ExamPackage {
   readonly previewPath: string;
   readonly assistantBlockedTerms: readonly string[];
   readonly assistantMode: AssistantMode;
+  readonly assistantTraps: readonly AssistantTrap[];
 }
