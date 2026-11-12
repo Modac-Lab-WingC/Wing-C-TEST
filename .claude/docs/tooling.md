@@ -82,12 +82,8 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
 - `--restart always` 라 재부팅 후에는 사용자 `podman-restart.service` 가 다시 띄운다.
 - 외부 공개는 서버의 공용 nginx 컨테이너 `task-nginx`(다른 레포 `p1-task-spec/docker/nginx/nginx.conf`) 가 맡는다:
-  `https://wing.<서버 IP 대시 표기>.sslip.io` (443, `server_name` 으로 task-spec 과 구분) → TLS + Basic 인증
-  (task-spec 과 같은 htpasswd) → `127.0.0.1:8080`. 공유기에서 80·443 만 열려 있어 별도 포트를 쓰지 않는다.
-- 인증서: certbot(root, snap) `--cert-name wing`, webroot `/etc/task-spec/acme`. 갱신되면
-  `/etc/letsencrypt/renewal-hooks/deploy/wing.sh`(= `.deploy/certbot-deploy-hook.sh` 를 root 소유로 복사) 가
-  `/etc/task-spec/certs/wing/` 로 복사하고 `task-nginx` 를 reload 한다. 훅 디렉터리의 스크립트는 모든 인증서 갱신에
-  실행되므로 각 훅은 `RENEWED_LINEAGE` 이름이 자기 것일 때만 동작해야 한다.
+  `https://<서버 IP>:8443` → TLS(task-spec 과 같은 IP 인증서) + Basic 인증(같은 htpasswd) → `127.0.0.1:8080`.
+  http 로 8443 에 들어오면 https 로 301. 외부 접속에는 ufw 의 `8443/tcp` 허용이 필요하다.
 - `task-nginx` 는 `nginx.conf` 파일 하나를 바인드 마운트한다. 파일을 새 파일로 바꾸는 편집(git checkout 등)은
   컨테이너에 보이지 않으므로, 그때는 그 레포의 `docker/nginx/run.sh` 로 컨테이너를 다시 만든다.
 - `wing-web` 의 `/admin` 403 차단은 없다. Vite dev/preview 서버에만 있는 기능이고, 운영에서는 nginx 의
