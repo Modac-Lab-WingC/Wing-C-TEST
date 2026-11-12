@@ -70,6 +70,29 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - Dockerfile·`.compose/` 를 바꿨을 때만 `pnpm docker:up` 을 다시 실행한다(이미지 재빌드). 새 workspace 패키지를 만들면
   `docker-compose.yml` 의 익명 볼륨 목록에 `/app/packages/<새패키지>/node_modules` 를 추가한다.
 
+## 운영 배포 (`.deploy/`, rootless podman)
+
+- 서버에서 `.deploy/run.sh` 한 번이면 이미지 빌드부터 교체까지 끝난다. 이미지 태그는 `git rev-parse --short HEAD`.
+- `.deploy/Dockerfile` 멀티 스테이지: `build`(전체 `pnpm build`) → `backend`(prod 의존성 + `dist`, `node dist/main.js`, 사용자 `node`)
+  / `web`(nginx 1.27 + 두 SPA 의 `dist`, 설정 `.deploy/nginx/default.conf`).
+- podman pod `wing` 하나에 `wing-mysql`(8.4, 볼륨 `wing-mysql-data`) · `wing-backend`(:3000) · `wing-web`(:8080) 이 같은
+  네트워크 네임스페이스로 뜬다. 그래서 web → backend, backend → mysql 은 모두 `127.0.0.1`. 외부로는 pod 가
+  `127.0.0.1:8080` 만 연다(`WING_BIND`). 호스트에 이미 mysqld(3306) 가 있어도 충돌하지 않는다.
+- 비밀번호는 첫 실행 때 `~/.config/wing/{mysql,backend}.env`(권한 600) 에 생성된다(`WING_STATE`). 레포에 두지 않는다.
+- 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
+- `--restart always` 라 재부팅 후에는 사용자 `podman-restart.service` 가 다시 띄운다.
+- 외부 공개는 서버의 공용 nginx 컨테이너 `task-nginx`(다른 레포 `p1-task-spec/docker/nginx/nginx.conf`) 가 맡는다:
+  `https://wing.<서버 IP 대시 표기>.sslip.io` (443, `server_name` 으로 task-spec 과 구분) → TLS + Basic 인증
+  (task-spec 과 같은 htpasswd) → `127.0.0.1:8080`. 공유기에서 80·443 만 열려 있어 별도 포트를 쓰지 않는다.
+- 인증서: certbot(root, snap) `--cert-name wing`, webroot `/etc/task-spec/acme`. 갱신되면
+  `/etc/letsencrypt/renewal-hooks/deploy/wing.sh`(= `.deploy/certbot-deploy-hook.sh` 를 root 소유로 복사) 가
+  `/etc/task-spec/certs/wing/` 로 복사하고 `task-nginx` 를 reload 한다. 훅 디렉터리의 스크립트는 모든 인증서 갱신에
+  실행되므로 각 훅은 `RENEWED_LINEAGE` 이름이 자기 것일 때만 동작해야 한다.
+- `task-nginx` 는 `nginx.conf` 파일 하나를 바인드 마운트한다. 파일을 새 파일로 바꾸는 편집(git checkout 등)은
+  컨테이너에 보이지 않으므로, 그때는 그 레포의 `docker/nginx/run.sh` 로 컨테이너를 다시 만든다.
+- `wing-web` 의 `/admin` 403 차단은 없다. Vite dev/preview 서버에만 있는 기능이고, 운영에서는 nginx 의
+  `location /admin/` 이 admin-fe 를 서빙한다.
+
 ## CI (`.github/workflows/ci.yml`)
 
 앱별 job 으로 나뉘고, **바뀐 앱만** 돈다(`dorny/paths-filter`). 공통 설치는 `.github/actions/setup`(composite action).

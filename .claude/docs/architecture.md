@@ -14,6 +14,7 @@ pnpm workspace + Turborepo 모노레포. 앱 3개와 내부 패키지 3개로 �
 │   └── typescript-config/   # @wing/typescript-config — base / react / react-library / node
 ├── .claude/docs/            # 에이전트용 문서 (이 폴더)
 ├── .compose/                # 로컬 개발용 Dockerfile(node) + nginx.conf
+├── .deploy/                 # 운영 배포 — 멀티 스테이지 Dockerfile, wing-web nginx 설정, podman run.sh
 ├── .github/workflows/ci.yml
 ├── docker-compose.yml
 ├── pnpm-workspace.yaml      # workspace 목록 + catalog(버전 단일 관리)
@@ -50,6 +51,9 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
   `API_PROXY_TARGET`(기본 `http://localhost:3000`)으로 넘긴다.
 - **Docker**: 브라우저 → nginx(80) → `/api/` backend:3000, `/admin/` admin-fe:5174, 나머지 service-fe:5173.
   Vite 컨테이너의 proxy target 은 `http://backend:3000`. HMR WebSocket 도 nginx 를 거친다.
+- **운영**: 브라우저 → `task-nginx`(`https://wing.<서버 IP 대시 표기>.sslip.io`, TLS + Basic 인증) → pod `wing` 의 `wing-web`(127.0.0.1:8080) →
+  `/api/` 는 같은 pod 의 backend(127.0.0.1:3000), `/admin/` 은 admin-fe 정적 파일, 나머지는 service-fe 정적 파일
+  → [tooling.md](./tooling.md#운영-배포-deploy-rootless-podman).
 - 그래서 프론트 코드는 항상 상대 경로 `/api/...` 로만 호출한다. 백엔드 호스트를 하드코딩하지 않는다.
 
 ## 백엔드 API
