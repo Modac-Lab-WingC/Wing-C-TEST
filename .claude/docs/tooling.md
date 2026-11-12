@@ -73,7 +73,7 @@ pnpm db:reset                  # MySQL 데이터 초기화
 ## 운영 배포 (`.deploy/`, rootless podman)
 
 - 서버에서 `.deploy/run.sh` 한 번이면 이미지 빌드부터 교체까지 끝난다. 이미지 태그는 `git rev-parse --short HEAD`.
-- `.deploy/Dockerfile` 멀티 스테이지: `build`(전체 `pnpm build`) → `backend`(prod 의존성 + `dist`, `node dist/main.js`, 사용자 `node`)
+- `.deploy/Dockerfile` 멀티 스테이지: `build`(전체 `pnpm build`) → `backend`(prod 의존성 + `dist` + `docker-cli`, `node dist/main.js`)
   / `web`(nginx 1.27 + 두 SPA 의 `dist`, 설정 `.deploy/nginx/default.conf`).
 - podman pod `wing` 하나에 `wing-mysql`(8.4, 볼륨 `wing-mysql-data`) · `wing-backend`(:3000) · `wing-web`(:8080) 이 같은
   네트워크 네임스페이스로 뜬다. 그래서 web → backend, backend → mysql 은 모두 `127.0.0.1`. 외부로는 pod 가
@@ -86,6 +86,16 @@ pnpm db:reset                  # MySQL 데이터 초기화
   http 로 8443 에 들어오면 https 로 301. 외부 접속에는 ufw 의 `8443/tcp` 허용이 필요하다.
 - `task-nginx` 는 `nginx.conf` 파일 하나를 바인드 마운트한다. 파일을 새 파일로 바꾸는 편집(git checkout 등)은
   컨테이너에 보이지 않으므로, 그때는 그 레포의 `docker/nginx/run.sh` 로 컨테이너를 다시 만든다.
+- 코딩 테스트(→ [exam.md](./exam.md)): backend 는 `docker` CLI 를 **rootless podman 소켓**에 붙여 응시·채점 컨테이너를 띄운다
+  (`DOCKER_HOST=unix:///run/podman.sock` ← 호스트 `/run/user/<uid>/podman/podman.sock`, `systemctl --user enable --now podman.socket`).
+  호스트 docker.sock 은 쓰지 않는다(인터넷에 열린 앱에 root 권한을 주지 않기 위해). 소켓 접근 때문에 backend 는 컨테이너 root 로
+  돈다 — rootless 라 호스트에서는 배포 사용자 권한이다.
+- 과제 묶음·응시 데이터는 호스트 `~/.local/share/wing/{exam-packages,exam-data}`(`WING_EXAM_ROOT`) 를 backend 에 **같은 경로**로
+  마운트한다. 그래서 `EXAM_DOCKER_HOST_DATA_DIR` 는 비워 둔다. 새 묶음은
+  `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
+- `GEMINI_API_KEY` 등 비밀 값은 `~/.config/wing/backend.env` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
+- 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 8443 의 `proxy_read_timeout` 은 1300s 다.
+- 미리보기 탭은 운영에서 동작하지 않는다. 미리보기 컨테이너가 서버의 `127.0.0.1:<빈 포트>` 에 붙어 외부 브라우저가 닿지 못한다.
 - `wing-web` 의 `/admin` 403 차단은 없다. Vite dev/preview 서버에만 있는 기능이고, 운영에서는 nginx 의
   `location /admin/` 이 admin-fe 를 서빙한다.
 

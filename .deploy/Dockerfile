@@ -31,12 +31,12 @@ RUN --mount=type=cache,id=wing-pnpm-store,target=/pnpm/store pnpm install --filt
 FROM docker.io/library/node:24-alpine AS backend
 
 ENV NODE_ENV=production
+RUN apk add --no-cache docker-cli
 WORKDIR /app
 
-COPY --from=backend-deps --chown=node:node /app ./
-COPY --from=build --chown=node:node /app/apps/backend/dist ./apps/backend/dist
+COPY --from=backend-deps /app ./
+COPY --from=build /app/apps/backend/dist ./apps/backend/dist
 
-USER node
 WORKDIR /app/apps/backend
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

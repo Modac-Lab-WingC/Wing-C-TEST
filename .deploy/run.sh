@@ -12,6 +12,8 @@ BACKEND_IMAGE="localhost/wing-backend:$TAG"
 WEB_IMAGE="localhost/wing-web:$TAG"
 MYSQL_ENV="$STATE/mysql.env"
 BACKEND_ENV="$STATE/backend.env"
+EXAM_ROOT="${WING_EXAM_ROOT:-$HOME/.local/share/wing}"
+ENGINE_SOCKET="${WING_ENGINE_SOCKET:-/run/user/$(id -u)/podman/podman.sock}"
 
 wait_healthy() {
   local name="$1" tries="$2"
@@ -50,6 +52,12 @@ if [[ ! -s "$MYSQL_ENV" || ! -s "$BACKEND_ENV" ]]; then
   echo "비밀번호 생성: $STATE"
 fi
 
+[[ -S "$ENGINE_SOCKET" ]] || {
+  echo "podman 소켓이 없습니다: $ENGINE_SOCKET — systemctl --user enable --now podman.socket" >&2
+  exit 1
+}
+install -d -m 700 "$EXAM_ROOT" "$EXAM_ROOT/exam-packages" "$EXAM_ROOT/exam-data"
+
 podman build -f .deploy/Dockerfile --target backend -t "$BACKEND_IMAGE" .
 podman build -f .deploy/Dockerfile --target web -t "$WEB_IMAGE" .
 
@@ -69,6 +77,12 @@ wait_healthy wing-mysql 90
 
 replace_container wing-backend \
   --env-file "$BACKEND_ENV" \
+  -v "$ENGINE_SOCKET:/run/podman.sock" \
+  -e DOCKER_HOST=unix:///run/podman.sock \
+  -v "$EXAM_ROOT/exam-packages:$EXAM_ROOT/exam-packages:ro" \
+  -v "$EXAM_ROOT/exam-data:$EXAM_ROOT/exam-data" \
+  -e EXAM_PACKAGES_DIR="$EXAM_ROOT/exam-packages" \
+  -e EXAM_DATA_DIR="$EXAM_ROOT/exam-data" \
   --health-cmd 'wget -qO /dev/null http://127.0.0.1:3000/api/health' --health-interval 30s \
   "$BACKEND_IMAGE"
 wait_healthy wing-backend 60
