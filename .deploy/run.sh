@@ -14,6 +14,9 @@ MYSQL_ENV="$STATE/mysql.env"
 BACKEND_ENV="$STATE/backend.env"
 EXAM_ROOT="${WING_EXAM_ROOT:-$HOME/.local/share/wing}"
 ENGINE_SOCKET="${WING_ENGINE_SOCKET:-/run/user/$(id -u)/podman/podman.sock}"
+PREVIEW_PORTS="${WING_PREVIEW_PORTS:-20000-20019}"
+DEFAULT_PREVIEW_URL_TEMPLATE='https://p{port}.180-80-194-21.sslip.io:8443'
+PREVIEW_URL_TEMPLATE="${WING_PREVIEW_URL_TEMPLATE:-$DEFAULT_PREVIEW_URL_TEMPLATE}"
 
 wait_healthy() {
   local name="$1" tries="$2"
@@ -83,6 +86,8 @@ replace_container wing-backend \
   -v "$EXAM_ROOT/exam-data:$EXAM_ROOT/exam-data" \
   -e EXAM_PACKAGES_DIR="$EXAM_ROOT/exam-packages" \
   -e EXAM_DATA_DIR="$EXAM_ROOT/exam-data" \
+  -e EXAM_PREVIEW_PORTS="$PREVIEW_PORTS" \
+  -e EXAM_PREVIEW_URL_TEMPLATE="$PREVIEW_URL_TEMPLATE" \
   --health-cmd 'wget -qO /dev/null http://127.0.0.1:3000/api/health' --health-interval 30s \
   "$BACKEND_IMAGE"
 wait_healthy wing-backend 60

@@ -37,11 +37,7 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
     if (running !== null) {
       return this.server(sessionId, running);
     }
-    await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
-    const started = await runDocker(this.runArgs(exam, workspaceDir, name), COMMAND_TIMEOUT_MS);
-    if (started.code !== 0) {
-      throw new Error(`미리보기 서버를 시작하지 못했습니다: ${started.stderr}`);
-    }
+    await this.launch(exam, workspaceDir, name);
     this.expiresAt.set(sessionId, new Date(Date.now() + this.preview.ttlSeconds * MS_PER_SECOND).toISOString());
     await this.waitUntilReady(name);
     const port = await this.publishedPort(name);
@@ -56,7 +52,22 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
     await runDocker(['rm', '-f', containerName(sessionId)], COMMAND_TIMEOUT_MS);
   }
 
-  private runArgs(exam: ExamPackage, workspaceDir: string, name: string): string[] {
+  private async launch(exam: ExamPackage, workspaceDir: string, name: string): Promise<void> {
+    const hostPorts = this.preview.hostPorts.length > 0 ? this.preview.hostPorts : [''];
+    let lastError = '';
+    for (const hostPort of hostPorts) {
+      await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
+      const started = await runDocker(this.runArgs(exam, workspaceDir, name, hostPort), COMMAND_TIMEOUT_MS);
+      if (started.code === 0) {
+        return;
+      }
+      lastError = started.stderr;
+    }
+    await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
+    throw new Error(`미리보기 서버를 시작하지 못했습니다: ${lastError}`);
+  }
+
+  private runArgs(exam: ExamPackage, workspaceDir: string, name: string, hostPort: string): string[] {
     return [
       'run',
       '-d',
@@ -66,7 +77,7 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
       '--platform',
       this.paths.dockerPlatform,
       '-p',
-      `127.0.0.1::${CONTAINER_PORT}`,
+      `127.0.0.1:${hostPort}:${CONTAINER_PORT}`,
       '-e',
       'CHOKIDAR_USEPOLLING=true',
       '-v',
@@ -109,7 +120,7 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
 
   private server(sessionId: string, port: string): PreviewServer {
     return {
-      baseUrl: `http://${this.preview.publicHost}:${port}`,
+      baseUrl: this.preview.publicUrl(port),
       expiresAt: this.expiresAt.get(sessionId) ?? '',
     };
   }
