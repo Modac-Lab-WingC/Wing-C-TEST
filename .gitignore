@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # claude code (개인 설정)
 .claude/settings.local.json
+
+exam-packages/
+.exam-data/
