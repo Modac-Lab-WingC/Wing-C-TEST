@@ -1,6 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
-import type { AssistantLogRecord, ExamSession } from '#domain/entity/exam/exam-session.entity.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -37,14 +36,11 @@ function toHistoryEntry(payload: JsonObject, blocked: boolean, at: Date): Assist
 
 export interface AssistantTurn {
   readonly blocked: boolean;
-  readonly logs: readonly AssistantLogRecord[];
   readonly payload: Record<string, unknown>;
 }
 
 @Injectable()
 export class AssistantSessionGateway {
-  private readonly logger = new Logger(AssistantSessionGateway.name);
-
   constructor(
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
@@ -57,27 +53,20 @@ export class AssistantSessionGateway {
 
   async history(sessionId: string): Promise<AssistantHistoryEntry[]> {
     await this.context(sessionId);
-    const turns = await this.records.listAssistantTurns(sessionId);
+    const turns = await this.records.listAssistantTurns(sessionId, 'coding');
     return turns.map((turn) => toHistoryEntry(turn.payload, turn.blocked, turn.createdAt));
   }
 
   async record(context: SessionContext, turn: AssistantTurn): Promise<void> {
     const latest = await this.sessions.findById(context.session.id);
-    if (latest !== null) {
-      const updated: ExamSession = { ...latest, assistantLog: [...latest.assistantLog, ...turn.logs] };
-      await this.sessions.save(updated);
-    }
-    try {
-      await this.records.saveAssistantTurn({
-        sessionId: context.session.id,
-        examId: context.exam.id,
-        stage: latest?.stage ?? context.session.stage,
-        blocked: turn.blocked,
-        createdAt: new Date(),
-        payload: turn.payload,
-      });
-    } catch (error) {
-      this.logger.error(`AI 대화 DB 기록 실패: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    await this.records.saveAssistantTurn({
+      sessionId: context.session.id,
+      examId: context.exam.id,
+      stage: latest?.stage ?? context.session.stage,
+      channel: 'coding',
+      blocked: turn.blocked,
+      createdAt: new Date(),
+      payload: turn.payload,
+    });
   }
 }

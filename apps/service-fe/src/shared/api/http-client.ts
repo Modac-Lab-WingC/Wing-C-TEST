@@ -3,11 +3,28 @@ const API_PREFIX = '/api';
 
 export class HttpError extends Error {
   readonly status: number;
+  readonly code: string | null;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code: string | null = null) {
     super(message);
     this.name = 'HttpError';
     this.status = status;
+    this.code = code;
+  }
+}
+
+interface ApiErrorBody {
+  error?: { code?: unknown; message?: unknown };
+}
+
+async function toHttpError(response: Response, fallback: string): Promise<HttpError> {
+  try {
+    const { error } = (await response.json()) as ApiErrorBody;
+    const code = typeof error?.code === 'string' ? error.code : null;
+    const message = typeof error?.message === 'string' && error.message !== '' ? error.message : fallback;
+    return new HttpError(response.status, message, code);
+  } catch {
+    return new HttpError(response.status, fallback);
   }
 }
 
@@ -44,28 +61,13 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetchWithRetry(`${API_PREFIX}${path}`, { ...init, headers });
 
   if (!response.ok) {
-    throw new HttpError(response.status, `GET ${path} 실패 (${String(response.status)})`);
+    throw await toHttpError(response, `GET ${path} 실패 (${String(response.status)})`);
   }
 
   return (await response.json()) as T;
 }
 
 const NO_CONTENT = 204;
-
-async function readErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { message?: unknown };
-    if (typeof body.message === 'string') {
-      return body.message;
-    }
-    if (Array.isArray(body.message)) {
-      return body.message.join(', ');
-    }
-    return fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 export async function sendJson<T>(
   method: 'POST' | 'PUT',
@@ -81,8 +83,7 @@ export async function sendJson<T>(
   });
 
   if (!response.ok) {
-    const fallback = `${method} ${path} 실패 (${String(response.status)})`;
-    throw new HttpError(response.status, await readErrorMessage(response, fallback));
+    throw await toHttpError(response, `${method} ${path} 실패 (${String(response.status)})`);
   }
 
   if (response.status === NO_CONTENT) {

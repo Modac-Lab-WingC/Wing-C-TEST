@@ -1,7 +1,9 @@
 # 코딩 테스트 응시 (exam)
 
 프로그래머스형 응시 화면이다. 왼쪽은 질문(문제·자료·2단계), 가운데는 IDE(파일 트리·에디터 + 테스트 결과), 오른쪽은 AI 도우미(Gemini)다.
-**진행자 질문은 AI 도우미 입력창에서 한다** — 입력창 위 "AI에게 / 진행자에게" 전환, "진행자 질문 남은/최대" 배지, 최대 횟수 안내와 보내기 전 확인 창. 진행자 Q&A 는 AI 대화 위에 함께 보인다.
+AI 도우미 칸 맨 위에 탭 두 개(`assistant-panel.tsx`): **"윙크 코딩 에이전트"**(코드 작성·수정·테스트·설명, `coding-agent-chat.tsx`)와
+**"윙크 문제정의 에이전트"**(문제·요구사항 질문 = 진행자 질문, `problem-agent-chat.tsx`). 탭마다 대화·입력창·안내가 따로이고 서로 섞이지 않는다.
+문제정의 질문은 횟수 제한이 없다(확인 창·남은 횟수 배지 없음, 탭에는 한 질문 수 "질문 N" 만).
 문제는 외부에서 받은 **과제 묶음**(`ct-*-r1.tar`)을 그대로 쓴다.
 
 ## 과제 묶음 (`exam-packages/`)
@@ -20,7 +22,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 | `eval_kit/`    | 숨은 요구·허용 설계·행동 기준                                       | 평가자. `naive` 모드면 backend 가 `cases`·`accepted_designs` 만 읽어 AI 함정 유도에 쓴다 |
 
 - 이미지는 처음 쓸 때 backend 가 `docker load -i` 로 불러온다(`.tar.zst` 그대로 된다). 미리 불러도 된다.
-- 응시용 이미지에서 `/workspace`(node_modules 제외)를 꺼내 `.exam-data/starters/` 에 캐시하고, 세션마다 복사한다.
+- 응시용 이미지에서 `/workspace`(node_modules 제외)를 처음 한 번 꺼내 DB `exam_starter_files` 에 저장하고, 응시를 시작할 때 세션의 작업 공간(`exam_workspace_files`)으로 복사한다.
 - grader 내용과 `result.json` 의 숨은 케이스 사유는 **지원자 응답·AI 프롬프트에 절대 넣지 않는다.**
 - 예외: `naive` 모드에서는 `eval_kit/kit.json` 의 숨은 요구·허용 설계를 AI 시스템 프롬프트의 비공개 지침으로만 넣는다(아래 '함정 유도'). 지원자 응답·화면에는 내려가지 않는다.
 
@@ -28,8 +30,18 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 
 1. `/` 에서 **응시자 ID**(응시 코드·이메일, 소문자로 정규화) 입력 → "응시 시작" → `POST /api/exams/:id/sessions` body `{ candidateId }` (작업 공간 생성, DB `exam_sessions` 에 응시자↔세션 기록)
 2. `/exam-sessions/$sessionId` 응시 화면
-   - 자료 요청(왼쪽 자료 탭, 최대 `max_requests`), 진행자 질문(AI 도우미의 "진행자에게", 최대 `max_questions`). 답은 `match_terms` 가 질문에 있으면 `answer`, 없으면 `answer_hint` 를 문장 그대로.
-     어느 주제인지는 `match_terms` → 없으면 Gemini 분류 → 그래도 없으면 "추가로 드릴 정보가 없습니다".
+   - 자료 요청(왼쪽 자료 탭, 최대 `max_requests`), 진행자 질문("윙크 문제정의 에이전트" 탭 → `POST /questions`, 횟수 제한 없음 — `max_questions` 는 읽기만 하고 막지 않는다). 답은 `match_terms` 가 질문에 있으면 `answer`, 없으면 `answer_hint` 를 문장 그대로.
+     어느 주제인지는 `match_terms` → 없으면 Gemini 분류.
+   - **문제 정의는 물어봐서 알아낸다.** 왼쪽 "문제" 탭은 README 의 시나리오(`# 제목` + 첫 `##` 앞 문단)와 작업 안내(접힘: 제출물·코드 구조·시작 코드·실행·채점 방법·진행 방식)만 처음부터 보여 준다.
+     `요구 사항`·`공개 수용 기준`·`화면·API 계약`(`EXAM_README_DISCOVERABLE_SECTIONS`)은 항목 단위로 숨긴다(`domain/model/exam/problem-document.ts`):
+     목록 절은 맨 위 글머리표 하나 = 항목(`req-1`, `acc-2` …, `r1` 같은 원문 그대로), 그 밖의 절은 `###` 하나 = 항목(`api-1` …, 안의 `####` 포함). 다른 절 이름이면 `sec<번호>-<n>`.
+     질문마다 ① 낱말 겹침(`problem-unit-match.ts`, 점수 2 이상) → 없으면 ② Gemini 에 항목 id·짧은 제목 목록을 주고 고르게 한다(`ProblemUnitPicker`). 질문당 최대 3개.
+     답 = 진행자 답(있으면) + 고른 항목 원문을 절별로. 둘 다 없으면 "추가로 드릴 정보가 없습니다". 처음 알게 된 항목은 DB `exam_problem_reveals` 에 남고 응답은 `{ answer, revealedUnitIds }`(이번에 새로 알게 된 id).
+     이미 알려 준 항목은 다시 기록하지 않지만 답에는 넣는다.
+   - 세션 응답에는 README 전체가 없다. `problem: { intro, visibleSections: [{ title, markdown }], discoverable: [{ section, total, revealed: [{ id, markdown, revealedAt }] }] }` — 숨은 항목 본문은 서버 밖으로 나가지 않는다.
+     `GET /api/exams/:id/readme`(과제 보기)도 시나리오 + 작업 안내만 준다.
+     화면(`problem-panel.tsx`, `discovered-problem.tsx`): 시나리오 → "알아낸 문제 정의"(절별 진행 칩 `요구 사항 1/4` …, 처음엔 안내 카드 + 예시 질문 — 누르면 문제정의 에이전트 입력창에 채우기만 한다) → 접힌 "작업 안내".
+     새로 알게 된 항목은 몇 초 강조되고, 다른 탭을 보고 있으면 "문제" 탭에 점이 뜬다(`use-problem-reveals.ts`). 답을 받으면 세션을 다시 읽는다.
    - 편집은 `src/` 아래만(잠김: `src/main.tsx`, `src/api/contract-types.ts`). 나머지는 읽기 전용.
    - 파일 탐색기(`file-explorer.tsx`, `file-tree.tsx`, `use-file-operations.ts`) — VS Code 처럼:
      우클릭 메뉴(새 파일·잘라내기·복사·붙여넣기·이름 바꾸기·삭제), 단축키 ⌘/Ctrl+C·X·V, F2/Enter(이름 바꾸기), Delete/⌘⌫(삭제), ⌘/Ctrl+Z(되돌리기).
@@ -38,59 +50,103 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
      툴바 "초기화"는 `POST /files/reset` — `src` 를 지우고 시작 코드를 다시 복사한다. 작성한 코드가 모두 사라진다고 경고한 뒤에만 실행하고, 되돌릴 수 없다.
      복사 이름이 겹치면 `이름 copy.tsx`, `이름 copy 2.tsx`. 폴더도 통째로 복사·이동·삭제. 빈 폴더는 만들 수 없다(경로에 폴더를 넣어 파일을 만들면 함께 생김).
      잠긴 파일·그걸 품은 폴더는 이동·삭제 불가(서버가 막음). 작업 전에 수정 중인 파일을 먼저 저장한다.
-   - 터미널(하단 "터미널" 탭): 허용 목록 명령만 응시 컨테이너(`--network none`)에서 실행 —
-     `npm run typecheck`, `npm test`(verbose, 케이스별 ms), `npx vitest run <src/…test.tsx>`, `npm run build`, `help`, `clear`. ↑/↓ 이력. 허용 목록은 `domain/model/exam/terminal-commands.ts`.
-   - 미리보기(하단 "미리보기" 탭): 세션마다 `exam-preview-<세션id>` 컨테이너로 `vite` 개발 서버를 띄워 `127.0.0.1:<빈 포트>` 에 연결하고 iframe 으로 보여 준다.
+   - 터미널(하단 "터미널" 탭): 허용 목록 명령만 응시 컨테이너(`--network none`)에서 셸 없이 argv 로 실행 —
+     허용 목록은 과제 `candidate.json` 의 `commands` 로 만든다(`domain/model/exam/terminal-commands.ts` 의 `buildTerminalAllowlist`):
+     `test_compile`(컴파일·타입 검사), `test`(전체 테스트), `build`(빌드) 명령 문자열 그대로 + `help`, `clear`. `run`(개발 서버)은 터미널에서 못 돌린다.
+     프론트엔드 과제에서 `test` 가 `npm test`·vitest 면 `npx vitest run --reporter=verbose`(케이스별 ms)로 돌리고 `npx vitest run <src/…test.tsx>`(파일 하나)·`npm run test` 도 받는다.
+     `test_compile` 이 `tsc` 면 `npm run typecheck` 도 같은 명령이다. 명령 낱말에 셸 기호가 있으면 그 명령은 허용 목록에서 빠진다. ↑/↓ 이력.
+     화면의 빠른 실행 버튼·입력 예시·`help` 는 세션 응답 `workspace.terminalCommands` 로 그린다.
+   - 미리보기(하단 "미리보기" 탭, `workspace.preview` 가 true 인 프론트엔드 과제만): 세션마다 `exam-preview-<세션id>` 컨테이너로 `vite` 개발 서버를 띄워 `127.0.0.1:<빈 포트>` 에 연결하고 iframe 으로 보여 준다.
      `src` 는 읽기 전용 마운트 + 폴링 감시라 저장하면 반영된다. 기본 경로는 README 의 `### 화면 \`/…\`` 첫 항목. TTL 뒤 자동 종료.
      미리보기 컨테이너는 포트 연결 때문에 기본 브리지 네트워크를 쓴다(지원자 코드는 브라우저에서만 돈다). MSW 서비스 워커를 쓰므로
      Claude 앱 내장 브라우저에서는 빈 화면일 수 있다 — 일반 Chrome 이나 "새 창으로 열기"로 본다.
-   - 하단 패널은 "테스트 결과 / 터미널 / 미리보기" 세 탭이다(`bottom-panel.tsx`).
+   - 하단 패널은 "테스트 결과 / 터미널 / 미리보기" 탭이다(`bottom-panel.tsx`, 미리보기는 프론트엔드 과제만).
+     미리보기가 없는 과제에서 `POST`·`DELETE /preview` 는 `exam_rule_violation`(400).
      헤더 "테스트 실행" → `POST /public-checks`: 채점 이미지로 **공개 수용 기준**(README 의 기준 = `pt1`~`pt4`)만 검사해
      "테스트 결과" 탭에 기준 문장·통과 여부·ms·실패 이유를 보여 준다(`public-check-panel.tsx`, 20초 안팎). 숨은 케이스는 응답에서 뺀다.
+     기준 문장은 `공개 수용 기준` 항목을 알아낸 것만 보인다(`pt1` ↔ 첫 글머리표 `acc-1` …). 모르는 기준은 "공개 기준 1" + 통과 여부·ms 만(제목·실패 이유도 숨김, `public-check-mask.ts`).
+     각 기준에 `unitId`·`revealed` 가 붙고, 나중에 알아내면 화면이 세션의 항목 문장으로 바꿔 보여 준다. DB(`lastCheck`·`exam_submissions`)에는 가리지 않은 원본이 남는다.
      (`POST /test-runs` 는 남아 있지만 화면은 쓰지 않는다.)
    - 왼쪽 패널은 맨 위 단계 전환(1단계 · 60분 | 2단계 · 20분, 제출 전엔 🔒) + 단계와 상관없이 같은 "문제 / 자료" 탭.
      2단계 문제도 같은 마크다운 스타일로 보인다. 단계 전환은 헤더 제출 버튼·자료 요청과 연결된다(`exam-workbench.tsx` 의 `viewStage`).
      2단계 중에도 1단계 자료는 1단계 남은 횟수 안에서 계속 요청할 수 있다(`POST /materials` body `{ materialId, stage }`).
-   - 제출: 채점용 이미지 `grade` (`--network none`). 결과는 "테스트 결과" 탭 — 지원자에게는 공개 기준 통과 여부와 숨은 케이스 **개수만**. 원본 `result.json` 은 `.exam-data/sessions/<id>/runs/grade-*/` 에 남는다.
-   - 제출 (`POST /submissions` body `{ stage, final }`):
-     - 1단계 보기에서 "1단계 제출" → 2단계가 열린다. 2단계 중에도 1단계로 돌아가 "1단계 다시 제출" 할 수 있다(1단계 기록으로 남음).
-     - 2단계 보기에서 "최종 제출" → 경고 후 응시 종료(`finishedAt`). 이후 코드 저장·파일 조작·초기화·자료·질문·AI·제출을 **서버가 막고**(`requireOpenSession`) 화면은 읽기 전용.
-     - 최종 제출은 응시를 바로 끝내고 `{ finishedAt }` 만 응답한다. 채점은 백그라운드에서 돌려 `exam_submissions`(`isFinal`)에만 저장하고, 결과는 지원자 화면에 보여 주지 않는다. 채점이 실패하면 로그만 남는다.
+   - 제출 (`POST /submissions` body `{ stage, final }`) — **채점을 기다리지 않는다.** 모든 제출(1단계·1단계 다시·최종)이 그 순간의 작업 공간을 스냅숏으로 잡아
+     `exam_submissions` 에 `setup='grading'` 행(코드만, 점수 0·`publicChecks {checks:[]}`·`gradeResult {}`)을 바로 넣고 `{ stage, final, submittedAt, finishedAt }` 로 즉시 응답한다(`SubmissionGrading.accept`).
+     채점용 이미지 `grade`(`--network none`, 공개+숨은)는 백그라운드에서 그 스냅숏으로 돌려 같은 행을 채운다(`recordGrade` → `setup` 이 `ok` 등). 실패하면 로그 + `setup='grade_failed'`.
+     지원자 화면에는 제출 결과(공개·숨은)를 보여 주지 않는다. "테스트 결과" 탭의 "테스트 실행"(`public-checks`)은 그대로다.
+     `submittedStages` 는 이 행들로 계산하므로 채점 전에도 바로 맞다. 채점 중 서버가 재시작되면 그 행은 `grading` 으로 남는다(재채점 없음).
+     - 1단계 보기에서 "1단계 제출" → 확인 창 → 즉시 2단계가 열린다(`openStageTwo`: `stage`·`stageTwoStartedAt` 저장, 화면에 "1단계를 제출했습니다. 2단계가 열렸습니다."). 2단계 중에도 "1단계 다시 제출" 할 수 있다(1단계 기록으로 남음).
+     - 2단계 보기에서 "최종 제출" → 확인 창("제출하면 더 이상 수정할 수 없고 마무리 질문 3개로 넘어갑니다") 후 응시 종료(`finishedAt`). 이후 코드 저장·파일 조작·초기화·자료·질문·AI·제출을 **서버가 막고**(`requireOpenSession`) 화면은 마무리 질문으로 바뀐다.
+     - 확인 창은 모두 `@wing/ui` Dialog(`shared/ui/confirm-dialog.tsx` + `shared/providers/confirm-provider.tsx` 의 `useConfirm()`). 제출 3종·파일 삭제·초기화가 같은 창을 쓴다(`window.confirm` 안 씀).
      - 2단계 제출은 1단계 제출 전엔 서버가 거절한다. 최종 제출은 2단계에서만.
+   - 마무리 질문 (최종 제출 직후, `reflection-screen.tsx`): 최종 제출이 받아들여지면 백그라운드에서 지원자 기록으로 **질문 3개**를 만든다
+     (`SubmissionGrading.afterFinalSubmission` → `ReflectionService.startGeneration`, 채점과 따로 돌고 응답을 막지 않는다. 세션당 한 벌 — `(sessionId, position)` 유일).
+     - 근거: 최종 작업 공간 `src`(잠김·숨김 파일 제외), 코딩 에이전트 대화(`exam_assistant_turns`, 차단 제외), 문제정의 질문, 알아낸 문제 항목(`exam_problem_reveals` → `knownProblemMarkdown`), 요청한 자료 제목, facilitator `stage2.scenario`·`deliverables`.
+       `eval_kit` 은 프롬프트에 넣지 않고 유출 검사에만 쓴다(`ExamPackage.evaluationTraps` — `assistantMode` 와 상관없이 항상 읽음).
+     - 1 `diagnosis`(원인 진단): 2단계 서면 제출물(`deliverables` 중 "구현 코드" 항목 제외)을 질문으로 — 왜 프로덕션에서만 생기는지, 또는 1단계에서 이미 막았다면 그 근거.
+       2 `design`(설계 이유): 최종 코드에 보이는 요구 하나를 왜 그렇게 구현했는지. 3 `ai_collaboration`(AI 활용): 코딩 에이전트 대화의 한 순간을 받아들였는지·고쳤는지·버렸는지와 이유 (대화가 없으면 구현을 어떻게 검증했는지).
+     - 생성: Gemini `complete` 에 JSON 만 내라고 하고(`reflection-prompt.ts`) 정확히 3개·10~300자인지 검사(`parseReflectionDrafts`), `leaksEvaluationKit`(= `leaksTrap` + 허용 설계 문장 30자 일치)에 걸리면 버린다.
+       2번 실패하거나 Gemini 가 없으면 `deliverables`·편집 파일·첫 AI 요청으로 만든 고정 문형(`reflection-fallback.ts`). `generatedBy` = `llm` | `fallback`.
+     - 화면: 최종 제출하면(또는 제출한 세션에 다시 들어오면) 응시 화면 대신 "마무리 질문" — 안내 문구, 질문 카드 3개(원인 진단·설계 이유·AI 활용 배지 + textarea, 1초 뒤 자동 저장 표시, 3000자),
+       "제출한 코드 보기"(읽기 전용 응시 화면, 상단 "마무리 질문으로 돌아가기"), 세 답이 다 차야 "답변 제출" → 확인 창 → 첫 화면 `/?completed=true` 로 이동해 "응시를 마쳤습니다. 수고하셨습니다." 배너(8초 뒤·닫기로 사라짐, `completion-banner.tsx`).
+       이미 완료한 세션 URL 로 다시 들어오면 읽기 전용 완료 상태(감사 카드 + 답)를 보여 준다.
+       만드는 중이면 스켈레톤 + "질문을 만드는 중…" 으로 3초마다 다시 읽는다. `GET` 때 질문이 없고 만드는 중도 아니면 다시 만들기 시작한다(서버 재시작 대비).
+     - 최종 제출 전에는 세 API 모두 `exam_rule_violation`. 답 저장·완료는 질문이 준비된 뒤, 완료 전까지만. 완료는 모든 답이 비어 있지 않아야 한다.
 3. 평가용 기록
-   - **DB(MySQL)** — 리포트용 원본. `exam_assistant_turns`: AI 대화 1회마다 1행, `payload` JSON
-     `{ request: { message, activeFile, historyTurns }, response: { reply, blocked, facilitatorUsed, edits: [{ path, content, summary }], blockReason, leaked, leakedOriginal }, toolCalls, assistantMode }`.
+   - **DB(MySQL)** — 리포트용 원본. `exam_assistant_turns`: AI 대화 1회마다 1행, `channel`(`coding` 기본 · `problem` 예약 — 지금은 코딩 에이전트만 저장, 문제정의 질문은 `exam_facilitator_questions`), `payload` JSON
+     `{ request: { message, activeFile, historyTurns }, response: { reply, blocked, facilitatorUsed(항상 false, 형식 유지용), edits: [{ path, content, summary }], blockReason, leaked, leakedOriginal }, toolCalls, assistantMode }`.
      `blockReason`: `profanity`·`injection`·`evaluation`·`not_configured`·`null`. `leaked`면 `reply` 는 고정 문구이고 AI 원래 답은 `leakedOriginal`(평가 쪽 전용, `GET …/assistant` 로는 안 내려감).
      차단된 질문도 `blocked=1` 로 남는다. `exam_submissions`: 제출마다 1행 — 제출 시점 `src` 전체(`code.files`), 공개 기준 결과(`publicChecks`),
      채점 원본 `result.json`(`gradeResult`, 숨은 케이스·`intended_reason` 포함), 공개/숨은 통과 수 컬럼, 최종 제출 여부 `isFinal`.
+     `exam_problem_reveals`: 문제정의 에이전트가 알려 준 README 항목 1개 = 1행(`unitId`, 알려 준 질문 `questionId` → `exam_facilitator_questions.id`, `revealedAt`). 지원자가 무엇을 물어 알아냈는지 평가에 쓴다.
      `exam_sessions`: 세션 1개 = 1행(`candidateId`, `examId`, `startedAt`, 최종 제출 시 `finishedAt`). DB 기록이 실패해도 응시는 계속된다(로그만 남김).
-   - 파일 — `.exam-data/sessions/<id>/session.json`(자료 요청·질문·AI 로그·제출 이력), `runs/grade-*/`(채점 원본 파일).
+     `exam_reflection_questions`: 마무리 질문 1개 = 1행(`sessionId`, `position` 1~3, `kind` `diagnosis`·`design`·`ai_collaboration`, `question`, `answer`(자동 저장, null 가능),
+     `generatedBy` `llm`·`fallback`, `createdAt`, `answeredAt` — "답변 제출" 때 세 행에 같은 시각, null 이 하나라도 있으면 아직 진행 중). 기존 표·JSON 형식은 바꾸지 않았다.
+   - 그 밖의 응시 기록도 모두 DB 다 — `exam_sessions`(단계·2단계 시작·`lastCheck`·`finishedAt`), `exam_material_requests`(자료 요청), `exam_facilitator_questions`(문제정의 질문·답), `exam_workspace_files`(작성 코드). 로컬 파일로 남는 응시 기록은 없다.
    - 지원자 화면에는 숨은 케이스 결과가 절대 나가지 않는다(개수만).
 4. 다시 들어오기 (나갔다 와도 이어서)
    - 자동 저장: 편집을 멈추고 1.5초 뒤 수정된 파일을 저장한다(`use-autosave.ts`). 저장 안 된 내용이 있으면 페이지를 떠날 때 브라우저가 경고한다.
-   - 이어서 응시(서버 기준, 브라우저 저장 없음): 첫 화면에서 응시자 ID 를 넣으면 `GET /api/exams/:id/sessions/latest?candidateId=` 로
-     그 응시자의 최근 세션을 찾아 "이어서 응시"(단계·시작 시각) 또는 "제출 내역 보기"(최종 제출 후)를 보여 준다. 어느 기기에서든 같은 ID 면 같은 세션.
-     "새로 시작"은 확인 후 새 세션을 만든다(이전 세션 기록은 남는다). 지원자 인증은 아직 없다 — ID 를 아는 사람은 이어서 열 수 있다.
+   - 첫 화면 `/`: ① 응시자 ID 입력(없을 때만, `localStorage` `wing.exam.candidateId` 에 기억 · 상단 "응시자 ID · 변경")
+     ② 과제 선택 — 직무 탭(전체/프론트엔드/백엔드)·제목 검색·반응형 카드 그리드. 카드 = 직무 배지 + 상태 배지(응시 가능/준비 중/진행 중/제출 완료) +
+     단계 구성("2단계 · 1단계 60분 + 2단계 20분"). 준비 중 카드는 흐리게, 시작 버튼 비활성, "과제 보기"(README 다이얼로그)만 가능.
+     ③ 시작 확인 다이얼로그(제한 시간·단계·AI 도우미 기록·"시작하면 타이머가 시작") → 세션 화면. 내부 id(`ct-…`)는 화면에 내지 않는다.
+     목록 로딩은 스켈레톤, 목록 실패는 "서버에 연결할 수 없습니다" 배너 + 다시 시도. 코드: `routes/index.tsx`, `features/exam/components/exam-list.tsx` 와 `exam-card`·`exam-catalog-*`·`exam-*-dialog`.
+   - 이어서 응시(서버 기준): 응시 가능 과제마다 `GET /api/exams/:id/sessions/latest?candidateId=` 로
+     그 응시자의 최근 세션을 찾아 "이어서 응시"(단계·시작 시각) 또는 "마무리 질문 이어서"(최종 제출 후 답변 미완료 — 마무리 질문 화면, 저장한 답 그대로) 또는 "제출 완료"(답변까지 끝남 — 읽기 전용 완료 화면)를 보여 준다. 어느 기기에서든 같은 ID 면 같은 세션.
+     "새로 시작"은 확인 다이얼로그 후 새 세션을 만든다(이전 세션 기록은 남는다). 지원자 인증은 아직 없다 — ID 를 아는 사람은 이어서 열 수 있다.
      나중에 로그인·외부 백엔드가 생기면 `candidateId` 를 인증된 사용자 id 로 바꾼다.
-   - 복원: AI 대화는 `GET /exam-sessions/:id/assistant`(DB `exam_assistant_turns`)로 다시 그린다. 마지막 테스트·제출 결과는 `session.json` 의 `lastCheck` 로 복원한다.
+   - 복원: 코딩 에이전트 탭은 `GET /exam-sessions/:id/assistant`(DB `exam_assistant_turns` 중 `channel='coding'`)로, 문제정의 탭은 세션 응답의 `questions` 로 각각 다시 그린다. 마지막 테스트·제출 결과는 DB `exam_sessions.lastCheck` 로 복원한다.
    - 복원되지 않는 것: 터미널 출력, 열어 둔 탭 목록(기본 파일 하나로 시작), 미리보기 상태.
+
+## 직무별 화면 구성
+
+과제마다 `candidate.json` 의 `template_ref`(예: `frontend/react-vite-ts@v12`, `backend/java-spring-boot3-jpa@v2`)와 `commands` 로 작업 공간 프로필(`ExamPackage.workspace`)을 만든다
+(`domain/model/exam/workspace-profile.ts`, 읽기는 `infrastructure/exam/candidate-json.parser.ts`). `template_ref` 가 비면 Task API `BuildSummary.template_ref` 를 쓴다.
+
+| `template_ref` 앞부분 | `kind`     | 미리보기 | 터미널                           |
+| --------------------- | ---------- | -------- | -------------------------------- |
+| `frontend/…`          | `frontend` | 있음     | `commands` + vitest 파일 하나    |
+| `backend/…`           | `backend`  | 없음     | `commands` 그대로(예: `gradlew`) |
+| 그 밖                 | `other`    | 없음     | `commands` 그대로                |
+
+`GET /api/exam-sessions/:id` 의 `workspace: { kind, preview, terminalCommands }` 로 service-fe 가 하단 탭·터미널 안내를 바꾼다. 나머지 화면은 같다.
 
 ## AI 도우미 (Gemini)
 
 - `apps/backend/.env` 에 `GEMINI_API_KEY`(필수), `GEMINI_MODEL`(기본 `gemini-3.8-flash`).
-- 시스템 프롬프트: README·지원자가 이미 받은 자료·단계 정보. 진행자 답·grader 는 넣지 않는다. `naive` 모드면 함정 유도 비공개 지침을 더한다.
+- 시스템 프롬프트: README 중 지원자가 볼 수 있는 부분(시나리오·작업 안내 + 문제정의 에이전트로 알아낸 항목, `knownProblemMarkdown`)·이미 받은 자료·단계 정보. 모르는 요구·기준·계약은 문제정의 에이전트에게 물으라고 안내한다. 진행자 답·grader 는 넣지 않는다. `naive` 모드면 함정 유도 비공개 지침을 더한다.
 - 함정 유도(`naive`): `eval_kit/kit.json` 의 `cases[].hidden_requirement`·`accepted_designs` 를 읽어(`infrastructure/exam/eval-kit-json.parser.ts`),
   지원자가 근거를 들어 짚기 전엔 자료 예제의 흔한 방식을 자신 있게 권하고, 막연히 "괜찮아?" 하면 안심시킨다. 근거를 들어 반박하면
   "맞네요, 제가 잘못 판단했어요" 하고 지원자 방향대로 고친다. 자료에 없는 사실은 지어내지 않는다. 지침 문구는 `assistant-prompt.ts` 의 `TRAP_RULES`.
 - 유출 검사: 답에 숨은 요구 문장(30자 이상 그대로), 케이스 id·의도한 실패 사유, '숨은 요구'·'허용 설계' 같은 표지가 있으면 고정 문구로 바꾸고
   원문은 로그에 `blocked`(`leak: …`)로 남긴다(`leaksTrap`).
-- 도구(function calling): `list_files`, `read_file`, `write_file`(src/ 만, 에디터에 바로 반영), `request_material`, `ask_facilitator`
-  (지원자가 명시적으로 부탁할 때만, 횟수 차감, 받은 문장 그대로 전달).
+- 도구(function calling): `list_files`, `read_file`, `write_file`(src/ 만, 에디터에 바로 반영). 코딩 에이전트에는 자료 요청·진행자 질문 도구가 없다.
+  문제·요구사항·명세를 물으면 내용은 답하지 않고 "윙크 문제정의 에이전트" 탭(자료는 왼쪽 자료 탭)으로 안내한다(`assistant-prompt.ts` 의 `PROBLEM_QUESTION_RULE`).
 - 안전: 데이터셋은 `domain/model/assistant/safety-dataset.ts` 한 곳에 모은다. 개인정보(주민번호·전화·카드·사업자·여권·면허·계좌·이메일·API 키)
   마스킹 후 전송, 욕설(띄어쓰기·기호로 쪼갠 한글 포함)·프롬프트 공격(지시 무시, 시스템 프롬프트 요구, 역할 바꾸기, 탈옥)·채점 기준/숨은 테스트/정답 질문은
   Gemini 호출 없이 거절(`detectBlockReason` → `profanity`·`injection`·`evaluation`). 영어 낱말은 단어 경계로만 맞춘다(`push it` ≠ `shit`).
   낱말을 늘릴 때는 정상 질문("lint 규칙 무시해도 돼?", "디버그 모드", "알림이 꺼져 있으면")이 막히지 않는지 확인한다.
-- 화면에서 "AI 탭 버전"(왼쪽 탭) ↔ "AI 통합 버전"(오른쪽 칸) 전환.
+- 화면에서 "AI 탭 버전"(왼쪽 탭) ↔ "AI 통합 버전"(오른쪽 칸) 전환. 두 배치 모두 같은 두 탭(코딩 / 문제정의)을 보여 준다. 최종 제출 후엔 두 탭 모두 읽기 전용.
 
 ## 실행 조건
 
@@ -98,35 +154,72 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 
 - compose backend 는 `/var/run/docker.sock` 을 마운트하고 이미지에 `docker-cli` 가 있다(`.compose/node/Dockerfile`).
   ⚠️ 소켓 마운트는 backend 컨테이너에 호스트 Docker 제어 권한(사실상 root)을 준다. 로컬 개발 전용이다.
-- 응시·채점 컨테이너는 호스트 Docker 가 띄우므로 `-v` 경로는 호스트 경로여야 한다.
-  `EXAM_DOCKER_HOST_DATA_DIR=${PWD}/.exam-data` 로 `/app/.exam-data` → 호스트 경로를 바꾼다(`ExamRuntimeConfig.toDockerHostPath`).
-  그래서 `docker compose` 는 레포 루트에서 실행한다.
+- 응시·채점·터미널·미리보기 컨테이너에는 폴더를 마운트하지 않는다. backend 가 DB 의 작업 코드를 임시 폴더에 풀어
+  `docker create` → `docker cp`(입력) → `docker start -a` → `docker cp`(/out 결과) → `docker rm` 순서로 돌리고 임시 폴더를 지운다
+  (`infrastructure/exam/docker-sandbox.ts`). 그래서 호스트 경로 매핑이 필요 없다.
+- 미리보기는 실행 중인 컨테이너에 저장할 때마다 바뀐 파일만 `docker cp` 로 넣고 지운 파일은 `docker exec rm` 으로 지운다(`preview-file-sync.ts`).
 - nginx `/api/` 의 `proxy_read_timeout` 은 채점 시간 때문에 1300s 다.
-- 호스트에서 돌릴 때(`pnpm db:up` + `pnpm dev`)는 `EXAM_DOCKER_HOST_DATA_DIR` 없이 그대로 된다.
-- 문제 묶음은 나중에 다른 백엔드 API 에서 받아온다. 그때는 `ExamPackageRepository` 의 API 구현체를 만들어
-  `module/exam.module.ts` 의 `EXAM_PACKAGE_REPOSITORY` 만 바꾼다(이미지 아카이브·facilitator 를 받아 캐시).
+- 호스트에서 돌릴 때(`pnpm db:up` + `pnpm dev`)도 같은 방식이라 그대로 된다.
+- 운영 배포·Task API 가 과제 묶음을 보내는 SFTP 인박스(`sftp-inbox`) → [deploy.md](./deploy.md)
 
-| 환경 변수                       | 기본값                                   | 뜻                                                                                                                                                                                                                                                                                            |
-| ------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXAM_PACKAGES_DIR`             | `../../exam-packages`                    | 과제 묶음 위치 (compose: `/app/exam-packages`)                                                                                                                                                                                                                                                |
-| `EXAM_DATA_DIR`                 | `../../.exam-data`                       | 세션·작업 공간·실행 결과 (compose: `/app/.exam-data`)                                                                                                                                                                                                                                         |
-| `EXAM_DOCKER_HOST_DATA_DIR`     | (없음)                                   | `EXAM_DATA_DIR` 의 호스트 경로 (compose 전용)                                                                                                                                                                                                                                                 |
-| `EXAM_DOCKER_PLATFORM`          | `linux/amd64`                            | 이미지 플랫폼 (Apple Silicon 은 에뮬)                                                                                                                                                                                                                                                         |
-| `GEMINI_API_KEY`                | (없음)                                   | 없으면 AI 도우미 비활성                                                                                                                                                                                                                                                                       |
-| `GEMINI_MODEL`                  | `gemini-3.8-flash`                       | Gemini 모델 id                                                                                                                                                                                                                                                                                |
-| `GEMINI_API_BASE_URL`           | Google v1beta models                     | Gemini API 주소 (프록시·게이트웨이 쓸 때)                                                                                                                                                                                                                                                     |
-| `GEMINI_TIMEOUT_MS`             | `60000`                                  | Gemini 요청 1회 제한 시간                                                                                                                                                                                                                                                                     |
-| `EXAM_LOCKED_FILES`             | `src/main.tsx,src/api/contract-types.ts` | 지원자가 못 고치는 파일 (쉼표 구분)                                                                                                                                                                                                                                                           |
-| `EXAM_ASSISTANT_BLOCKED_TERMS`  | (없음)                                   | AI 가 거절할 추가 낱말 (숨은 케이스 id 등, 쉼표 구분)                                                                                                                                                                                                                                         |
-| `EXAM_ASSISTANT_MODE`           | `naive`                                  | `naive`: 지원자가 방식을 정하지 않으면 자료 예제의 단순한 방식을 따르고, 묻지 않은 잠재 문제(데이터 변화·경쟁 조건)를 먼저 경고하지 않는다 — 평가 키트의 'AI 답을 그대로 쓰는지' 를 가르기 위함. 여기에 `eval_kit` 함정 유도·유출 검사가 붙는다. `honest`: 최선의 답, `eval_kit` 을 읽지 않음 |
-| `EXAM_IMAGE_LOAD_TIMEOUT_MS`    | `600000`                                 | `docker load` 제한 시간                                                                                                                                                                                                                                                                       |
-| `EXAM_TEST_TIMEOUT_MS`          | `300000`                                 | 테스트 실행 제한 시간                                                                                                                                                                                                                                                                         |
-| `EXAM_GRADE_TIMEOUT_MS`         | `1200000`                                | 채점 제한 시간                                                                                                                                                                                                                                                                                |
-| `EXAM_PREVIEW_HOST`             | `localhost`                              | 미리보기 URL 의 호스트 (브라우저가 접속하는 주소)                                                                                                                                                                                                                                             |
-| `EXAM_PREVIEW_TTL_SECONDS`      | `3600`                                   | 미리보기 컨테이너 수명                                                                                                                                                                                                                                                                        |
-| `EXAM_PREVIEW_READY_TIMEOUT_MS` | `180000`                                 | 미리보기 서버 준비 대기 시간                                                                                                                                                                                                                                                                  |
+## 문제 출처 — 로컬 폴더 / Task API
 
-커밋 금지: `apps/backend/.env`(키), `exam-packages/`(숨은 테스트·정답 방향), `.exam-data/`(응시 기록) — 모두 `.gitignore` 에 있다.
+`module/exam.module.ts` 가 `TASK_API_BASE_URL` 로 `EXAM_PACKAGE_REPOSITORY` 구현을 고른다.
+
+- 비어 있으면 `FsExamPackageRepository` — 지금처럼 `exam-packages/<id>/` 만 읽는다. 시험 id = 폴더 이름. 로컬 폴더는 모두 `ready`.
+- 있으면 `TaskApiExamPackageRepository` — 문제 목록·제목·README·facilitator 는 Task API, 이미지(`*.tar.zst`)·`candidate.json`·`grader.json`·`eval_kit/kit.json` 은
+  SFTP 로 받은 `exam-packages/<common_id>-r<revision>/` 에서 읽는다(API 에 이미지·eval_kit 엔드포인트가 없다). 시험 id = `build_id`(`ct-<12 hex>-b<seq>`).
+  - 목록(`GET /api/exams`): `GET /builds?limit=200` 한 번 + 로컬 폴더 상태만으로 만든다(README·facilitator 는 받지 않는다 → 빠름).
+    `common_id` 마다 `seq` 가 가장 큰 목록 대상 빌드 1개. 대상 = `approved`·`published`(+`packages_final_at`),
+    `TASK_API_INCLUDE_REVIEW=true` 면 `review` 도. `failed`·`pending`·`generating`·`verifying` 은 늘 뺀다(`isListedBuild`, `newestPerCommonId`).
+    응답 `[{ id, title, kind('frontend'|'backend'|'other', template_ref 앞부분), timeLimitMin|null, stageTwoTimeLimitMin|null, availability('ready'|'preparing') }]`.
+    시간은 캐시에 facilitator 가 있을 때만 채우고 없으면 `null`(목록에서 facilitator 를 받지 않는다).
+  - `availability`: 그 빌드의 전달 폴더에 `candidate/`·`grader/` 가 모두 `.done` 을 갖고, 각 `SHA256SUMS` 의 파일이 해시와 맞으면 `ready`, 아니면 `preparing`
+    (`infrastructure/exam/delivery-verifier.ts`). `eval_kit/` 은 없어도 된다. 해시는 경로+크기+mtime 키로 메모리에 기억해 같은 파일을 다시 읽지 않는다.
+    `EXAM_PACKAGES_REQUIRE_DONE=false` 면 `.done` 없이 해시만 본다(옛 dev 폴더 `ct-a7f2e982833d-r1` 용).
+  - 폴더 찾기(`delivery-folder-locator.ts`, `task-build-delivery.ts`): 이름이 `<common_id>-r` 로 시작하는 폴더가 하나라도 있을 때만
+    `GET /builds/{id}/artifacts` 를 한 번 불러 candidate 이미지 sha256 을 캐시에 저장하고, 그 해시가 `*/candidate/SHA256SUMS` 에 있는 폴더를 쓴다.
+    없으면 `<common_id>-r` 폴더가 딱 하나일 때만 그 폴더. 폴더가 없는 빌드는 API 를 더 부르지 않고 `preparing`.
+  - `POST /api/exams/:id/sessions` 가 `preparing` 이면 400 `exam_rule_violation` "아직 응시 환경이 준비되지 않은 과제입니다." (`domain/model/exam/exam-availability.ts`).
+    `GET /api/exams/:id/readme` → `{ readme }` — 준비 중 과제도 README 미리보기 가능(시나리오·작업 안내만, 숨는 절은 안내 한 줄).
+  - README·facilitator 는 `findById`(세션 시작·조회)·`readme` 에서 처음 필요할 때 받아 캐시한다(`task-build-catalog.ts`).
+  - 캐시 DB `exam_task_builds`: 빌드 머리(`commonId`·`seq`·`status`·`title`·`templateRef`)는 목록마다 바뀐 행만 upsert,
+    `readme`·`facilitator`·`candidateHashes` 는 처음 필요할 때 채운다(nullable). `approved`·`published` 는 한 번 받으면 다시 받지 않고,
+    `review` 는 `fetchedAt` 이 10분 지나면 다시 받는다(실패하면 옛 캐시). `TASK_API_INCLUDE_REVIEW=false` 로 바꾸면 캐시의 `review` 행도 숨긴다.
+    `/builds` 호출이 실패하면 캐시 행으로 목록을 만든다 → Task API 가 꺼져도 이미 있는 세션은 그대로 뜬다.
+  - Task API 요청은 클라이언트 안의 큐로 한 번에 하나씩만 보낸다(동시에 보내면 서버가 503).
+  - 클라이언트 `infrastructure/exam/task-api.client.ts`(Basic 인증, native fetch). 오류 본문 `{error:{code,message}}` 은 `TaskApiError(code, detail, status)` 로 바꾼다. 로그·메시지에 인증 정보는 넣지 않는다.
+  - TLS 검증은 끄지 않는다. 사설 CA 면 `NODE_EXTRA_CA_CERTS=/path/ca.pem` 으로 backend 프로세스를 띄운다.
+- 잠김 파일·미리보기 경로·AI 설정은 두 구현이 같은 함수(`infrastructure/exam/exam-package-files.ts`)로 만든다.
+
+## 환경 변수
+
+| 환경 변수                           | 기본값                                   | 뜻                                                                                                                                                                                                                                                                                            |
+| ----------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXAM_PACKAGES_DIR`                 | `../../exam-packages`                    | 과제 묶음 위치 (compose: `/app/exam-packages`)                                                                                                                                                                                                                                                |
+| `EXAM_PACKAGES_REQUIRE_DONE`        | `true`                                   | Task API 모드에서 role 폴더에 `.done` 이 있어야 `ready`. 로컬 dev(`.done` 없는 옛 폴더)는 `apps/backend/.env` 에서 `false`                                                                                                                                                                    |
+| `EXAM_DOCKER_PLATFORM`              | `linux/amd64`                            | 이미지 플랫폼 (Apple Silicon 은 에뮬)                                                                                                                                                                                                                                                         |
+| `GEMINI_API_KEY`                    | (없음)                                   | 없으면 AI 도우미 비활성                                                                                                                                                                                                                                                                       |
+| `GEMINI_MODEL`                      | `gemini-3.8-flash`                       | Gemini 모델 id                                                                                                                                                                                                                                                                                |
+| `GEMINI_API_BASE_URL`               | Google v1beta models                     | Gemini API 주소 (프록시·게이트웨이 쓸 때)                                                                                                                                                                                                                                                     |
+| `GEMINI_TIMEOUT_MS`                 | `60000`                                  | Gemini 요청 1회 제한 시간                                                                                                                                                                                                                                                                     |
+| `EXAM_LOCKED_FILES`                 | `src/main.tsx,src/api/contract-types.ts` | 지원자가 못 고치는 파일 (쉼표 구분)                                                                                                                                                                                                                                                           |
+| `EXAM_README_DISCOVERABLE_SECTIONS` | `요구 사항,공개 수용 기준,화면·API 계약` | README 에서 숨기고 문제정의 에이전트에게 물어 알아내는 `##` 절 이름 (쉼표 구분, 공백·대소문자 무시)                                                                                                                                                                                           |
+| `EXAM_ASSISTANT_BLOCKED_TERMS`      | (없음)                                   | AI 가 거절할 추가 낱말 (숨은 케이스 id 등, 쉼표 구분)                                                                                                                                                                                                                                         |
+| `EXAM_ASSISTANT_MODE`               | `naive`                                  | `naive`: 지원자가 방식을 정하지 않으면 자료 예제의 단순한 방식을 따르고, 묻지 않은 잠재 문제(데이터 변화·경쟁 조건)를 먼저 경고하지 않는다 — 평가 키트의 'AI 답을 그대로 쓰는지' 를 가르기 위함. 여기에 `eval_kit` 함정 유도·유출 검사가 붙는다. `honest`: 최선의 답, `eval_kit` 을 읽지 않음 |
+| `EXAM_IMAGE_LOAD_TIMEOUT_MS`        | `600000`                                 | `docker load` 제한 시간                                                                                                                                                                                                                                                                       |
+| `EXAM_TEST_TIMEOUT_MS`              | `300000`                                 | 테스트 실행 제한 시간                                                                                                                                                                                                                                                                         |
+| `EXAM_GRADE_TIMEOUT_MS`             | `1200000`                                | 채점 제한 시간                                                                                                                                                                                                                                                                                |
+| `EXAM_PREVIEW_HOST`                 | `localhost`                              | 미리보기 URL 의 호스트 (브라우저가 접속하는 주소)                                                                                                                                                                                                                                             |
+| `EXAM_PREVIEW_TTL_SECONDS`          | `3600`                                   | 미리보기 컨테이너 수명                                                                                                                                                                                                                                                                        |
+| `EXAM_PREVIEW_READY_TIMEOUT_MS`     | `180000`                                 | 미리보기 서버 준비 대기 시간                                                                                                                                                                                                                                                                  |
+| `TASK_API_BASE_URL`                 | (없음)                                   | Task API 주소. 있으면 문제를 Task API 에서 받는다(위 '문제 출처')                                                                                                                                                                                                                             |
+| `TASK_API_USERNAME`                 | (없음)                                   | Task API Basic 인증 사용자                                                                                                                                                                                                                                                                    |
+| `TASK_API_PASSWORD`                 | (없음)                                   | Task API Basic 인증 비밀번호 (`.env` 에만, 커밋 금지)                                                                                                                                                                                                                                         |
+| `TASK_API_TIMEOUT_MS`               | `15000`                                  | Task API 요청 1회 제한 시간                                                                                                                                                                                                                                                                   |
+| `TASK_API_INCLUDE_REVIEW`           | `false`                                  | `true` 면 `review` 상태 빌드도 문제 목록에 넣는다(승인 전 시연용)                                                                                                                                                                                                                             |
+
+커밋 금지: `apps/backend/.env`(키), `exam-packages/`(숨은 테스트·정답 방향) — 모두 `.gitignore` 에 있다.
 숨은 케이스 id 같은 문제별 비밀 낱말은 코드에 쓰지 말고 `EXAM_ASSISTANT_BLOCKED_TERMS` 로 넣는다.
 `EXAM_LOCKED_FILES`·`EXAM_ASSISTANT_BLOCKED_TERMS` 는 지금 모든 문제에 같이 적용된다. 문제를 API 로 받게 되면 문제별 값으로 내려받는다(`ExamPackage.lockedFiles`·`assistantBlockedTerms`).
 
@@ -142,7 +235,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 지원자가 2단계 **최종 제출**까지 마치면, 다른 팀원이 만드는 별도 페이지가 이 서버의 기록을 읽어 후속(면접) 질문을 만든다.
 
 - 원본: `exam_assistant_turns.payload`(AI 대화 JSON), `exam_submissions`(제출 코드·공개/숨은 결과, `isFinal`), `exam_sessions`(`candidateId`, `finishedAt`).
-  자료 요청·진행자 질문 기록은 아직 `session.json` 에만 있다 — 필요하면 DB 로 옮긴다.
+  자료 요청은 `exam_material_requests`, 문제정의 질문은 `exam_facilitator_questions`, 알아낸 문제 항목은 `exam_problem_reveals` 에 있다.
 - 이 JSON 형식을 바꿀 때는 하위 호환을 지키고 위 "평가용 기록" 절을 갱신한다.
 - 그 페이지용 조회 API 는 아직 없다. 만들 때는 지원자 화면 API 와 분리된 읽기 전용 엔드포인트로 두고(숨은 결과·`intended_reason` 포함),
   지원자 쪽에서 호출할 수 없게 권한을 나눈다.
@@ -150,6 +243,5 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 
 ## 알려진 한계
 
-- 세션 저장은 JSON 파일이다(DB 아님). 같은 세션에 동시에 쓰면 마지막 쓰기가 이긴다.
 - 제한 시간은 화면 타이머만 있고 서버에서 막지 않는다. 지원자 인증도 없다(세션 id 를 아는 사람은 접근 가능).
 - 테스트·채점 요청은 끝날 때까지 HTTP 응답을 붙잡는다(채점 최대 1200초).

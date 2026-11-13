@@ -1,9 +1,11 @@
-import { Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Post, Query } from '@nestjs/common';
 
-import { ExamService, type ExamSummary } from '#application/service/exam/exam.service.js';
+import { ExamService } from '#application/service/exam/exam.service.js';
 import type { ExamSessionView } from '#application/service/exam/exam-views.js';
+import type { ExamCatalogEntry } from '#domain/entity/exam/exam-catalog.entity.js';
 import { asRecord } from '#domain/model/common/json-value.js';
 import { parseCandidateId } from '#presentation/dto/exam/candidate-id.dto.js';
+import { ApiError } from '#presentation/filter/api-error.js';
 
 import { mapExamErrors } from './exam-http-error.js';
 
@@ -12,8 +14,13 @@ export class ExamController {
   constructor(private readonly exams: ExamService) {}
 
   @Get()
-  list(): Promise<ExamSummary[]> {
-    return this.exams.list();
+  list(): Promise<ExamCatalogEntry[]> {
+    return mapExamErrors(() => this.exams.list());
+  }
+
+  @Get(':examId/readme')
+  async readme(@Param('examId') examId: string): Promise<{ readme: string }> {
+    return { readme: await mapExamErrors(() => this.exams.readme(examId)) };
   }
 
   @Post(':examId/sessions')
@@ -27,7 +34,7 @@ export class ExamController {
     const id = parseCandidateId(candidateId);
     const view = await mapExamErrors(() => this.exams.latest(examId, id));
     if (view === null) {
-      throw new NotFoundException('진행 중인 응시가 없습니다.');
+      throw new ApiError(HttpStatus.NOT_FOUND, 'session_not_found', '진행 중인 응시가 없습니다.');
     }
     return view;
   }

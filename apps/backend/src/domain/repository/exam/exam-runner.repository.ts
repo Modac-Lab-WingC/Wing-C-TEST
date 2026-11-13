@@ -1,4 +1,5 @@
 import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
+import type { WorkspaceFile } from '#domain/entity/exam/workspace-file.entity.js';
 import type { PublicCheckReport, TestRunReport } from '#domain/model/exam/test-report.js';
 
 export interface CommandOutcome {
@@ -10,14 +11,13 @@ export interface CommandOutcome {
 export const EXAM_RUNNER = Symbol('ExamRunner');
 
 export interface GradeOutcome {
-  readonly resultPath: string;
   readonly result: unknown;
   readonly publicChecks: PublicCheckReport;
 }
 
 export interface ExamRunner {
-  prepareWorkspace(exam: ExamPackage, workspaceDir: string): Promise<void>;
-  runTests(exam: ExamPackage, workspaceDir: string, outDir: string): Promise<TestRunReport>;
-  grade(exam: ExamPackage, workspaceDir: string, outDir: string): Promise<GradeOutcome>;
-  exec(exam: ExamPackage, workspaceDir: string, argv: readonly string[]): Promise<CommandOutcome>;
+  starterFiles(exam: ExamPackage): Promise<WorkspaceFile[]>;
+  runTests(exam: ExamPackage, files: readonly WorkspaceFile[]): Promise<TestRunReport>;
+  grade(exam: ExamPackage, files: readonly WorkspaceFile[]): Promise<GradeOutcome>;
+  exec(exam: ExamPackage, files: readonly WorkspaceFile[], argv: readonly string[]): Promise<CommandOutcome>;
 }

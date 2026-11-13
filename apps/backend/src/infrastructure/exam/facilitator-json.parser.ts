@@ -31,7 +31,6 @@ export function parseStageOne(facilitator: unknown): StageOneScript {
     timeLimitMin: asNumber(stage.time_limit_min),
     maxMaterialRequests: asNumber(materials.max_requests),
     materials: asArray(materials.items).map(toMaterial),
-    maxQuestions: asNumber(clarifications.max_questions),
     clarifications: asArray(clarifications.items).map(toClarification),
   };
 }

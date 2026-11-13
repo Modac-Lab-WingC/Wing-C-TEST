@@ -18,7 +18,6 @@ export interface StageOneScript {
   readonly timeLimitMin: number;
   readonly maxMaterialRequests: number;
   readonly materials: readonly MaterialItem[];
-  readonly maxQuestions: number;
   readonly clarifications: readonly ClarificationItem[];
 }
 
@@ -43,10 +42,27 @@ export interface ContainerImage {
   readonly name: string;
 }
 
+export type WorkspaceKind = 'frontend' | 'backend' | 'other';
+
+export interface WorkspaceCommands {
+  readonly build: string | null;
+  readonly test: string | null;
+  readonly run: string | null;
+  readonly testCompile: string | null;
+}
+
+export interface WorkspaceProfile {
+  readonly kind: WorkspaceKind;
+  readonly templateRef: string;
+  readonly preview: boolean;
+  readonly commands: WorkspaceCommands;
+}
+
 export interface ExamPackage {
   readonly id: string;
   readonly title: string;
   readonly readme: string;
+  readonly discoverableSections: readonly string[];
   readonly candidateImage: ContainerImage;
   readonly graderImage: ContainerImage;
   readonly stageOne: StageOneScript;
@@ -56,4 +72,11 @@ export interface ExamPackage {
   readonly assistantBlockedTerms: readonly string[];
   readonly assistantMode: AssistantMode;
   readonly assistantTraps: readonly AssistantTrap[];
+  readonly evaluationTraps: readonly AssistantTrap[];
+  readonly workspace: WorkspaceProfile;
+}
+
+export interface ExamReadme {
+  readonly markdown: string;
+  readonly discoverableSections: readonly string[];
 }

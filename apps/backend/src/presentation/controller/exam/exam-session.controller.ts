@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 
 import { ExamService } from '#application/service/exam/exam.service.js';
-import { ExamRunService, type FinalSubmissionReceipt } from '#application/service/exam/exam-run.service.js';
+import { ExamRunService, type SubmissionReceipt } from '#application/service/exam/exam-run.service.js';
 import type { ExamSessionView } from '#application/service/exam/exam-views.js';
 import {
   FacilitatorService,
@@ -10,7 +10,7 @@ import {
 } from '#application/service/exam/facilitator.service.js';
 import { WorkspaceService, type WorkspaceFileEntry } from '#application/service/exam/workspace.service.js';
 import type { TerminalResult } from '#domain/model/exam/terminal-commands.js';
-import type { PublicCheckReport, TestRunReport } from '#domain/model/exam/test-report.js';
+import type { PublicCheckReportView, TestRunReport } from '#domain/model/exam/test-report.js';
 import { readBodyString, readStage, readSubmitRequest } from '#presentation/dto/exam/exam-body.dto.js';
 
 import { mapExamErrors } from './exam-http-error.js';
@@ -85,16 +85,13 @@ export class ExamSessionController {
 
   @Post('public-checks')
   @HttpCode(HttpStatus.OK)
-  checkPublic(@Param('sessionId') sessionId: string): Promise<PublicCheckReport> {
+  checkPublic(@Param('sessionId') sessionId: string): Promise<PublicCheckReportView> {
     return mapExamErrors(() => this.runs.checkPublic(sessionId));
   }
 
   @Post('submissions')
   @HttpCode(HttpStatus.OK)
-  submit(
-    @Param('sessionId') sessionId: string,
-    @Body() body: unknown,
-  ): Promise<PublicCheckReport | FinalSubmissionReceipt> {
+  submit(@Param('sessionId') sessionId: string, @Body() body: unknown): Promise<SubmissionReceipt> {
     return mapExamErrors(() => this.runs.submit(sessionId, readSubmitRequest(body)));
   }
 }

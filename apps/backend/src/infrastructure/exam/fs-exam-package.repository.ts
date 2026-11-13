@@ -1,81 +1,67 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { Injectable } from '@nestjs/common';
 
-import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
+import type { ExamAvailability, ExamCatalogEntry } from '#domain/entity/exam/exam-catalog.entity.js';
+import type { ExamPackage, ExamReadme } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamPackageRepository } from '#domain/repository/exam/exam-package.repository.js';
 
-import { parseAssistantTraps } from './eval-kit-json.parser.js';
+import { isDirectory, readJson, readLocalDelivery, toExamPackage } from './exam-package-files.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
-import { parseStageOne, parseStageTwo, readImage, readTitle } from './facilitator-json.parser.js';
+import { readTitle } from './facilitator-json.parser.js';
 
 const PACKAGE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-const SCREEN_PATH_PATTERN = /^###\s*화면\s*`(\/[^`\s]*)`/m;
-
-function previewPathOf(readme: string): string {
-  return SCREEN_PATH_PATTERN.exec(readme)?.[1] ?? '/';
-}
-
-async function readJson(path: string): Promise<unknown> {
-  return JSON.parse(await readFile(path, 'utf8')) as unknown;
-}
-
-async function readOptionalJson(path: string): Promise<unknown> {
-  try {
-    return await readJson(path);
-  } catch {
-    return null;
-  }
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 @Injectable()
 export class FsExamPackageRepository implements ExamPackageRepository {
   constructor(private readonly paths: ExamRuntimeConfig) {}
 
-  async list(): Promise<ExamPackage[]> {
+  async list(): Promise<ExamCatalogEntry[]> {
     if (!(await isDirectory(this.paths.packagesDir))) {
       return [];
     }
-    const entries = await readdir(this.paths.packagesDir);
+    const entries = (await readdir(this.paths.packagesDir)).sort();
     const packages = await Promise.all(entries.map((entry) => this.findById(entry)));
-    return packages.filter((item): item is ExamPackage => item !== null);
+    return packages
+      .filter((item): item is ExamPackage => item !== null)
+      .map((exam) => ({
+        id: exam.id,
+        title: exam.title,
+        kind: exam.workspace.kind,
+        timeLimitMin: exam.stageOne.timeLimitMin,
+        stageTwoTimeLimitMin: exam.stageTwo.timeLimitMin,
+        availability: 'ready',
+      }));
+  }
+
+  async availabilityOf(id: string): Promise<ExamAvailability | null> {
+    return (await this.rootOf(id)) === null ? null : 'ready';
+  }
+
+  async readmeOf(id: string): Promise<ExamReadme | null> {
+    const root = await this.rootOf(id);
+    if (root === null) {
+      return null;
+    }
+    const markdown = await readFile(join(root, 'candidate', 'README.md'), 'utf8');
+    return { markdown, discoverableSections: this.paths.readmeDiscoverableSections };
   }
 
   async findById(id: string): Promise<ExamPackage | null> {
-    const root = join(this.paths.packagesDir, id);
-    if (!PACKAGE_ID_PATTERN.test(id) || !(await isDirectory(join(root, 'candidate')))) {
+    const root = await this.rootOf(id);
+    if (root === null) {
       return null;
     }
     const candidate = await readJson(join(root, 'candidate', 'candidate.json'));
-    const grader = await readJson(join(root, 'grader', 'grader.json'));
     const facilitator = await readJson(join(root, 'facilitator', 'facilitator.json'));
-    const candidateImage = readImage(candidate);
     const readme = await readFile(join(root, 'candidate', 'README.md'), 'utf8');
-    const graderImage = readImage(grader);
-    const kit =
-      this.paths.assistantMode === 'naive' ? await readOptionalJson(join(root, 'eval_kit', 'kit.json')) : null;
-    return {
-      id,
-      title: readTitle(candidate),
-      readme,
-      candidateImage: { archivePath: join(root, 'candidate', candidateImage.file), name: candidateImage.name },
-      graderImage: { archivePath: join(root, 'grader', graderImage.file), name: graderImage.name },
-      stageOne: parseStageOne(facilitator),
-      stageTwo: parseStageTwo(facilitator),
-      lockedFiles: this.paths.lockedFiles,
-      previewPath: previewPathOf(readme),
-      assistantBlockedTerms: this.paths.assistantBlockedTerms,
-      assistantMode: this.paths.assistantMode,
-      assistantTraps: parseAssistantTraps(kit),
-    };
+    const delivery = await readLocalDelivery(root, this.paths);
+    return toExamPackage({ id, title: readTitle(candidate), readme, facilitator }, delivery, this.paths);
+  }
+
+  private async rootOf(id: string): Promise<string | null> {
+    const root = join(this.paths.packagesDir, id);
+    return PACKAGE_ID_PATTERN.test(id) && (await isDirectory(join(root, 'candidate'))) ? root : null;
   }
 }

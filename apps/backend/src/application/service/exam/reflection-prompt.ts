@@ -1,0 +1,83 @@
+import type { SubmittedFile } from '#domain/entity/exam/exam-record.entity.js';
+import { diagnosisDeliverables } from '#domain/model/exam/reflection-rules.js';
+
+import type { CodingTurnSummary, ReflectionSource } from './reflection-source.js';
+
+const MAX_FILE_LENGTH = 4000;
+const MAX_CODE_LENGTH = 24_000;
+const MAX_TURNS = 12;
+const MAX_TURN_MESSAGE_LENGTH = 400;
+const MAX_TURN_REPLY_LENGTH = 500;
+const MAX_QUESTION_LENGTH = 300;
+const MAX_PROBLEM_LENGTH = 8000;
+
+export const REFLECTION_SYSTEM_PROMPT = [
+  '당신은 코딩 테스트를 막 마친 지원자에게 마무리 질문 3개를 만드는 면접 보조자입니다.',
+  '목표: 지원자가 요구 사항에 비추어 "왜" 그렇게 만들었는지 스스로 설명하게 하는 것입니다.',
+  '규칙:',
+  '- 질문은 정확히 3개이고 순서와 종류가 고정입니다: 1) diagnosis 2) design 3) ai_collaboration.',
+  '- 한국어 존댓말, 쉬운 말. 한 질문은 한두 문장, 200자 이내. 지원자가 2~5문장으로 답할 수 있어야 합니다.',
+  '- 지원자의 실제 코드·대화에 나온 구체적인 이름(파일·함수·변수·요청 문장)을 하나 이상 넣어 그 지원자만의 질문으로 만듭니다.',
+  '- 정답, 평가 기준, 숨은 테스트, 채점 결과를 묻거나 암시하지 않습니다. 지원자 코드에 없는 해결 방식을 질문에 넣어 힌트를 주지 않습니다.',
+  '- 아래에 주어진 자료(지원자가 이미 본 것)만 근거로 씁니다. 사실을 지어내지 않습니다.',
+  '- 원인이나 정답을 질문 안에서 단정하지 않습니다("~가 왜 문제를 일으키는지" 처럼 결론을 깔지 말고, 지원자가 스스로 진단하게 엽니다).',
+  '- 지원자 코드가 실제로 쓰지 않은 API 옵션·파라미터·라이브러리 이름은 질문에 꺼내지 않습니다(대안을 알려 주는 힌트가 됨). 지원자가 쓴 것만 짚습니다.',
+  '- 1번 diagnosis: 2단계 제출물 중 원인 진단을 묻습니다. 1단계 구현이 이미 그 증상을 막았다면 그 근거를 설명하게 해도 됩니다. 코드 수정 자체는 묻지 않습니다(이미 제출함).',
+  '- 2번 design: 최종 코드에서 보이는 구체적인 요구 하나(지원자가 알아낸 요구 사항 중)를 골라 왜 그 방식을 택했는지 묻습니다.',
+  '- 3번 ai_collaboration: 코딩 에이전트 대화의 특정 순간을 짚어 그 제안을 받아들였는지·고쳤는지·버렸는지와 이유를 묻습니다. 대화가 거의 없으면 구현을 어떻게 검증했는지 묻습니다.',
+  '- 출력은 JSON 하나만, 다른 글 없이: {"questions":[{"kind":"diagnosis","question":"..."},{"kind":"design","question":"..."},{"kind":"ai_collaboration","question":"..."}]}',
+].join('\n');
+
+function clip(text: string, limit: number): string {
+  return text.length > limit ? `${text.slice(0, limit)}\n…(생략)` : text;
+}
+
+function codeSection(code: readonly SubmittedFile[]): string {
+  const parts: string[] = [];
+  let used = 0;
+  for (const file of code) {
+    const block = `### ${file.path}\n\`\`\`\n${clip(file.content, MAX_FILE_LENGTH)}\n\`\`\``;
+    if (used + block.length > MAX_CODE_LENGTH) {
+      parts.push(`### ${file.path} (내용 생략)`);
+      continue;
+    }
+    parts.push(block);
+    used += block.length;
+  }
+  return parts.length === 0 ? '(src 파일 없음)' : parts.join('\n\n');
+}
+
+function turnLine(turn: CodingTurnSummary, index: number): string {
+  const edits = turn.editedPaths.length === 0 ? '' : `\n  AI가 고친 파일: ${turn.editedPaths.join(', ')}`;
+  return `${String(index + 1)}. 지원자: ${clip(turn.message, MAX_TURN_MESSAGE_LENGTH)}\n  AI: ${clip(turn.reply, MAX_TURN_REPLY_LENGTH)}${edits}`;
+}
+
+function chatSection(turns: readonly CodingTurnSummary[]): string {
+  if (turns.length === 0) {
+    return '(코딩 에이전트를 쓰지 않음 → 3번은 구현을 어떻게 검증했는지 묻기)';
+  }
+  return turns.slice(-MAX_TURNS).map(turnLine).join('\n');
+}
+
+function questionSection(source: ReflectionSource): string {
+  const questions = source.session.questions.map(
+    (record, index) => `${String(index + 1)}. ${clip(record.question, MAX_QUESTION_LENGTH)}`,
+  );
+  return questions.length === 0 ? '(없음)' : questions.join('\n');
+}
+
+export function buildReflectionPrompt(source: ReflectionSource): string {
+  const stageTwo = source.exam.stageTwo;
+  const deliverables = diagnosisDeliverables(stageTwo.deliverables);
+  return [
+    `# 과제: ${source.exam.title}`,
+    `## 지원자가 알고 있는 문제 정의\n${clip(source.knownProblem, MAX_PROBLEM_LENGTH)}`,
+    `## 2단계 상황\n${stageTwo.scenario}`,
+    `## 2단계 서면 제출물 (1번 질문에 녹일 것)\n${deliverables.map((item) => `- ${item}`).join('\n') || '(없음)'}`,
+    `## 지원자가 요청한 자료\n${source.materialTitles.join(', ') || '(없음)'}`,
+    `## 지원자가 문제정의 에이전트에게 한 질문\n${questionSection(source)}`,
+    `## 코딩 에이전트 대화 (${String(source.codingTurns.length)}회)\n${chatSection(source.codingTurns)}`,
+    `## 최종 제출 코드 (src)\n${codeSection(source.code)}`,
+    '위 자료로 마무리 질문 3개를 JSON 으로만 출력하세요.',
+  ].join('\n\n');
+}
