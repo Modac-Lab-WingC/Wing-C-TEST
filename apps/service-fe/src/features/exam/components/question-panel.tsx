@@ -1,9 +1,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { cn } from '@wing/ui/lib/utils';
 import { Lock } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { MaterialPanel } from '@/features/exam/components/material-panel';
+import { ProblemPanel } from '@/features/exam/components/problem-panel';
+import { useProblemReveals } from '@/features/exam/hooks/use-problem-reveals';
 import type { ExamSession, ExamStage, StageMaterials } from '@/features/exam/types/exam';
 import { MarkdownView } from '@/shared/ui/markdown-view';
 import { isFinished, stageName } from '@/features/exam/utils/stage-labels';
@@ -16,10 +18,13 @@ interface QuestionPanelProps {
   onStageChange: (stage: Stage) => void;
   onChanged: () => void;
   assistantTab: ReactNode;
+  onAskExample: (question: string) => void;
 }
 
+type LeftTab = 'problem' | 'materials' | 'assistant';
+
 interface StageView {
-  problem: string;
+  problem: string | null;
   materials: StageMaterials;
   closed: boolean;
 }
@@ -41,7 +46,7 @@ function viewOf(session: ExamSession, stage: Stage): StageView {
       closed: isFinished(session),
     };
   }
-  return { problem: session.readme, materials: session.materials, closed: isFinished(session) };
+  return { problem: null, materials: session.materials, closed: isFinished(session) };
 }
 
 function stageNotice(session: ExamSession): string {
@@ -110,19 +115,62 @@ function TabBody({ value, children }: { value: string; children: ReactNode }) {
   );
 }
 
-export function QuestionPanel({ session, stage, onStageChange, onChanged, assistantTab }: QuestionPanelProps) {
+function toLeftTab(value: string): LeftTab {
+  if (value === 'materials' || value === 'assistant') {
+    return value;
+  }
+  return 'problem';
+}
+
+export function QuestionPanel({
+  session,
+  stage,
+  onStageChange,
+  onChanged,
+  assistantTab,
+  onAskExample,
+}: QuestionPanelProps) {
+  const [selectedTab, setTab] = useState<LeftTab>('problem');
+  const tab = selectedTab === 'assistant' && assistantTab === null ? 'problem' : selectedTab;
   const view = viewOf(session, stage);
+  const reveals = useProblemReveals(session.problem, tab === 'problem' && view.problem === null);
+  const askExample = (question: string) => {
+    onAskExample(question);
+    if (assistantTab !== null) {
+      setTab('assistant');
+    }
+  };
   return (
     <div className="flex h-full flex-col">
       <StageSwitcher session={session} stage={stage} onChange={onStageChange} />
-      <Tabs defaultValue="problem" className="flex min-h-0 flex-1 flex-col gap-0">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          setTab(toLeftTab(next));
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-0"
+      >
         <TabsList variant="line" className="w-full justify-start border-b px-2">
-          <TabsTrigger value="problem">문제</TabsTrigger>
+          <TabsTrigger value="problem">
+            문제
+            {reveals.hasUnseen && (
+              <span className="size-1.5 rounded-full bg-primary" aria-label="새로 알아낸 문제 정의가 있습니다" />
+            )}
+          </TabsTrigger>
           <TabsTrigger value="materials">자료</TabsTrigger>
           {assistantTab !== null && <TabsTrigger value="assistant">AI 도우미</TabsTrigger>}
         </TabsList>
         <TabBody value="problem">
-          <MarkdownView source={view.problem} />
+          {view.problem === null ? (
+            <ProblemPanel
+              problem={session.problem}
+              freshIds={reveals.freshIds}
+              closed={view.closed}
+              onAskExample={askExample}
+            />
+          ) : (
+            <MarkdownView source={view.problem} />
+          )}
         </TabBody>
         <TabBody value="materials">
           <MaterialPanel
@@ -134,7 +182,7 @@ export function QuestionPanel({ session, stage, onStageChange, onChanged, assist
           />
         </TabBody>
         {assistantTab !== null && (
-          <TabsContent value="assistant" className="min-h-0 flex-1">
+          <TabsContent value="assistant" forceMount className="min-h-0 flex-1 data-[state=inactive]:hidden">
             {assistantTab}
           </TabsContent>
         )}

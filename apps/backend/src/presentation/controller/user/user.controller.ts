@@ -1,20 +1,11 @@
-import { Body, ConflictException, Controller, Get, NotFoundException, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
 
 import { UserService } from '#application/service/user/user.service.js';
-import { UserEmailTakenError } from '#domain/entity/user/user-email-taken.error.js';
-import { UserNotFoundError } from '#domain/entity/user/user-not-found.error.js';
 import { parseCreateUserBody } from '#presentation/dto/user/create-user.dto.js';
 import { toUserResponse, type UserResponse } from '#presentation/dto/user/user-response.dto.js';
+import { validationError } from '#presentation/filter/api-error.js';
 
-function toHttpError(error: unknown): unknown {
-  if (error instanceof UserNotFoundError) {
-    return new NotFoundException(error.message);
-  }
-  if (error instanceof UserEmailTakenError) {
-    return new ConflictException(error.message);
-  }
-  return error;
-}
+const userIdPipe = new ParseIntPipe({ exceptionFactory: () => validationError('id 는 정수여야 합니다.') });
 
 @Controller('users')
 export class UserController {
@@ -27,20 +18,12 @@ export class UserController {
   }
 
   @Get(':id')
-  async get(@Param('id', ParseIntPipe) id: number): Promise<UserResponse> {
-    try {
-      return toUserResponse(await this.userService.get(id));
-    } catch (error) {
-      throw toHttpError(error);
-    }
+  async get(@Param('id', userIdPipe) id: number): Promise<UserResponse> {
+    return toUserResponse(await this.userService.get(id));
   }
 
   @Post()
   async create(@Body() body: unknown): Promise<UserResponse> {
-    try {
-      return toUserResponse(await this.userService.create(parseCreateUserBody(body)));
-    } catch (error) {
-      throw toHttpError(error);
-    }
+    return toUserResponse(await this.userService.create(parseCreateUserBody(body)));
   }
 }

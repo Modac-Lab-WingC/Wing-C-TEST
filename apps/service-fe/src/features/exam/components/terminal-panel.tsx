@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import type { TerminalLine, TerminalState } from '@/features/exam/hooks/use-terminal';
 
-const QUICK_COMMANDS = [
-  { label: 'typecheck', command: 'npm run typecheck' },
-  { label: 'test', command: 'npm test' },
-  { label: 'build', command: 'npm run build' },
-] as const;
+const BUILT_IN_COMMANDS = new Set(['help', 'clear']);
+
+function quickCommandsOf(commands: string[]): string[] {
+  return commands.filter((command) => !BUILT_IN_COMMANDS.has(command) && !command.includes('<'));
+}
 
 const LINE_CLASS: Record<TerminalLine['kind'], string> = {
   command: 'text-primary',
@@ -17,21 +17,27 @@ const LINE_CLASS: Record<TerminalLine['kind'], string> = {
   info: 'text-muted-foreground',
 };
 
-function QuickCommands({ running, onRun }: { running: boolean; onRun: (command: string) => void }) {
+interface QuickCommandsProps {
+  commands: string[];
+  running: boolean;
+  onRun: (command: string) => void;
+}
+
+function QuickCommands({ commands, running, onRun }: QuickCommandsProps) {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1">
-      {QUICK_COMMANDS.map((item) => (
+      {quickCommandsOf(commands).map((command) => (
         <Button
-          key={item.command}
+          key={command}
           size="xs"
           variant="outline"
           className="font-mono"
           disabled={running}
           onClick={() => {
-            onRun(item.command);
+            onRun(command);
           }}
         >
-          {item.label}
+          {command}
         </Button>
       ))}
       <span className="ml-auto text-xs text-muted-foreground">응시 컨테이너 · 네트워크 차단 · 허용된 명령만</span>
@@ -53,11 +59,13 @@ function useHistoryCursor(history: string[], setDraft: (value: string) => void) 
   return { move, reset: () => setCursor(null) };
 }
 
-export function TerminalPanel({ terminal }: { terminal: TerminalState }) {
+export function TerminalPanel({ terminal, commands }: { terminal: TerminalState; commands: string[] }) {
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const historyCursor = useHistoryCursor(terminal.history, setDraft);
+  const example = quickCommandsOf(commands)[0];
+  const placeholder = example === undefined ? '명령 입력 (예: help)' : `명령 입력 (예: ${example}, help)`;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -87,7 +95,7 @@ export function TerminalPanel({ terminal }: { terminal: TerminalState }) {
 
   return (
     <div className="flex h-full flex-col">
-      <QuickCommands running={terminal.running !== null} onRun={submit} />
+      <QuickCommands commands={commands} running={terminal.running !== null} onRun={submit} />
       <div
         className="min-h-0 flex-1 cursor-text overflow-y-auto bg-muted/40 p-3 font-mono text-xs"
         onClick={() => {
@@ -108,7 +116,7 @@ export function TerminalPanel({ terminal }: { terminal: TerminalState }) {
             ref={inputRef}
             autoFocus
             value={draft}
-            placeholder={terminal.running === null ? '명령 입력 (예: npm test, help)' : ''}
+            placeholder={terminal.running === null ? placeholder : ''}
             aria-label="터미널 명령"
             spellCheck={false}
             disabled={terminal.running !== null}

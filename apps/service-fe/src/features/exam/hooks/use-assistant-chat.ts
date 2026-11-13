@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { askFacilitator, chatWithAssistant, getAssistantHistory } from '@/features/exam/api/exam-api';
-import type { AssistantHistoryEntry, ChatTarget, ChatTurn, ExamSession, FileEdit } from '@/features/exam/types/exam';
+import { chatWithAssistant, getAssistantHistory } from '@/features/exam/api/exam-api';
+import type { AssistantHistoryEntry, ChatTurn, ExamSession, FileEdit } from '@/features/exam/types/exam';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 
@@ -26,16 +26,9 @@ export interface AssistantChatOptions {
   activeFile: string | null;
   beforeSend: () => Promise<void>;
   onEdits: (edits: FileEdit[]) => void;
-  onSessionChanged: () => void;
 }
 
-function confirmFacilitatorQuestion(session: ExamSession): boolean {
-  return window.confirm(
-    `진행자 질문은 ${String(session.questionLimit)}번까지만 할 수 있습니다 (남은 횟수 ${String(session.remainingQuestions)}번). 이 질문을 보낼까요?`,
-  );
-}
-
-export function useAssistantChat({ session, activeFile, beforeSend, onEdits, onSessionChanged }: AssistantChatOptions) {
+export function useAssistantChat({ session, activeFile, beforeSend, onEdits }: AssistantChatOptions) {
   const restored = useRestoredEntries(session.id);
   const [added, setEntries] = useState<ChatEntry[]>([]);
   const entries = [...restored, ...added];
@@ -45,31 +38,16 @@ export function useAssistantChat({ session, activeFile, beforeSend, onEdits, onS
     setEntries((prev) => [...prev, { role: 'assistant', text, edits }]);
   };
 
-  const askAssistant = async (message: string) => {
+  const send = async (message: string) => {
     const history = entries.map(({ role, text }) => ({ role, text }));
     setEntries((prev) => [...prev, { role: 'user', text: message, edits: [] }]);
-    await beforeSend();
-    const reply = await chatWithAssistant(session.id, { message, history, activeFile });
-    addReply(reply.reply, reply.edits);
-    if (reply.edits.length > 0) {
-      onEdits(reply.edits);
-    }
-    if (reply.facilitatorUsed) {
-      onSessionChanged();
-    }
-  };
-
-  const send = async (target: ChatTarget, message: string) => {
-    if (target === 'facilitator' && !confirmFacilitatorQuestion(session)) {
-      return;
-    }
     setPending(true);
     try {
-      if (target === 'facilitator') {
-        await askFacilitator(session.id, message);
-        onSessionChanged();
-      } else {
-        await askAssistant(message);
+      await beforeSend();
+      const reply = await chatWithAssistant(session.id, { message, history, activeFile });
+      addReply(reply.reply, reply.edits);
+      if (reply.edits.length > 0) {
+        onEdits(reply.edits);
       }
     } catch (error) {
       addReply(`오류: ${toErrorMessage(error)}`);

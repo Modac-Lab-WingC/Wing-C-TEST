@@ -14,26 +14,28 @@ interface BottomPanelProps {
   onValueChange: (value: BottomTab) => void;
   panels: Record<BottomTab, ReactNode>;
   status: string | null;
+  showPreview: boolean;
 }
 
-export function BottomPanel({ value, onValueChange, panels, status }: BottomPanelProps) {
+export function BottomPanel({ value, onValueChange, panels, status, showPreview }: BottomPanelProps) {
+  const tabs = showPreview ? TABS : TABS.filter((tab) => tab.value !== 'preview');
   return (
     <Tabs
-      value={value}
+      value={tabs.some((tab) => tab.value === value) ? value : 'results'}
       onValueChange={(next) => {
-        onValueChange(TABS.find((tab) => tab.value === next)?.value ?? 'results');
+        onValueChange(tabs.find((tab) => tab.value === next)?.value ?? 'results');
       }}
       className="flex h-full flex-col gap-0"
     >
       <TabsList variant="line" className="w-full justify-start border-b px-2">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <TabsTrigger key={tab.value} value={tab.value} className="flex-none px-4">
             {tab.label}
           </TabsTrigger>
         ))}
         {status !== null && <span className="ml-auto pr-2 text-xs text-muted-foreground">{status}</span>}
       </TabsList>
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <TabsContent
           key={tab.value}
           value={tab.value}
