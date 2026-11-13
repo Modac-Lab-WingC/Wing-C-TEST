@@ -1,0 +1,78 @@
+import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
+import type { ExamSession, LastCheckRecord } from '#domain/entity/exam/exam-session.entity.js';
+import {
+  acceptanceUnits,
+  parseProblemDocument,
+  type ProblemDocument,
+  type VisibleSection,
+} from '#domain/model/exam/problem-document.js';
+import { isPublicCheckReport, maskPublicCheckReport } from '#domain/model/exam/public-check-mask.js';
+import type { PublicCheckReport, PublicCheckReportView } from '#domain/model/exam/test-report.js';
+
+export interface RevealedUnitView {
+  readonly id: string;
+  readonly markdown: string;
+  readonly revealedAt: string;
+}
+
+export interface DiscoverableSectionView {
+  readonly section: string;
+  readonly total: number;
+  readonly revealed: readonly RevealedUnitView[];
+}
+
+export interface ProblemView {
+  readonly intro: string;
+  readonly visibleSections: readonly VisibleSection[];
+  readonly discoverable: readonly DiscoverableSectionView[];
+}
+
+export function problemDocumentOf(exam: ExamPackage): ProblemDocument {
+  return parseProblemDocument(exam.readme, exam.discoverableSections);
+}
+
+function revealedAtById(session: ExamSession): Map<string, string> {
+  return new Map(session.revealedUnits.map((record) => [record.unitId, record.revealedAt]));
+}
+
+export function toProblemView(exam: ExamPackage, session: ExamSession): ProblemView {
+  const document = problemDocumentOf(exam);
+  const revealed = revealedAtById(session);
+  return {
+    intro: document.intro,
+    visibleSections: document.visibleSections,
+    discoverable: document.discoverable.map((section) => ({
+      section: section.title,
+      total: section.units.length,
+      revealed: section.units.flatMap((unit) => {
+        const revealedAt = revealed.get(unit.id);
+        return revealedAt === undefined ? [] : [{ id: unit.id, markdown: unit.markdown, revealedAt }];
+      }),
+    })),
+  };
+}
+
+export function knownProblemMarkdown(problem: ProblemView): string {
+  const discovered = problem.discoverable
+    .filter((section) => section.revealed.length > 0)
+    .map(
+      (section) =>
+        `## ${section.section} (지원자가 알아낸 것만)\n\n${section.revealed.map((unit) => unit.markdown).join('\n\n')}`,
+    );
+  return [problem.intro, ...discovered, ...problem.visibleSections.map((section) => section.markdown)]
+    .filter((part) => part !== '')
+    .join('\n\n');
+}
+
+export function maskReport(report: PublicCheckReport, exam: ExamPackage, session: ExamSession): PublicCheckReportView {
+  const revealed = new Set(session.revealedUnits.map((record) => record.unitId));
+  return maskPublicCheckReport(report, acceptanceUnits(problemDocumentOf(exam)), revealed);
+}
+
+export function maskLastCheck(exam: ExamPackage, session: ExamSession): LastCheckRecord | null {
+  const check = session.lastCheck;
+  if (check === null || !isPublicCheckReport(check.report)) {
+    return check;
+  }
+  return { ...check, report: maskReport(check.report, exam, session) };
+}

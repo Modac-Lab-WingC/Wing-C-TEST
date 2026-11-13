@@ -11,13 +11,13 @@ import {
   type ExamSessionRepository,
 } from '#domain/repository/exam/exam-session.repository.js';
 import { EXAM_RUNNER, type ExamRunner } from '#domain/repository/exam/exam-runner.repository.js';
-import { WORKSPACE_FILES, type WorkspaceFiles } from '#domain/repository/exam/workspace-files.repository.js';
 import { assertSessionOpen } from '#domain/model/exam/session-rules.js';
 
 import { requireSessionContext } from './session-access.js';
+import { SessionWorkspace } from './session-workspace.js';
 
 interface Workspace {
-  readonly dir: string;
+  readonly sessionId: string;
   readonly lockedFiles: readonly string[];
 }
 
@@ -26,23 +26,21 @@ export class WorkspaceFileOperationsService {
   constructor(
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
-    @Inject(WORKSPACE_FILES) private readonly files: WorkspaceFiles,
+    private readonly files: SessionWorkspace,
     @Inject(EXAM_RUNNER) private readonly runner: ExamRunner,
   ) {}
 
   async reset(sessionId: string): Promise<void> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
-    const dir = this.sessions.workspaceDir(sessionId);
-    await this.files.remove(dir, 'src');
-    await this.runner.prepareWorkspace(exam, dir);
+    await this.files.replaceAll(sessionId, await this.runner.starterFiles(exam));
   }
 
   async remove(sessionId: string, path: string): Promise<void> {
     const workspace = await this.workspace(sessionId);
     this.requireMutable(workspace, path);
     await this.requireExisting(workspace, path);
-    await this.files.remove(workspace.dir, path);
+    await this.files.remove(workspace.sessionId, path);
   }
 
   async move(sessionId: string, from: string, to: string): Promise<void> {
@@ -50,7 +48,7 @@ export class WorkspaceFileOperationsService {
     this.requireMutable(workspace, from);
     await this.requireExisting(workspace, from);
     await this.requireFreeTarget(workspace, from, to);
-    await this.files.move(workspace.dir, from, to);
+    await this.files.move(workspace.sessionId, from, to);
   }
 
   async copy(sessionId: string, from: string, to: string): Promise<void> {
@@ -60,7 +58,7 @@ export class WorkspaceFileOperationsService {
     }
     await this.requireExisting(workspace, from);
     await this.requireFreeTarget(workspace, from, to);
-    await this.files.copy(workspace.dir, from, to);
+    await this.files.copy(workspace.sessionId, from, to);
   }
 
   private requireMutable(workspace: Workspace, path: string): void {
@@ -70,7 +68,7 @@ export class WorkspaceFileOperationsService {
   }
 
   private async requireExisting(workspace: Workspace, path: string): Promise<void> {
-    if (!(await this.files.exists(workspace.dir, path))) {
+    if (!(await this.files.exists(workspace.sessionId, path))) {
       throw new ExamRuleViolationError(`없는 경로입니다: ${path}`);
     }
   }
@@ -80,7 +78,7 @@ export class WorkspaceFileOperationsService {
     if (isInside(to, from)) {
       throw new ExamRuleViolationError('폴더를 자기 안으로 옮기거나 복사할 수 없습니다.');
     }
-    if (await this.files.exists(workspace.dir, to)) {
+    if (await this.files.exists(workspace.sessionId, to)) {
       throw new ExamRuleViolationError(`이미 있는 경로입니다: ${to}`);
     }
   }
@@ -88,6 +86,6 @@ export class WorkspaceFileOperationsService {
   private async workspace(sessionId: string): Promise<Workspace> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
-    return { dir: this.sessions.workspaceDir(sessionId), lockedFiles: exam.lockedFiles };
+    return { sessionId, lockedFiles: exam.lockedFiles };
   }
 }

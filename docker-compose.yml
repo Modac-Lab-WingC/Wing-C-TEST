@@ -91,8 +91,6 @@ services:
     environment:
       PORT: 3000
       EXAM_PACKAGES_DIR: /app/exam-packages
-      EXAM_DATA_DIR: /app/.exam-data
-      EXAM_DOCKER_HOST_DATA_DIR: ${PWD}/.exam-data
       DATABASE_HOST: mysql
       DATABASE_PORT: 3306
       DATABASE_USERNAME: wing
@@ -122,6 +120,28 @@ services:
     environment:
       API_PROXY_TARGET: http://backend:3000
 
+  sftp-inbox:
+    profiles: ['sftp']
+    build:
+      context: ./.compose/sftp-inbox
+    restart: unless-stopped
+    ports:
+      - '${SFTP_INBOX_PORT:-2222}:22'
+    environment:
+      SFTP_USER: '${SFTP_USER:-taskapi}'
+      SFTP_UID: '${SFTP_UID:-1000}'
+      SFTP_GID: '${SFTP_GID:-1000}'
+    volumes:
+      - ./exam-packages:/srv/sftp/inbox
+      - sftp-host-keys:/etc/ssh/keys
+      - ./.compose/sftp-inbox/authorized_keys:/run/sftp-inbox/authorized_keys:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pgrep -x sshd >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
 volumes:
   pnpm-store:
   mysql-data:
+  sftp-host-keys:

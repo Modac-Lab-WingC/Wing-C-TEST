@@ -7,10 +7,12 @@ import {
   answerFor,
   findClarificationByTerms,
   findMaterial,
+  NO_MORE_INFORMATION,
   remainingMaterialRequests,
-  remainingQuestions,
   requestedMaterialIds,
 } from '#domain/model/exam/facilitator-rules.js';
+import { problemUnits, type ProblemUnit } from '#domain/model/exam/problem-document.js';
+import { composeProblemAnswer } from '#domain/model/exam/problem-unit-match.js';
 import { LLM_CLIENT, type LlmClient } from '#domain/repository/assistant/llm-client.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
@@ -22,6 +24,8 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 import { assertSessionOpen, assertStageUnlocked } from '#domain/model/exam/session-rules.js';
 
+import { problemDocumentOf } from './problem-view.js';
+import { ProblemUnitPicker } from './problem-unit-picker.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
 const MAX_QUESTION_LENGTH = 1000;
@@ -34,7 +38,7 @@ export interface MaterialResult {
 
 export interface QuestionResult {
   readonly answer: string;
-  readonly remaining: number;
+  readonly revealedUnitIds: readonly string[];
 }
 
 function stageMaterials(exam: ExamPackage, stage: ExamStage): { items: readonly MaterialItem[]; limit: number } {
@@ -53,6 +57,7 @@ export class FacilitatorService {
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
+    private readonly picker: ProblemUnitPicker,
   ) {}
 
   async requestMaterial(
@@ -75,11 +80,9 @@ export class FacilitatorService {
     if (remainingMaterialRequests(session, stage, limit) === 0) {
       throw new ExamRuleViolationError(`자료는 최대 ${String(limit)}개까지 요청할 수 있습니다.`);
     }
-    const updated: ExamSession = {
-      ...session,
-      materialRequests: [...session.materialRequests, { stage, materialId, requestedAt: nowIso() }],
-    };
-    await this.sessions.save(updated);
+    const record = { stage, materialId, requestedAt: nowIso() };
+    await this.sessions.addMaterialRequest(sessionId, record);
+    const updated: ExamSession = { ...session, materialRequests: [...session.materialRequests, record] };
     return { material, remaining: remainingMaterialRequests(updated, stage, limit) };
   }
 
@@ -87,21 +90,31 @@ export class FacilitatorService {
     const question = rawQuestion.trim().slice(0, MAX_QUESTION_LENGTH);
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
-    const limit = exam.stageOne.maxQuestions;
     if (question === '') {
       throw new ExamRuleViolationError('질문 내용을 입력해 주세요.');
     }
-    if (remainingQuestions(session, limit) === 0) {
-      throw new ExamRuleViolationError(`질문은 최대 ${String(limit)}번까지 할 수 있습니다.`);
-    }
     const topic = await this.classify(exam.stageOne.clarifications, question);
-    const answer = answerFor(topic, question);
-    const updated: ExamSession = {
-      ...session,
-      questions: [...session.questions, { question, topicId: topic?.id ?? null, answer, askedAt: nowIso() }],
-    };
-    await this.sessions.save(updated);
-    return { answer, remaining: remainingQuestions(updated, limit) };
+    const units = await this.picker.pick(problemUnits(problemDocumentOf(exam)), question);
+    const clarification = topic === null ? null : answerFor(topic, question);
+    const answer = composeProblemAnswer(clarification, units) ?? NO_MORE_INFORMATION;
+    const askedAt = nowIso();
+    const questionId = await this.sessions.addQuestion(sessionId, {
+      question,
+      topicId: topic?.id ?? null,
+      answer,
+      askedAt,
+    });
+    const revealedUnitIds = this.newlyRevealed(session, units);
+    await this.sessions.addProblemReveals(
+      sessionId,
+      revealedUnitIds.map((unitId) => ({ unitId, revealedAt: askedAt, questionId })),
+    );
+    return { answer, revealedUnitIds };
+  }
+
+  private newlyRevealed(session: ExamSession, units: readonly ProblemUnit[]): string[] {
+    const known = new Set(session.revealedUnits.map((record) => record.unitId));
+    return units.map((unit) => unit.id).filter((id) => !known.has(id));
   }
 
   private async classify(items: readonly ClarificationItem[], question: string): Promise<ClarificationItem | null> {
