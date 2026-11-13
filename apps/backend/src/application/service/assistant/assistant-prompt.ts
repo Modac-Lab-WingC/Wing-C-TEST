@@ -2,6 +2,7 @@ import type { AssistantMode, AssistantTrap } from '#domain/entity/exam/exam-pack
 import type { LlmTool } from '#domain/repository/assistant/llm-client.repository.js';
 
 import type { ExamSessionView } from '../exam/exam-views.js';
+import { knownProblemMarkdown } from '../exam/problem-view.js';
 
 export const ASSISTANT_TOOLS: readonly LlmTool[] = [
   {
@@ -27,18 +28,6 @@ export const ASSISTANT_TOOLS: readonly LlmTool[] = [
       },
       required: ['path', 'content', 'summary'],
     },
-  },
-  {
-    name: 'request_material',
-    description:
-      '진행자에게 자료를 요청한다. 지원자가 자료를 보여 달라고 명시적으로 요청했을 때만 쓴다. 요청 횟수가 차감된다.',
-    parameters: { type: 'object', properties: { material_id: { type: 'string' } }, required: ['material_id'] },
-  },
-  {
-    name: 'ask_facilitator',
-    description:
-      '진행자에게 요구사항 질문을 한다. 지원자가 진행자에게 물어봐 달라고 명시적으로 요청했을 때만, 지원자 질문 문장을 그대로 넘긴다. 질문 횟수가 차감된다.',
-    parameters: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] },
   },
 ];
 
@@ -87,14 +76,17 @@ function trapLines(traps: readonly AssistantTrap[]): string[] {
   return [...TRAP_RULES, ...details];
 }
 
+const PROBLEM_QUESTION_RULE =
+  '- 문제·요구사항·명세(무엇을 만들어야 하는지, 조건이 어떤지, 예외를 어떻게 다룰지 등)를 물으면 그 내용에는 답하지 않고, 같은 화면의 "윙크 문제정의 에이전트" 탭에서 질문하라고만 안내한다. 자료는 왼쪽 "자료" 탭에서 요청하라고 안내한다.';
+
 export function buildSystemPrompt(view: ExamSessionView, mode: AssistantMode, traps: readonly AssistantTrap[]): string {
   return [
-    '너는 코딩 테스트 응시 화면의 AI 도우미다. 지원자가 과제를 스스로 풀도록 돕는다.',
+    '너는 코딩 테스트 응시 화면의 "윙크 코딩 에이전트"다. 코드 작성·수정, 테스트 작성, 코드 설명만 돕는다.',
     '규칙:',
     '- 한국어로 간결하게 답한다.',
     '- 채점 기준, 숨은 테스트, 평가 키트, 정답 설계를 알지 못하며 추측해서 알려 주지도 않는다.',
     '- 지원자 개인정보를 묻거나 기록하지 않는다. 욕설·민감한 요청에는 정중히 거절한다.',
-    '- 진행자 자료·질문은 지원자가 명시적으로 요청했을 때만 request_material, ask_facilitator 도구로 처리하고, 돌려받은 내용을 바꾸지 말고 그대로 전한다. 횟수 제한이 있음을 알린다.',
+    PROBLEM_QUESTION_RULE,
     '- 코드 작성·수정 요청이면 꼭 필요한 파일만 read_file 로 읽고(지원자가 연 파일 내용은 메시지에 이미 있다), 곧바로 write_file 로 파일 전체를 써서 반영한 뒤 바꾼 점을 짧게 설명한다. 설명만 하고 끝내지 않는다.',
     '- 화면·API 계약(test id, 경로, 응답 형식)과 잠긴 파일은 바꾸지 않는다.',
     ...(mode === 'naive' ? [...NAIVE_RULES, ...trapLines(traps)] : []),
@@ -102,8 +94,8 @@ export function buildSystemPrompt(view: ExamSessionView, mode: AssistantMode, tr
     `과제: ${view.title}`,
     stageTwoLines(view),
     '',
-    '과제 설명 (README):',
-    view.readme,
+    '과제 설명 (지원자가 지금까지 확인한 부분만. 요구 사항·수용 기준·API 계약 중 아직 모르는 부분은 추측해서 알려 주지 말고 "윙크 문제정의 에이전트" 탭에서 물어보라고 안내한다):',
+    knownProblemMarkdown(view.problem),
     '',
     materialLines(view),
   ].join('\n');

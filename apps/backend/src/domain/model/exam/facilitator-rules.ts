@@ -11,10 +11,6 @@ export function remainingMaterialRequests(session: ExamSession, stage: ExamStage
   return Math.max(0, limit - requestedMaterialIds(session, stage).length);
 }
 
-export function remainingQuestions(session: ExamSession, limit: number): number {
-  return Math.max(0, limit - session.questions.length);
-}
-
 export function findMaterial(materials: readonly MaterialItem[], materialId: string): MaterialItem | null {
   return materials.find((item) => item.id === materialId) ?? null;
 }

@@ -3,16 +3,11 @@ import type {
   ExamSession,
   ExamStage,
   LastCheckRecord,
-  SubmissionRecord,
+  StageSubmission,
 } from '#domain/entity/exam/exam-session.entity.js';
 
-export interface StageSubmissionResult {
-  readonly record: SubmissionRecord;
-  readonly report: unknown;
-}
-
 export function isSessionFinished(session: ExamSession): boolean {
-  return session.finishedAt !== undefined && session.finishedAt !== null;
+  return session.finishedAt !== null;
 }
 
 export function assertSessionOpen(session: ExamSession): void {
@@ -43,16 +38,14 @@ export function applyFinalSubmission(session: ExamSession, finishedAt: string): 
   return { ...session, stage: 'stage2', finishedAt, lastCheck: null };
 }
 
-export function appendSubmissionRecord(session: ExamSession, record: SubmissionRecord): ExamSession {
+export function appendSubmissionRecord(session: ExamSession, record: StageSubmission): ExamSession {
   return { ...session, submissions: [...session.submissions, record] };
 }
 
-export function applyStageSubmission(session: ExamSession, result: StageSubmissionResult): ExamSession {
-  const { submittedAt } = result.record;
+export function openStageTwo(session: ExamSession, record: StageSubmission): ExamSession {
   return {
-    ...appendSubmissionRecord(session, result.record),
+    ...appendSubmissionRecord(session, record),
     stage: 'stage2',
-    stageTwoStartedAt: session.stageTwoStartedAt ?? submittedAt,
-    lastCheck: { kind: 'submit', finishedAt: submittedAt, report: result.report },
+    stageTwoStartedAt: session.stageTwoStartedAt ?? record.submittedAt,
   };
 }

@@ -1,10 +1,9 @@
-import type { ExamPackage, MaterialItem } from '#domain/entity/exam/exam-package.entity.js';
+import type { ExamPackage, MaterialItem, WorkspaceKind } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamSession, ExamStage, LastCheckRecord } from '#domain/entity/exam/exam-session.entity.js';
-import {
-  remainingMaterialRequests,
-  remainingQuestions,
-  requestedMaterialIds,
-} from '#domain/model/exam/facilitator-rules.js';
+import { remainingMaterialRequests, requestedMaterialIds } from '#domain/model/exam/facilitator-rules.js';
+import { buildTerminalAllowlist, terminalCommandList } from '#domain/model/exam/terminal-commands.js';
+
+import { maskLastCheck, toProblemView, type ProblemView } from './problem-view.js';
 
 export interface MaterialSummary {
   readonly id: string;
@@ -18,18 +17,22 @@ export interface StageMaterialsView {
   readonly limit: number;
 }
 
+export interface WorkspaceView {
+  readonly kind: WorkspaceKind;
+  readonly preview: boolean;
+  readonly terminalCommands: readonly string[];
+}
+
 export interface ExamSessionView {
   readonly id: string;
   readonly examId: string;
   readonly title: string;
-  readonly readme: string;
+  readonly problem: ProblemView;
   readonly stage: ExamStage;
   readonly startedAt: string;
   readonly timeLimitMin: number;
   readonly materials: StageMaterialsView;
   readonly questions: ReadonlyArray<{ question: string; answer: string }>;
-  readonly remainingQuestions: number;
-  readonly questionLimit: number;
   readonly stageTwo: {
     readonly startedAt: string;
     readonly timeLimitMin: number;
@@ -42,6 +45,7 @@ export interface ExamSessionView {
   readonly lastCheck: LastCheckRecord | null;
   readonly finishedAt: string | null;
   readonly submittedStages: readonly ExamStage[];
+  readonly workspace: WorkspaceView;
 }
 
 function materialsView(
@@ -73,25 +77,29 @@ function stageTwoView(session: ExamSession, exam: ExamPackage): ExamSessionView[
   };
 }
 
+function workspaceView(exam: ExamPackage): WorkspaceView {
+  const { kind, preview } = exam.workspace;
+  return { kind, preview, terminalCommands: terminalCommandList(buildTerminalAllowlist(exam.workspace)) };
+}
+
 export function toSessionView(session: ExamSession, exam: ExamPackage): ExamSessionView {
   const script = exam.stageOne;
   return {
     id: session.id,
     examId: exam.id,
     title: exam.title,
-    readme: exam.readme,
+    problem: toProblemView(exam, session),
     stage: session.stage,
     startedAt: session.startedAt,
     timeLimitMin: script.timeLimitMin,
     materials: materialsView(session, 'stage1', script.materials, script.maxMaterialRequests),
     questions: session.questions.map((record) => ({ question: record.question, answer: record.answer })),
-    remainingQuestions: remainingQuestions(session, script.maxQuestions),
-    questionLimit: script.maxQuestions,
     stageTwo: stageTwoView(session, exam),
     submissions: session.submissions.length,
     stageTwoTimeLimitMin: exam.stageTwo.timeLimitMin,
-    lastCheck: session.lastCheck ?? null,
-    finishedAt: session.finishedAt ?? null,
+    lastCheck: maskLastCheck(exam, session),
+    finishedAt: session.finishedAt,
     submittedStages: [...new Set(session.submissions.map((item) => item.stage))],
+    workspace: workspaceView(exam),
   };
 }

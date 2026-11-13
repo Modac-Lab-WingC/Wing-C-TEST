@@ -87,3 +87,13 @@ export function leaksTrap(reply: string, traps: readonly AssistantTrap[]): boole
       windowsOf(trap.hiddenRequirement).some((window) => compacted.includes(window)),
   );
 }
+
+export function leaksEvaluationKit(text: string, traps: readonly AssistantTrap[]): boolean {
+  if (leaksTrap(text, traps)) {
+    return true;
+  }
+  const compacted = compact(text);
+  return traps.some((trap) =>
+    trap.acceptedDesigns.some((design) => windowsOf(design).some((window) => compacted.includes(window))),
+  );
+}

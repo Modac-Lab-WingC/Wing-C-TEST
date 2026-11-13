@@ -22,6 +22,11 @@ export function listExams(signal?: AbortSignal): Promise<ExamSummary[]> {
   return getJson<ExamSummary[]>('/exams', { signal });
 }
 
+export async function getExamReadme(examId: string, signal?: AbortSignal): Promise<string> {
+  const body = await getJson<{ readme: string }>(`/exams/${encodeURIComponent(examId)}/readme`, { signal });
+  return body.readme;
+}
+
 export function startExam(examId: string, candidateId: string): Promise<ExamSession> {
   return sendJson<ExamSession>('POST', `/exams/${encodeURIComponent(examId)}/sessions`, { candidateId });
 }
@@ -43,7 +48,10 @@ export function requestMaterial(
   return sendJson('POST', sessionPath(sessionId, '/materials'), { materialId, stage });
 }
 
-export function askFacilitator(sessionId: string, question: string): Promise<{ answer: string; remaining: number }> {
+export function askFacilitator(
+  sessionId: string,
+  question: string,
+): Promise<{ answer: string; revealedUnitIds: string[] }> {
   return sendJson('POST', sessionPath(sessionId, '/questions'), { question });
 }
 
@@ -63,12 +71,19 @@ export function checkPublicCriteria(sessionId: string): Promise<PublicCheckRepor
   return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/public-checks'));
 }
 
-export function submitStage(sessionId: string, stage: ExamStage): Promise<PublicCheckReport> {
-  return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/submissions'), { stage, final: false });
+export interface SubmissionReceipt {
+  stage: ExamStage;
+  final: boolean;
+  submittedAt: string;
+  finishedAt: string | null;
 }
 
-export function submitFinal(sessionId: string): Promise<{ finishedAt: string }> {
-  return sendJson<{ finishedAt: string }>('POST', sessionPath(sessionId, '/submissions'), {
+export function submitStage(sessionId: string, stage: ExamStage): Promise<SubmissionReceipt> {
+  return sendJson<SubmissionReceipt>('POST', sessionPath(sessionId, '/submissions'), { stage, final: false });
+}
+
+export function submitFinal(sessionId: string): Promise<SubmissionReceipt> {
+  return sendJson<SubmissionReceipt>('POST', sessionPath(sessionId, '/submissions'), {
     stage: 'stage2',
     final: true,
   });

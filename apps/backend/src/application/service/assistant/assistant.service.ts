@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import type { AssistantLogRecord } from '#domain/entity/exam/exam-session.entity.js';
 import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
 import {
   type BlockReason,
@@ -14,7 +13,7 @@ import { LLM_CLIENT, type LlmClient, type LlmTurn } from '#domain/repository/ass
 import { assertSessionOpen } from '#domain/model/exam/session-rules.js';
 
 import { toSessionView } from '../exam/exam-views.js';
-import { nowIso, type SessionContext } from '../exam/session-access.js';
+import type { SessionContext } from '../exam/session-access.js';
 
 import { buildSystemPrompt, ASSISTANT_TOOLS } from './assistant-prompt.js';
 import { AssistantSessionGateway, type AssistantHistoryEntry } from './assistant-session-gateway.js';
@@ -33,7 +32,6 @@ export interface AssistantReply {
   readonly reply: string;
   readonly blocked: boolean;
   readonly edits: readonly FileEdit[];
-  readonly facilitatorUsed: boolean;
 }
 
 const MAX_CONTEXT_FILE_LENGTH = 20_000;
@@ -64,7 +62,7 @@ function payloadOf(
     response: {
       reply: reply.reply,
       blocked: reply.blocked,
-      facilitatorUsed: reply.facilitatorUsed,
+      facilitatorUsed: false,
       edits: reply.edits,
       blockReason: audit.blockReason,
       leaked: audit.leakedOriginal !== null,
@@ -97,10 +95,9 @@ export class AssistantService {
     if (blockReason !== null || !this.llm.isConfigured()) {
       const text =
         blockReason === null ? 'AI 도우미가 설정되지 않았습니다 (GEMINI_API_KEY 없음).' : BLOCK_MESSAGES[blockReason];
-      const reply: AssistantReply = { reply: text, blocked: true, edits: [], facilitatorUsed: false };
+      const reply: AssistantReply = { reply: text, blocked: true, edits: [] };
       await this.gateway.record(context, {
         blocked: true,
-        logs: [this.log('blocked', message), this.log('assistant', text)],
         payload: payloadOf(request, message, reply, {
           tools: [],
           blockReason: blockReason ?? 'not_configured',
@@ -118,16 +115,9 @@ export class AssistantService {
       reply: text,
       blocked: false,
       edits: run.edits(),
-      facilitatorUsed: run.facilitatorUsed(),
     };
     await this.gateway.record(context, {
       blocked: false,
-      logs: [
-        this.log('candidate', message),
-        ...run.logs(),
-        ...(leaked ? [this.log('blocked', `leak: ${generated}`)] : []),
-        this.log('assistant', text),
-      ],
       payload: payloadOf(request, message, reply, {
         tools: run.logs(),
         blockReason: null,
@@ -164,9 +154,5 @@ export class AssistantService {
       this.logger.error(error instanceof Error ? error.message : String(error));
       return 'AI 도우미 호출에 실패했습니다. 잠시 후 다시 시도해 주세요.';
     }
-  }
-
-  private log(role: AssistantLogRecord['role'], text: string): AssistantLogRecord {
-    return { role, text, at: nowIso() };
   }
 }

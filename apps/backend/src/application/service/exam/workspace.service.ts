@@ -14,10 +14,10 @@ import {
   EXAM_SESSION_REPOSITORY,
   type ExamSessionRepository,
 } from '#domain/repository/exam/exam-session.repository.js';
-import { WORKSPACE_FILES, type WorkspaceFiles } from '#domain/repository/exam/workspace-files.repository.js';
 import { isSessionFinished } from '#domain/model/exam/session-rules.js';
 
 import { requireSessionContext } from './session-access.js';
+import { SessionWorkspace } from './session-workspace.js';
 
 const MAX_FILE_BYTES = 200_000;
 
@@ -31,12 +31,12 @@ export class WorkspaceService {
   constructor(
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
-    @Inject(WORKSPACE_FILES) private readonly files: WorkspaceFiles,
+    private readonly files: SessionWorkspace,
   ) {}
 
   async list(sessionId: string): Promise<WorkspaceFileEntry[]> {
     const workspace = await this.workspace(sessionId);
-    const paths = await this.files.list(workspace.dir);
+    const paths = await this.files.list(sessionId);
     return paths
       .filter((path) => !isHiddenWorkspacePath(path))
       .map((path) => ({ path, editable: isEditableWorkspacePath(path, workspace.lockedFiles) }));
@@ -47,7 +47,7 @@ export class WorkspaceService {
       throw new ExamRuleViolationError('열 수 없는 파일입니다.');
     }
     const workspace = await this.workspace(sessionId);
-    const content = await this.files.read(workspace.dir, path);
+    const content = await this.files.read(sessionId, path);
     if (content === null) {
       throw new ExamRuleViolationError(`파일이 없습니다: ${path}`);
     }
@@ -65,15 +65,12 @@ export class WorkspaceService {
     if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) {
       throw new ExamRuleViolationError('파일이 너무 큽니다.');
     }
-    await this.files.write(workspace.dir, path, content);
+    await this.files.write(sessionId, path, content);
   }
 
-  private async workspace(
-    sessionId: string,
-  ): Promise<{ dir: string; lockedFiles: readonly string[]; finished: boolean }> {
+  private async workspace(sessionId: string): Promise<{ lockedFiles: readonly string[]; finished: boolean }> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     return {
-      dir: this.sessions.workspaceDir(sessionId),
       lockedFiles: exam.lockedFiles,
       finished: isSessionFinished(session),
     };
