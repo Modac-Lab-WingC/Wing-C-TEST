@@ -18,7 +18,9 @@ import { SessionWorkspace } from '#application/service/exam/session-workspace.js
 import { SubmissionArchiver } from '#application/service/exam/submission-archiver.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
+import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
 import { LLM_CLIENT } from '#domain/repository/assistant/llm-client.repository.js';
+import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -29,6 +31,8 @@ import { EXAM_RUNNER } from '#domain/repository/exam/exam-runner.repository.js';
 import { EXAM_SESSION_REPOSITORY } from '#domain/repository/exam/exam-session.repository.js';
 import { REFLECTION_QUESTION_REPOSITORY } from '#domain/repository/exam/reflection-question.repository.js';
 import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.repository.js';
+import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
+import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
 import { GeminiLlmClient } from '#infrastructure/assistant/gemini-llm-client.js';
 import { DockerExamRunner } from '#infrastructure/exam/docker-exam-runner.js';
 import { DockerImageLoader } from '#infrastructure/exam/docker-image-loader.js';
@@ -44,6 +48,8 @@ import { TaskApiConfig } from '#infrastructure/exam/task-api.config.js';
 import { TaskApiExamPackageRepository } from '#infrastructure/exam/task-api-exam-package.repository.js';
 import { TaskBuildCatalog } from '#infrastructure/exam/task-build-catalog.js';
 import { TaskBuildDelivery } from '#infrastructure/exam/task-build-delivery.js';
+import { ExamLogRowsLoader } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
+import { TypeOrmReflectionQuestionReader } from '#infrastructure/persistence/evaluation/typeorm-reflection-question.reader.js';
 import { ExamAssistantTurnOrmEntity } from '#infrastructure/persistence/exam/exam-assistant-turn.orm-entity.js';
 import { ExamFacilitatorQuestionOrmEntity } from '#infrastructure/persistence/exam/exam-facilitator-question.orm-entity.js';
 import { ExamMaterialRequestOrmEntity } from '#infrastructure/persistence/exam/exam-material-request.orm-entity.js';
@@ -60,6 +66,9 @@ import { TypeOrmExamRecordRepository } from '#infrastructure/persistence/exam/ty
 import { TypeOrmExamSessionRepository } from '#infrastructure/persistence/exam/typeorm-exam-session.repository.js';
 import { TypeOrmReflectionQuestionRepository } from '#infrastructure/persistence/exam/typeorm-reflection-question.repository.js';
 import { TypeOrmWorkspaceFiles } from '#infrastructure/persistence/exam/typeorm-workspace-files.repository.js';
+import { ExamBuildLookup } from '#infrastructure/persistence/report/exam-build-lookup.js';
+import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/report/typeorm-report-record.repository.js';
+import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring-level.reader.js';
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
 import { ExamPreviewController } from '#presentation/controller/exam/exam-preview.controller.js';
@@ -127,6 +136,12 @@ function selectExamPackageRepository(
     { provide: WORKSPACE_FILES, useClass: TypeOrmWorkspaceFiles },
     { provide: LLM_CLIENT, useClass: GeminiLlmClient },
     { provide: REFLECTION_QUESTION_REPOSITORY, useClass: TypeOrmReflectionQuestionRepository },
+    ExamLogRowsLoader,
+    ExamBuildLookup,
+    { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
+    { provide: REPORT_RECORD_REPOSITORY, useClass: TypeOrmReportRecordRepository },
+    { provide: SCORING_LEVEL_READER, useClass: ConfigScoringLevelReader },
+    ScoringInputCollector,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
