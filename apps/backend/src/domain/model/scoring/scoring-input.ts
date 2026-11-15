@@ -1,6 +1,7 @@
 import type { AssistantTrap } from '#domain/entity/exam/exam-package.entity.js';
 import type { ProblemDocument } from '#domain/model/exam/problem-document.js';
 import type { ReportTimelineEvent } from '#domain/model/report/report-timeline.js';
+import type { ChangedFile } from '#domain/model/scoring/changed-files.js';
 
 export type ScoringLevel = 'junior' | 'experienced';
 
@@ -13,6 +14,7 @@ export interface ScoringInput {
   readonly timeline: readonly ReportTimelineEvent[];
   readonly requirements: ProblemDocument;
   readonly traps: readonly AssistantTrap[];
+  readonly changedFiles: readonly ChangedFile[];
 }
 
 export function parseScoringLevel(value: string | undefined): ScoringLevel {

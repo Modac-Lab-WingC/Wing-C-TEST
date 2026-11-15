@@ -18,7 +18,9 @@ import { SessionWorkspace } from '#application/service/exam/session-workspace.js
 import { SubmissionArchiver } from '#application/service/exam/submission-archiver.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
+import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
 import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
+import { ScoringSourceReader } from '#application/service/scoring/scoring-source-reader.js';
 import { LLM_CLIENT } from '#domain/repository/assistant/llm-client.repository.js';
 import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
 import {
@@ -141,6 +143,8 @@ function selectExamPackageRepository(
     { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
     { provide: REPORT_RECORD_REPOSITORY, useClass: TypeOrmReportRecordRepository },
     { provide: SCORING_LEVEL_READER, useClass: ConfigScoringLevelReader },
+    ScoringExamContextLoader,
+    ScoringSourceReader,
     ScoringInputCollector,
     ReflectionSourceLoader,
     ReflectionWriter,
