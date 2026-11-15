@@ -6,7 +6,8 @@ export type ReportActivityKind =
   | 'candidate_message'
   | 'assistant_reply'
   | 'assistant_blocked'
-  | 'assistant_code_edit';
+  | 'assistant_code_edit'
+  | 'reflection_answer';
 
 export interface ReportSessionRecord {
   readonly sessionId: string;

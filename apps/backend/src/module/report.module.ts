@@ -2,10 +2,13 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { ReportService } from '#application/service/report/report.service.js';
+import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
 import { REPORT_DISPLAY_NUMBER_REPOSITORY } from '#domain/repository/report/report-display-number.repository.js';
 import { REPORT_EXAM_INFO_REPOSITORY } from '#domain/repository/report/report-exam-info.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
 import { ExamLogRowsLoader } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
+import { TypeOrmReflectionQuestionReader } from '#infrastructure/persistence/evaluation/typeorm-reflection-question.reader.js';
+import { ExamReflectionQuestionOrmEntity } from '#infrastructure/persistence/exam/exam-reflection-question.orm-entity.js';
 import { ExamTaskBuildOrmEntity } from '#infrastructure/persistence/exam/exam-task-build.orm-entity.js';
 import { ExamBuildLookup } from '#infrastructure/persistence/report/exam-build-lookup.js';
 import { ReportDisplayNumberOrmEntity } from '#infrastructure/persistence/report/report-display-number.orm-entity.js';
@@ -15,7 +18,9 @@ import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/repor
 import { ReportController } from '#presentation/controller/report/report.controller.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReportDisplayNumberOrmEntity, ExamTaskBuildOrmEntity])],
+  imports: [
+    TypeOrmModule.forFeature([ReportDisplayNumberOrmEntity, ExamTaskBuildOrmEntity, ExamReflectionQuestionOrmEntity]),
+  ],
   controllers: [ReportController],
   providers: [
     ExamLogRowsLoader,
@@ -23,6 +28,7 @@ import { ReportController } from '#presentation/controller/report/report.control
     { provide: REPORT_RECORD_REPOSITORY, useClass: TypeOrmReportRecordRepository },
     { provide: REPORT_EXAM_INFO_REPOSITORY, useClass: TypeOrmReportExamInfoRepository },
     { provide: REPORT_DISPLAY_NUMBER_REPOSITORY, useClass: TypeOrmReportDisplayNumberRepository },
+    { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
     ReportService,
   ],
 })
