@@ -12,7 +12,7 @@ export type TimelineKind =
   | 'assistant_code_edit'
   | 'stage_start'
   | 'submit'
-  | 'followup_answer';
+  | 'reflection_answer';
 
 export interface TimelineEvent {
   eventId: string;
