@@ -16,6 +16,7 @@
 | [tooling.md](./tooling.md)                 | catalog·의존성 추가, ESLint/TS 설정 패키지, Turborepo, Docker, CI                              |
 | [deploy.md](./deploy.md)                   | 배포 구성 — prod compose 덮어쓰기, 볼륨, SFTP 인박스(Task API 전달), 방화벽, 커밋 금지 파일    |
 | [evaluation-data.md](./evaluation-data.md) | 평가 담당 팀원에게 넘기는 데이터 — `/api/admin/evaluations` 묶음 스키마, 테이블, 개인정보 주의 |
+| [process-rubric.md](./process-rubric.md)   | 과정 평가표 — 역량별 1·3·5점 행동 기준, 신입/경력 적용, 총점, AI 채점·리포트 API JSON          |
 
 ## 프로젝트 스킬 (`.claude/skills/`)
 
