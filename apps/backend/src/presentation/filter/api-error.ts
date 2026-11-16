@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | 'report_session_not_found'
   | 'conflict'
   | 'user_email_taken'
+  | 'workspace_path_exists'
   | 'exam_rule_violation'
   | 'file_too_large'
   | 'too_many_requests'

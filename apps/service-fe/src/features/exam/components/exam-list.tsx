@@ -1,15 +1,14 @@
 import { type ReactNode, useState } from 'react';
 
-import { listExams } from '@/features/exam/api/exam-api';
 import { ExamCard } from '@/features/exam/components/exam-card';
 import { ExamCatalogToolbar } from '@/features/exam/components/exam-catalog-toolbar';
 import { EmptyState, ExamCardSkeletons, ServerErrorBanner } from '@/features/exam/components/exam-catalog-states';
 import { ExamReadmeDialog } from '@/features/exam/components/exam-readme-dialog';
 import { ExamStartDialog, type StartRequest } from '@/features/exam/components/exam-start-dialog';
+import { useExamCatalog } from '@/features/exam/hooks/use-exam-catalog';
 import { useExamStart } from '@/features/exam/hooks/use-exam-start';
 import type { ExamSummary } from '@/features/exam/types/exam';
 import { filterExams, type KindFilter } from '@/features/exam/utils/exam-catalog';
-import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 
 interface ExamListProps {
   candidateId: string;
@@ -20,8 +19,7 @@ function ExamGrid({ exams, children }: { exams: readonly ExamSummary[]; children
 }
 
 export function ExamList({ candidateId }: ExamListProps) {
-  const [attempt, setAttempt] = useState(0);
-  const exams = useAsyncResource(`exams:${String(attempt)}`, listExams);
+  const exams = useExamCatalog();
   const [filter, setFilter] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
   const [preview, setPreview] = useState<ExamSummary | null>(null);
@@ -29,7 +27,7 @@ export function ExamList({ candidateId }: ExamListProps) {
   const starter = useExamStart(candidateId);
 
   if (exams.error !== null) {
-    return <ServerErrorBanner onRetry={() => setAttempt((value) => value + 1)} />;
+    return <ServerErrorBanner onRetry={exams.retry} />;
   }
   if (exams.data === null) {
     return <ExamCardSkeletons />;

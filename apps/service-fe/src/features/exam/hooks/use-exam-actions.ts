@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { checkPublicCriteria, submitFinal, submitStage } from '@/features/exam/api/exam-api';
 import type { WorkspaceState } from '@/features/exam/hooks/use-workspace';
 import type { ExamStage, PublicCheckReport } from '@/features/exam/types/exam';
-import { toErrorMessage } from '@/features/exam/utils/error-message';
+import { toErrorMessage, toSaveErrorMessage } from '@/features/exam/utils/error-message';
 import { submitConfirm, submitKind } from '@/features/exam/utils/submit-confirm';
 import { useConfirm } from '@/shared/providers/confirm-context';
 
@@ -15,11 +15,17 @@ export interface CheckResult {
   finishedAt: string;
 }
 
+interface ActionFailure {
+  message: string;
+  fromSave: boolean;
+}
+
 export interface ExamActions {
   result: CheckResult | null;
   running: string | null;
   error: string | null;
   notice: string | null;
+  clearSaveError: () => void;
   save: () => Promise<void>;
   test: () => Promise<void>;
   submit: (stage: ExamStage, submittedStages: readonly ExamStage[]) => Promise<void>;
@@ -28,23 +34,27 @@ export interface ExamActions {
 export function useExamActions(sessionId: string, workspace: WorkspaceState, onSubmitted: () => void): ExamActions {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [running, setRunning] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const confirm = useConfirm();
 
-  const track = async (label: string, work: () => Promise<void>) => {
+  const track = async (label: string, work: () => Promise<void>, fromSave = false) => {
     setRunning(label);
-    setError(null);
+    setFailure(null);
     try {
       await work();
     } catch (reason) {
-      setError(toErrorMessage(reason));
+      setFailure({ message: fromSave ? toSaveErrorMessage(reason) : toErrorMessage(reason), fromSave });
     } finally {
       setRunning(null);
     }
   };
 
-  const save = () => track('저장 중…', workspace.saveAll);
+  const clearSaveError = useCallback(() => {
+    setFailure((current) => (current?.fromSave === true ? null : current));
+  }, []);
+
+  const save = () => track('저장 중…', workspace.saveAll, true);
 
   const test = () =>
     track('공개 수용 기준 검사 중…', async () => {
@@ -64,11 +74,11 @@ export function useExamActions(sessionId: string, workspace: WorkspaceState, onS
         await submitFinal(sessionId);
       } else {
         await submitStage(sessionId, stage);
-        setNotice(kind === 'stage1' ? '1단계를 제출했습니다. 2단계가 열렸습니다.' : '1단계를 다시 제출했습니다.');
+        setNotice(kind === 'stage1' ? null : '1단계를 다시 제출했습니다.');
       }
       onSubmitted();
     });
   };
 
-  return { result, running, error, notice, save, test, submit };
+  return { result, running, error: failure?.message ?? null, notice, clearSaveError, save, test, submit };
 }

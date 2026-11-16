@@ -1,10 +1,12 @@
-import { Controller, Delete, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Controller, Delete, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
 
 import { ExamPreviewService, type PreviewView } from '#application/service/exam/exam-preview.service.js';
+import { ExamSessionTokenGuard } from '#presentation/guard/exam/exam-session-token.guard.js';
 
 import { mapExamErrors } from './exam-http-error.js';
 
 @Controller('exam-sessions/:sessionId/preview')
+@UseGuards(ExamSessionTokenGuard)
 export class ExamPreviewController {
   constructor(private readonly previews: ExamPreviewService) {}
 

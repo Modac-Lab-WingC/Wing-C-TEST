@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common';
 import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
 import { ExamRunFailedError } from '#domain/entity/exam/exam-run-failed.error.js';
 import type { WorkspaceFile } from '#domain/entity/exam/workspace-file.entity.js';
-import { EDITABLE_ROOT } from '#domain/model/exam/workspace-file-rules.js';
+import { isInSourceLayout, type SourceLayout, sourceLayoutOf } from '#domain/model/exam/source-layout.js';
 import type { TestRunReport } from '#domain/model/exam/test-report.js';
 import type { CommandOutcome, ExamRunner, GradeOutcome } from '#domain/repository/exam/exam-runner.repository.js';
 import { StarterFileCache } from '#infrastructure/persistence/exam/starter-file-cache.js';
@@ -13,24 +13,45 @@ import { StarterFileCache } from '#infrastructure/persistence/exam/starter-file-
 import { DockerSandbox, type SandboxResult } from './docker-sandbox.js';
 import { DockerImageLoader } from './docker-image-loader.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
-import { parsePublicChecks } from './public-check.parser.js';
+import { junitTestCases } from './junit-report.parser.js';
+import { parseJunitPublicChecks, parsePublicChecks, parseResultCasePublicChecks } from './public-check.parser.js';
 import { extractStarterFiles } from './starter-extractor.js';
+import {
+  JUNIT_OUT_DIR,
+  readJunitDir,
+  replaceSourceScript,
+  summaryCase,
+  TEST_EXIT_CODE_FILE,
+  testRunScript,
+  testRunStyleOf,
+} from './test-run-script.js';
 import { parseVitestReport, stripAnsi } from './vitest-report.parser.js';
 import { readText } from './workspace-staging.js';
 
 const MAX_LOG_LENGTH = 20_000;
 const SOURCE_INPUT_DIR = '/input';
-const REPLACE_SOURCE = 'rm -rf /workspace/src && mkdir -p /input/src && cp -a /input/src /workspace/src';
+const GRADER_REPORT_DIR = 'reports';
 
-const TEST_SCRIPT = [
-  REPLACE_SOURCE,
-  'npx tsc --noEmit --pretty false > /out/tsc.log 2>&1; echo $? > /out/tsc.code',
-  'npx vitest run --reporter=json --outputFile=/out/vitest.json --reporter=default > /out/vitest.log 2>&1',
-  'exit 0',
-].join('; ');
+function sourceFiles(files: readonly WorkspaceFile[], layout: SourceLayout): WorkspaceFile[] {
+  return files.filter((file) => isInSourceLayout(layout, file.path));
+}
 
-function sourceFiles(files: readonly WorkspaceFile[]): WorkspaceFile[] {
-  return files.filter((file) => file.path.startsWith(EDITABLE_ROOT));
+const GRADE_FAILED_MESSAGE = '채점 실행에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+const GRADE_INTERRUPTED_MESSAGE = '채점이 끝나기 전에 중단됐습니다. 다시 시도해 주세요.';
+const DETAIL_TAIL_LENGTH = 4000;
+
+function tail(text: string): string {
+  return stripAnsi(text).trim().slice(-DETAIL_TAIL_LENGTH);
+}
+
+async function gradeFailureDetail(docker: SandboxResult): Promise<string> {
+  const gradeLog = await readText(join(docker.outDir, 'grade.log'));
+  return [
+    `exit ${String(docker.code)}${docker.finished ? '' : ' (interrupted)'}, result.json 없음`,
+    `stdout: ${tail(docker.stdout)}`,
+    `stderr: ${tail(docker.stderr)}`,
+    `grade.log: ${tail(gradeLog)}`,
+  ].join('\n');
 }
 
 function parseJson(text: string): unknown {
@@ -39,6 +60,8 @@ function parseJson(text: string): unknown {
 
 @Injectable()
 export class DockerExamRunner implements ExamRunner {
+  private readonly layouts = new Map<string, SourceLayout>();
+
   constructor(
     private readonly paths: ExamRuntimeConfig,
     private readonly images: DockerImageLoader,
@@ -57,18 +80,35 @@ export class DockerExamRunner implements ExamRunner {
     return files;
   }
 
+  async sourceLayout(exam: ExamPackage): Promise<SourceLayout> {
+    const image = exam.candidateImage.name;
+    const known = this.layouts.get(image);
+    if (known !== undefined) {
+      return known;
+    }
+    const layout = sourceLayoutOf((await this.starterFiles(exam)).map((file) => file.path));
+    this.layouts.set(image, layout);
+    return layout;
+  }
+
   async runTests(exam: ExamPackage, files: readonly WorkspaceFile[]): Promise<TestRunReport> {
     await this.images.ensure(exam.candidateImage);
+    const layout = await this.sourceLayout(exam);
     const startedAt = Date.now();
     return this.sandbox.run(
       {
         image: exam.candidateImage.name,
         inputDir: SOURCE_INPUT_DIR,
-        files: sourceFiles(files),
-        command: ['sh', '-c', TEST_SCRIPT],
+        files: sourceFiles(files, layout),
+        command: ['sh', '-c', testRunScript(exam.workspace, layout)],
         timeoutMs: this.paths.testTimeoutMs,
       },
-      (result) => this.readTestReport(result, Date.now() - startedAt),
+      (result) =>
+        this.readTestReport(result, {
+          junit: testRunStyleOf(exam.workspace) === 'junit',
+          testCommand: exam.workspace.commands.test ?? '',
+          elapsedMs: Date.now() - startedAt,
+        }),
     );
   }
 
@@ -86,26 +126,26 @@ export class DockerExamRunner implements ExamRunner {
         const resultText = await readText(join(docker.outDir, 'result.json'));
         if (resultText === '') {
           throw new ExamRunFailedError(
-            '채점 실행에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-            `exit ${String(docker.code)}: ${docker.stderr.slice(0, MAX_LOG_LENGTH)}`,
+            docker.finished ? GRADE_FAILED_MESSAGE : GRADE_INTERRUPTED_MESSAGE,
+            await gradeFailureDetail(docker),
           );
         }
         const result = JSON.parse(resultText) as unknown;
-        const report = parseJson(await readText(join(docker.outDir, 'grading-report.json')));
-        return { result, publicChecks: parsePublicChecks(report, result) };
+        return { result, publicChecks: await this.readPublicChecks(docker.outDir, result) };
       },
     );
   }
 
   async exec(exam: ExamPackage, files: readonly WorkspaceFile[], argv: readonly string[]): Promise<CommandOutcome> {
     await this.images.ensure(exam.candidateImage);
+    const layout = await this.sourceLayout(exam);
     const startedAt = Date.now();
     return this.sandbox.run(
       {
         image: exam.candidateImage.name,
         inputDir: SOURCE_INPUT_DIR,
-        files: sourceFiles(files),
-        command: ['sh', '-c', `${REPLACE_SOURCE} && exec "$@"`, 'sh', ...argv],
+        files: sourceFiles(files, layout),
+        command: ['sh', '-c', `${replaceSourceScript(layout)} && exec "$@"`, 'sh', ...argv],
         env: ['CI=1', 'FORCE_COLOR=0'],
         timeoutMs: this.paths.testTimeoutMs,
       },
@@ -120,9 +160,32 @@ export class DockerExamRunner implements ExamRunner {
     );
   }
 
-  private async readTestReport(result: SandboxResult, elapsedMs: number): Promise<TestRunReport> {
-    const reportText = await readText(join(result.outDir, 'vitest.json'));
-    const cases = reportText === '' ? [] : parseVitestReport(JSON.parse(reportText) as unknown);
+  private async readPublicChecks(outDir: string, result: unknown): Promise<GradeOutcome['publicChecks']> {
+    const report = parseJson(await readText(join(outDir, 'grading-report.json')));
+    const vitest = parsePublicChecks(report, result);
+    if (vitest.checks.length > 0) {
+      return vitest;
+    }
+    const suites = await readJunitDir(join(outDir, GRADER_REPORT_DIR));
+    const junit = suites.length > 0 ? parseJunitPublicChecks(suites, result) : null;
+    return junit !== null && junit.checks.length > 0 ? junit : parseResultCasePublicChecks(result);
+  }
+
+  private async readCases(outDir: string, junit: boolean, testCommand: string): Promise<TestRunReport['cases']> {
+    if (junit) {
+      const cases = junitTestCases(await readJunitDir(join(outDir, JUNIT_OUT_DIR)));
+      return cases.length > 0 ? cases : summaryCase(testCommand, await readText(join(outDir, TEST_EXIT_CODE_FILE)));
+    }
+    const reportText = await readText(join(outDir, 'vitest.json'));
+    return reportText === '' ? [] : parseVitestReport(JSON.parse(reportText) as unknown);
+  }
+
+  private async readTestReport(
+    result: SandboxResult,
+    run: { junit: boolean; testCommand: string; elapsedMs: number },
+  ): Promise<TestRunReport> {
+    const { elapsedMs } = run;
+    const cases = await this.readCases(result.outDir, run.junit, run.testCommand);
     const typecheckOk = (await readText(join(result.outDir, 'tsc.code'))).trim() === '0';
     const log = stripAnsi((await readText(join(result.outDir, 'vitest.log'))) + result.stderr);
     return {

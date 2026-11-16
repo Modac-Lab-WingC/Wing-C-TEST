@@ -1,3 +1,4 @@
+import { withoutItemLabel } from './problem-question-scope.js';
 import { withoutQuestionLimit } from './question-limit-notice.js';
 import { cleanHeading, joinTrimmed, normalizeHeading, splitByHeading, toLines } from './readme-outline.js';
 
@@ -30,6 +31,7 @@ const UNIT_PREFIXES: ReadonlyMap<string, string> = new Map([
   [normalizeHeading('요구 사항'), 'req'],
   [normalizeHeading(ACCEPTANCE_SECTION), 'acc'],
   [normalizeHeading('화면·API 계약'), 'api'],
+  [normalizeHeading('API 계약'), 'api'],
 ]);
 const BULLET_PATTERN = /^([-*+]|\d+[.)])\s+/;
 const MAX_TITLE_LENGTH = 60;
@@ -71,14 +73,14 @@ function unitTitle(chunk: readonly string[], sectionTitle: string): string {
   if (heading !== null) {
     return cleanHeading(heading[1] ?? '');
   }
-  return BULLET_PATTERN.test(first) ? shortTitle(first) : sectionTitle;
+  return BULLET_PATTERN.test(first) ? shortTitle(withoutItemLabel(first)) : sectionTitle;
 }
 
 function sectionUnits(title: string, body: readonly string[], sectionIndex: number): ProblemUnit[] {
   const chunks = subsectionChunks(body) ?? bulletChunks(body) ?? [[...body]];
   const prefix = UNIT_PREFIXES.get(normalizeHeading(title)) ?? `sec${String(sectionIndex + 1)}`;
   return chunks
-    .map((chunk) => ({ chunk, markdown: joinTrimmed(chunk) }))
+    .map((chunk) => ({ chunk, markdown: withoutItemLabel(joinTrimmed(chunk)) }))
     .filter((item) => item.markdown !== '')
     .map((item, index) => ({
       id: `${prefix}-${String(index + 1)}`,
@@ -113,10 +115,7 @@ export function acceptanceUnits(document: ProblemDocument): readonly ProblemUnit
 }
 
 export function publicReadme(document: ProblemDocument): string {
-  const hiddenTitles = document.discoverable.map((section) => section.title).join(' · ');
-  const notice =
-    hiddenTitles === '' ? [] : [`> ${hiddenTitles} 은(는) 응시 화면의 '윙크 문제정의 에이전트'에게 물어 확인합니다.`];
-  return [document.intro, ...notice, ...document.visibleSections.map((section) => section.markdown)]
+  return [document.intro, ...document.visibleSections.map((section) => section.markdown)]
     .filter((part) => part !== '')
     .join('\n\n');
 }

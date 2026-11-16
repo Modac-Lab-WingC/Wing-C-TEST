@@ -1,4 +1,6 @@
-export type ReflectionKind = 'diagnosis' | 'design' | 'ai_collaboration';
+export type ReflectionKind = 'diagnosis' | 'prevention' | 'design' | 'ai_collaboration';
+
+export type ReflectionMode = 'diagnosis' | 'prevention';
 
 export type ReflectionAuthor = 'llm' | 'fallback';
 

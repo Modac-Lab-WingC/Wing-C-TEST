@@ -1,13 +1,16 @@
 import { ChatComposer } from '@/features/exam/components/chat-composer';
+import { ProblemHintPicker } from '@/features/exam/components/problem-hint-picker';
 import { FacilitatorThread } from '@/features/exam/components/facilitator-thread';
-import { useProblemQuestions } from '@/features/exam/hooks/use-problem-questions';
-import type { ExamSession, ProblemDraft } from '@/features/exam/types/exam';
+import type { AssistantPanelState } from '@/features/exam/hooks/use-assistant-panel-state';
+import { useScrollToBottom } from '@/features/exam/hooks/use-scroll-to-bottom';
+import type { ExamSession } from '@/features/exam/types/exam';
 import { isFinished } from '@/features/exam/utils/stage-labels';
 
 interface ProblemAgentChatProps {
   session: ExamSession;
-  onSessionChanged: () => void;
-  draft: ProblemDraft | null;
+  problem: AssistantPanelState['problem'];
+  draft: string;
+  onDraftChange: (value: string) => void;
 }
 
 function Intro() {
@@ -33,13 +36,16 @@ function PendingQuestion({ question }: { question: string }) {
   );
 }
 
-export function ProblemAgentChat({ session, onSessionChanged, draft }: ProblemAgentChatProps) {
-  const { pendingQuestion, error, ask } = useProblemQuestions(session, onSessionChanged);
+export function ProblemAgentChat({ session, problem, draft, onDraftChange }: ProblemAgentChatProps) {
+  const { pendingQuestion, error, ask, takeHint } = problem;
   const finished = isFinished(session);
+  const threadRef = useScrollToBottom<HTMLDivElement>(
+    `${String(session.questions.length)}:${pendingQuestion ?? ''}:${error ?? ''}`,
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={threadRef} className="min-h-0 flex-1 overflow-y-auto">
         <ul className="space-y-3 p-3">
           <Intro />
           <FacilitatorThread session={session} />
@@ -47,14 +53,22 @@ export function ProblemAgentChat({ session, onSessionChanged, draft }: ProblemAg
           {error !== null && <li className="text-xs text-destructive">오류: {error}</li>}
         </ul>
       </div>
+      <ProblemHintPicker
+        sections={session.problem.discoverable}
+        hints={session.hints}
+        disabled={finished || pendingQuestion !== null}
+        onTake={(section) => void takeHint(section)}
+      />
       <ChatComposer
+        value={draft}
+        onChange={onDraftChange}
+        attached={session.problem.discoverable.length > 0}
         placeholder="문제·요구사항에 대해 질문하기 (Enter 전송, Shift+Enter 줄바꿈)"
         submitLabel="문제정의 에이전트에게 보내기"
         notice={finished ? '최종 제출 후에는 질문할 수 없습니다.' : null}
         inputDisabled={finished}
         sendDisabled={pendingQuestion !== null}
         onSend={(message) => void ask(message)}
-        prefill={draft}
       />
     </div>
   );

@@ -11,22 +11,42 @@ import {
 import type { ConfirmOptions } from '@/shared/providers/confirm-context';
 
 interface ConfirmDialogProps {
+  open: boolean;
   options: ConfirmOptions | null;
+  returnFocus: HTMLElement | null;
   onSettle: (confirmed: boolean) => void;
 }
 
-export function ConfirmDialog({ options, onSettle }: ConfirmDialogProps) {
+function canReceiveFocus(element: HTMLElement | null): element is HTMLElement {
+  if (!element?.isConnected) {
+    return false;
+  }
+  if (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) {
+    return !element.disabled;
+  }
+  return element.tabIndex >= 0 || element.isContentEditable;
+}
+
+export function ConfirmDialog({ open, options, returnFocus, onSettle }: ConfirmDialogProps) {
   return (
     <Dialog
-      open={options !== null}
-      onOpenChange={(open) => {
-        if (!open) {
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
           onSettle(false);
         }
       }}
     >
       {options !== null && (
-        <DialogContent role="alertdialog">
+        <DialogContent
+          role="alertdialog"
+          onCloseAutoFocus={(event) => {
+            if (canReceiveFocus(returnFocus)) {
+              event.preventDefault();
+              returnFocus.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{options.title}</DialogTitle>
             <DialogDescription className="leading-relaxed whitespace-pre-line">{options.description}</DialogDescription>

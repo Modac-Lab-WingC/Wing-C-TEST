@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { ExamRuleViolationError } from '#domain/entity/exam/exam-rule-violation.error.js';
-import { isInside, isMutableWorkspacePath, isReadableSourcePath } from '#domain/model/exam/workspace-file-rules.js';
+import { WorkspacePathTakenError } from '#domain/entity/exam/workspace-path-taken.error.js';
+import {
+  collidesWithExisting,
+  isInside,
+  isMutableWorkspacePath,
+  isReadableSourcePath,
+} from '#domain/model/exam/workspace-file-rules.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -12,6 +18,7 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 import { EXAM_RUNNER, type ExamRunner } from '#domain/repository/exam/exam-runner.repository.js';
 import { assertSessionOpen } from '#domain/model/exam/session-rules.js';
+import { describeEditableArea, type SourceLayout } from '#domain/model/exam/source-layout.js';
 
 import { requireSessionContext } from './session-access.js';
 import { SessionWorkspace } from './session-workspace.js';
@@ -19,6 +26,7 @@ import { SessionWorkspace } from './session-workspace.js';
 interface Workspace {
   readonly sessionId: string;
   readonly lockedFiles: readonly string[];
+  readonly layout: SourceLayout;
 }
 
 @Injectable()
@@ -34,6 +42,15 @@ export class WorkspaceFileOperationsService {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
     await this.files.replaceAll(sessionId, await this.runner.starterFiles(exam));
+  }
+
+  async create(sessionId: string, path: string): Promise<void> {
+    const workspace = await this.workspace(sessionId);
+    this.requireMutable(workspace, path);
+    if (collidesWithExisting(await this.files.list(workspace.sessionId), path)) {
+      throw new WorkspacePathTakenError(path);
+    }
+    await this.files.write(workspace.sessionId, path, '');
   }
 
   async remove(sessionId: string, path: string): Promise<void> {
@@ -53,7 +70,7 @@ export class WorkspaceFileOperationsService {
 
   async copy(sessionId: string, from: string, to: string): Promise<void> {
     const workspace = await this.workspace(sessionId);
-    if (!isReadableSourcePath(from)) {
+    if (!isReadableSourcePath(from, workspace.layout)) {
       throw new ExamRuleViolationError(`복사할 수 없는 경로입니다: ${from}`);
     }
     await this.requireExisting(workspace, from);
@@ -62,8 +79,10 @@ export class WorkspaceFileOperationsService {
   }
 
   private requireMutable(workspace: Workspace, path: string): void {
-    if (!isMutableWorkspacePath(path, workspace.lockedFiles)) {
-      throw new ExamRuleViolationError(`바꿀 수 없는 경로입니다: ${path} (src/ 아래, 잠긴 파일 제외)`);
+    if (!isMutableWorkspacePath(path, workspace.lockedFiles, workspace.layout)) {
+      throw new ExamRuleViolationError(
+        `바꿀 수 없는 경로입니다: ${path} (${describeEditableArea(workspace.layout)}, 잠긴 파일 제외)`,
+      );
     }
   }
 
@@ -86,6 +105,6 @@ export class WorkspaceFileOperationsService {
   private async workspace(sessionId: string): Promise<Workspace> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
-    return { sessionId, lockedFiles: exam.lockedFiles };
+    return { sessionId, lockedFiles: exam.lockedFiles, layout: await this.runner.sourceLayout(exam) };
   }
 }

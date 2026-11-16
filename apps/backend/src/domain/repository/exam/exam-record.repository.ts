@@ -13,5 +13,6 @@ export interface ExamRecordRepository {
   saveSubmission(record: SubmissionRecord): Promise<void>;
   openSubmission(record: PendingSubmissionRecord): Promise<string>;
   recordGrade(submissionId: string, grade: SubmissionGradeRecord): Promise<void>;
+  markFinal(submissionId: string): Promise<void>;
   listAssistantTurns(sessionId: string, channel: AssistantChannel): Promise<AssistantTurnRecord[]>;
 }
