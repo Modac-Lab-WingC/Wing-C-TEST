@@ -4,6 +4,7 @@ export const MAX_REFLECTION_ANSWER_LENGTH = 3000;
 
 const KIND_LABELS: Record<ReflectionKind, string> = {
   diagnosis: '원인 진단',
+  prevention: '장애 예방',
   design: '설계 이유',
   ai_collaboration: 'AI 활용',
 };

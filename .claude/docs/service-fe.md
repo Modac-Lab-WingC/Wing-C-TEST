@@ -36,9 +36,9 @@
 | `/exam-sessions/$sessionId` | `src/routes/exam-sessions/$sessionId.tsx` | 응시 화면 (질문·IDE·AI) → [exam.md](./exam.md) |
 | (not found)                 | `src/routes/__root.tsx`                   | `shared/ui/route-not-found`                    |
 
-| feature  | 내용                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------- |
-| `layout` | `AppLayout` — 헤더 없음, 전체 높이 Outlet, devtools                                         |
-| `exam`   | 과제 목록·응시 화면 — 질문·파일 트리·Monaco·테스트·AI 도우미 · 최종 제출 후 마무리 질문 3개 |
+| feature  | 내용                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------- |
+| `layout` | `AppLayout` — 헤더 없음, 전체 높이 Outlet, devtools                                           |
+| `exam`   | 과제 목록·응시 화면 — 질문·파일 트리·Monaco·테스트·AI 도우미 · 최종 제출 후 마무리 질문 3~4개 |
 
 화면·feature 를 추가하면 이 표를 갱신한다.

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 
 import { ExamService } from '#application/service/exam/exam.service.js';
 import { ExamRunService, type SubmissionReceipt } from '#application/service/exam/exam-run.service.js';
@@ -12,6 +12,7 @@ import { WorkspaceService, type WorkspaceFileEntry } from '#application/service/
 import type { TerminalResult } from '#domain/model/exam/terminal-commands.js';
 import type { PublicCheckReportView, TestRunReport } from '#domain/model/exam/test-report.js';
 import { readBodyString, readStage, readSubmitRequest } from '#presentation/dto/exam/exam-body.dto.js';
+import { ExamSessionTokenGuard } from '#presentation/guard/exam/exam-session-token.guard.js';
 
 import { mapExamErrors } from './exam-http-error.js';
 
@@ -22,6 +23,7 @@ const MAX_CONTENT_LENGTH = 200_000;
 const MAX_COMMAND_LENGTH = 200;
 
 @Controller('exam-sessions/:sessionId')
+@UseGuards(ExamSessionTokenGuard)
 export class ExamSessionController {
   constructor(
     private readonly exams: ExamService,

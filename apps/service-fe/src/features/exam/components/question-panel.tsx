@@ -8,7 +8,7 @@ import { ProblemPanel } from '@/features/exam/components/problem-panel';
 import { useProblemReveals } from '@/features/exam/hooks/use-problem-reveals';
 import type { ExamSession, ExamStage, StageMaterials } from '@/features/exam/types/exam';
 import { MarkdownView } from '@/shared/ui/markdown-view';
-import { isFinished, stageName } from '@/features/exam/utils/stage-labels';
+import { isFinished, isStageOneGrading, stageName } from '@/features/exam/utils/stage-labels';
 
 type Stage = ExamStage;
 
@@ -18,7 +18,6 @@ interface QuestionPanelProps {
   onStageChange: (stage: Stage) => void;
   onChanged: () => void;
   assistantTab: ReactNode;
-  onAskExample: (question: string) => void;
 }
 
 type LeftTab = 'problem' | 'materials' | 'assistant';
@@ -51,7 +50,12 @@ function viewOf(session: ExamSession, stage: Stage): StageView {
 
 function stageNotice(session: ExamSession): string {
   if (isFinished(session)) {
-    return '최종 제출을 마쳤습니다. 1·2단계 문제와 받은 자료만 다시 볼 수 있습니다.';
+    return session.stageTwoSkipped
+      ? '제출을 마쳤습니다. 1단계 문제와 받은 자료만 다시 볼 수 있습니다.'
+      : '최종 제출을 마쳤습니다. 1·2단계 문제와 받은 자료만 다시 볼 수 있습니다.';
+  }
+  if (isStageOneGrading(session)) {
+    return '1단계 채점 중입니다. 채점이 끝나면 자동으로 다음 단계로 넘어갑니다.';
   }
   if (session.stageTwo === null) {
     return '이 과제는 2단계로 진행됩니다. 1단계를 제출하면 2단계(운영 상황 대응)가 열립니다.';
@@ -122,24 +126,11 @@ function toLeftTab(value: string): LeftTab {
   return 'problem';
 }
 
-export function QuestionPanel({
-  session,
-  stage,
-  onStageChange,
-  onChanged,
-  assistantTab,
-  onAskExample,
-}: QuestionPanelProps) {
+export function QuestionPanel({ session, stage, onStageChange, onChanged, assistantTab }: QuestionPanelProps) {
   const [selectedTab, setTab] = useState<LeftTab>('problem');
   const tab = selectedTab === 'assistant' && assistantTab === null ? 'problem' : selectedTab;
   const view = viewOf(session, stage);
   const reveals = useProblemReveals(session.problem, tab === 'problem' && view.problem === null);
-  const askExample = (question: string) => {
-    onAskExample(question);
-    if (assistantTab !== null) {
-      setTab('assistant');
-    }
-  };
   return (
     <div className="flex h-full flex-col">
       <StageSwitcher session={session} stage={stage} onChange={onStageChange} />
@@ -162,12 +153,7 @@ export function QuestionPanel({
         </TabsList>
         <TabBody value="problem">
           {view.problem === null ? (
-            <ProblemPanel
-              problem={session.problem}
-              freshIds={reveals.freshIds}
-              closed={view.closed}
-              onAskExample={askExample}
-            />
+            <ProblemPanel problem={session.problem} freshIds={reveals.freshIds} />
           ) : (
             <MarkdownView source={view.problem} />
           )}

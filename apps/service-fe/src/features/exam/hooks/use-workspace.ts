@@ -5,7 +5,7 @@ import { useEditorTabs } from '@/features/exam/hooks/use-editor-tabs';
 import { useFileBuffers, type Buffer } from '@/features/exam/hooks/use-file-buffers';
 import type { FileEdit, WorkspaceFileEntry } from '@/features/exam/types/exam';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
-import { isInside } from '@/features/exam/utils/file-paths';
+import { editableFolders, isInside } from '@/features/exam/utils/file-paths';
 
 const PREFERRED_FOLDER = 'src/pages/';
 
@@ -18,6 +18,7 @@ function pickInitialFile(entries: WorkspaceFileEntry[]): WorkspaceFileEntry | un
 
 export interface WorkspaceState {
   files: WorkspaceFileEntry[];
+  editableFolders: string[];
   tabs: string[];
   activePath: string | null;
   buffers: Record<string, Buffer>;
@@ -32,7 +33,7 @@ export interface WorkspaceState {
   isDirty: (path: string) => boolean;
 }
 
-export function useWorkspace(sessionId: string): WorkspaceState {
+export function useWorkspace(sessionId: string, editableRoots: readonly string[]): WorkspaceState {
   const [files, setFiles] = useState<WorkspaceFileEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const fileBuffers = useFileBuffers(sessionId);
@@ -103,6 +104,7 @@ export function useWorkspace(sessionId: string): WorkspaceState {
     refreshFiles,
     forget,
     files,
+    editableFolders: editableFolders(editableRoots),
     tabs: editorTabs.tabs,
     activePath: editorTabs.activePath,
     buffers: fileBuffers.buffers,

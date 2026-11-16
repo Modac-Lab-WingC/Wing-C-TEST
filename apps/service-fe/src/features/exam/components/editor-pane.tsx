@@ -5,6 +5,7 @@ import { Lock, X } from 'lucide-react';
 import { FileExplorer } from '@/features/exam/components/file-explorer';
 import type { WorkspaceState } from '@/features/exam/hooks/use-workspace';
 import { fileName, folderOf } from '@/features/exam/utils/file-tree';
+import { useIdeTheme } from '@/shared/hooks/use-ide-theme';
 import { CodeEditor } from '@/shared/ui/code-editor';
 
 const TREE_DEFAULT_SIZE = '22%';
@@ -42,6 +43,7 @@ function EditorTabs({ workspace }: { workspace: WorkspaceState }) {
 }
 
 function ActiveEditor({ workspace, readOnly }: { workspace: WorkspaceState; readOnly: boolean }) {
+  const { theme } = useIdeTheme();
   const path = workspace.activePath;
   const buffer = path === null ? undefined : workspace.buffers[path];
   if (path === null || buffer === undefined) {
@@ -64,6 +66,7 @@ function ActiveEditor({ workspace, readOnly }: { workspace: WorkspaceState; read
           path={path}
           value={buffer.content}
           readOnly={readOnly || !buffer.editable}
+          theme={theme}
           onChange={(value) => {
             workspace.change(path, value);
           }}

@@ -10,8 +10,6 @@ import { MarkdownView } from '@/shared/ui/markdown-view';
 interface ProblemPanelProps {
   problem: ProblemView;
   freshIds: ReadonlySet<string>;
-  closed: boolean;
-  onAskExample: (question: string) => void;
 }
 
 function WorkGuide({ sections }: { sections: ProblemView['visibleSections'] }) {
@@ -19,22 +17,22 @@ function WorkGuide({ sections }: { sections: ProblemView['visibleSections'] }) {
   if (sections.length === 0) {
     return null;
   }
+  const sectionTitles = sections.map((section) => section.title).join(' · ');
   return (
     <div className="space-y-2 border-t pt-3">
       <Button
         variant="ghost"
         size="sm"
         aria-expanded={open}
-        className="-ml-2"
+        className="-ml-2 max-w-full"
+        title={sectionTitles}
         onClick={() => {
           setOpen((value) => !value);
         }}
       >
         <ChevronRight data-icon="inline-start" className={cn('transition-transform', open && 'rotate-90')} />
         작업 안내
-        <span className="text-xs font-normal text-muted-foreground">
-          {sections.map((section) => section.title).join(' · ')}
-        </span>
+        <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">{sectionTitles}</span>
       </Button>
       {open && (
         <div className="space-y-4">
@@ -47,16 +45,11 @@ function WorkGuide({ sections }: { sections: ProblemView['visibleSections'] }) {
   );
 }
 
-export function ProblemPanel({ problem, freshIds, closed, onAskExample }: ProblemPanelProps) {
+export function ProblemPanel({ problem, freshIds }: ProblemPanelProps) {
   return (
     <div className="space-y-4">
       <MarkdownView source={problem.intro} />
-      <DiscoveredProblem
-        sections={problem.discoverable}
-        freshIds={freshIds}
-        closed={closed}
-        onAskExample={onAskExample}
-      />
+      <DiscoveredProblem sections={problem.discoverable} freshIds={freshIds} />
       <WorkGuide sections={problem.visibleSections} />
     </div>
   );

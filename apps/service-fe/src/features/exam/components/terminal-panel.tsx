@@ -1,8 +1,9 @@
 import { Button } from '@wing/ui/components/button';
-import { cn } from '@wing/ui/lib/utils';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef } from 'react';
 
-import type { TerminalLine, TerminalState } from '@/features/exam/hooks/use-terminal';
+import { TerminalInput } from '@/features/exam/components/terminal-input';
+import { TerminalLineView } from '@/features/exam/components/terminal-output';
+import type { TerminalState } from '@/features/exam/hooks/use-terminal';
 
 const BUILT_IN_COMMANDS = new Set(['help', 'clear']);
 
@@ -10,12 +11,9 @@ function quickCommandsOf(commands: string[]): string[] {
   return commands.filter((command) => !BUILT_IN_COMMANDS.has(command) && !command.includes('<'));
 }
 
-const LINE_CLASS: Record<TerminalLine['kind'], string> = {
-  command: 'text-primary',
-  output: 'text-foreground',
-  error: 'text-destructive',
-  info: 'text-muted-foreground',
-};
+function completionsOf(commands: string[]): string[] {
+  return commands.map((command) => command.split(' <')[0] ?? command);
+}
 
 interface QuickCommandsProps {
   commands: string[];
@@ -25,13 +23,13 @@ interface QuickCommandsProps {
 
 function QuickCommands({ commands, running, onRun }: QuickCommandsProps) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1">
+    <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1">
       {quickCommandsOf(commands).map((command) => (
         <Button
           key={command}
           size="xs"
           variant="outline"
-          className="font-mono"
+          className="shrink-0 font-mono"
           disabled={running}
           onClick={() => {
             onRun(command);
@@ -40,64 +38,51 @@ function QuickCommands({ commands, running, onRun }: QuickCommandsProps) {
           {command}
         </Button>
       ))}
-      <span className="ml-auto text-xs text-muted-foreground">응시 컨테이너 · 네트워크 차단 · 허용된 명령만</span>
+      <span className="ml-auto shrink-0 pl-2 text-xs whitespace-nowrap text-muted-foreground">
+        응시 컨테이너 · 네트워크 차단 · 허용된 명령만
+      </span>
     </div>
   );
 }
 
-function useHistoryCursor(history: string[], setDraft: (value: string) => void) {
-  const [cursor, setCursor] = useState<number | null>(null);
-  const move = (step: number) => {
-    if (history.length === 0) {
-      return;
-    }
-    const start = cursor ?? history.length;
-    const next = Math.min(history.length, Math.max(0, start + step));
-    setCursor(next === history.length ? null : next);
-    setDraft(history[next] ?? '');
-  };
-  return { move, reset: () => setCursor(null) };
+function RunningLine({ command }: { command: string }) {
+  return (
+    <pre className="text-terminal-muted">
+      실행 중… ({command}) <span className="inline-block w-2 animate-pulse bg-terminal-foreground">&nbsp;</span>
+    </pre>
+  );
 }
 
 export function TerminalPanel({ terminal, commands }: { terminal: TerminalState; commands: string[] }) {
-  const [draft, setDraft] = useState('');
-  const endRef = useRef<HTMLDivElement>(null);
+  const outputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const historyCursor = useHistoryCursor(terminal.history, setDraft);
   const example = quickCommandsOf(commands)[0];
-  const placeholder = example === undefined ? '명령 입력 (예: help)' : `명령 입력 (예: ${example}, help)`;
+  const placeholder = example === undefined ? 'help' : `${example} · help`;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-    if (terminal.running === null) {
+    const output = outputRef.current;
+    if (output !== null) {
+      output.scrollTop = output.scrollHeight;
+    }
+    const active = document.activeElement;
+    const focusIsFree = active === null || active === document.body || output?.parentElement?.contains(active) === true;
+    if (terminal.running === null && focusIsFree) {
       inputRef.current?.focus({ preventScroll: true });
     }
   }, [terminal.lines.length, terminal.running]);
 
-  const submit = (command: string) => {
-    if (terminal.running !== null) {
-      return;
-    }
-    setDraft('');
-    historyCursor.reset();
-    void terminal.run(command);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      submit(draft);
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      historyCursor.move(event.key === 'ArrowUp' ? -1 : 1);
+  const run = (command: string) => {
+    if (terminal.running === null) {
+      void terminal.run(command);
     }
   };
 
   return (
     <div className="flex h-full flex-col">
-      <QuickCommands commands={commands} running={terminal.running !== null} onRun={submit} />
+      <QuickCommands commands={commands} running={terminal.running !== null} onRun={run} />
       <div
-        className="min-h-0 flex-1 cursor-text overflow-y-auto bg-muted/40 p-3 font-mono text-xs"
+        ref={outputRef}
+        className="min-h-0 flex-1 cursor-text overflow-y-auto bg-terminal p-3 font-mono text-xs leading-5 text-terminal-foreground"
         onClick={() => {
           if (window.getSelection()?.toString() === '') {
             inputRef.current?.focus();
@@ -105,29 +90,26 @@ export function TerminalPanel({ terminal, commands }: { terminal: TerminalState;
         }}
       >
         {terminal.lines.map((item) => (
-          <pre key={item.id} className={cn('break-words whitespace-pre-wrap', LINE_CLASS[item.kind])}>
-            {item.kind === 'command' ? `$ ${item.text}` : item.text}
-          </pre>
+          <TerminalLineView key={item.id} item={item} />
         ))}
-        {terminal.running !== null && <pre className="text-muted-foreground">실행 중… ({terminal.running})</pre>}
-        <div className="flex items-center gap-1 pt-1">
-          <span className="text-primary">$</span>
-          <input
+        {terminal.running !== null ? (
+          <RunningLine command={terminal.running} />
+        ) : (
+          <TerminalInput
             ref={inputRef}
-            autoFocus
-            value={draft}
-            placeholder={terminal.running === null ? placeholder : ''}
-            aria-label="터미널 명령"
-            spellCheck={false}
-            disabled={terminal.running !== null}
-            className="h-5 flex-1 bg-transparent caret-primary outline-none placeholder:text-muted-foreground/60"
-            onChange={(event) => {
-              setDraft(event.target.value);
+            history={terminal.history}
+            completions={completionsOf(commands)}
+            disabled={false}
+            placeholder={placeholder}
+            onSubmit={run}
+            onClear={() => {
+              run('clear');
             }}
-            onKeyDown={onKeyDown}
+            onCancel={(draft) => {
+              terminal.print('command', `${draft}^C`);
+            }}
           />
-        </div>
-        <div ref={endRef} />
+        )}
       </div>
     </div>
   );

@@ -26,4 +26,7 @@ export class ExamSessionOrmEntity {
 
   @Column({ type: 'datetime', precision: 3, nullable: true })
   finishedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  accessTokenHash: string | null;
 }

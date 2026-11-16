@@ -21,6 +21,13 @@ export class DockerImageLoader {
     });
   }
 
+  async isPresent(image: ContainerImage): Promise<boolean> {
+    if (this.loadingImages.has(image.name)) {
+      return false;
+    }
+    return (await runDocker(['image', 'inspect', image.name], this.config.testTimeoutMs)).code === 0;
+  }
+
   private async loadOnce(image: ContainerImage): Promise<void> {
     const inspected = await runDocker(['image', 'inspect', image.name], this.config.testTimeoutMs);
     if (inspected.code === 0) {

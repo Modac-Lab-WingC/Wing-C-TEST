@@ -51,17 +51,18 @@ function ReflectionBody({ reflection, answers, onCompleted }: ReflectionBodyProp
   if (view === null || view.status === 'generating') {
     return reflection.error !== null && view === null ? null : <ReflectionGenerating />;
   }
-  const allAnswered = view.questions.every((question) => answers.valueOf(question).trim() !== '');
+  const unansweredCount = view.questions.filter((question) => answers.valueOf(question).trim() === '').length;
   return (
     <>
       {view.status === 'completed' && <ReflectionThanks />}
       <QuestionList view={view} answers={answers} />
       {view.status === 'ready' && (
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {!allAnswered && <p className="text-xs text-muted-foreground">세 질문에 모두 답하면 제출할 수 있습니다.</p>}
           <ReflectionCompleteDialog
-            ready={allAnswered}
+            unansweredCount={unansweredCount}
             completing={reflection.completing}
+            error={reflection.completeError}
+            onDismissError={reflection.clearCompleteError}
             onConfirm={async () => {
               const done = await reflection.complete(answers.flush);
               if (done) {

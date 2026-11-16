@@ -6,10 +6,10 @@ import type {
   ReflectionStatus,
 } from '#domain/entity/exam/reflection-question.entity.js';
 import {
-  assertAllAnswered,
   assertKnownPosition,
   assertReflectionAvailable,
   assertReflectionEditable,
+  needsReflectionCompletion,
   reflectionStatus,
 } from '#domain/model/exam/reflection-rules.js';
 import {
@@ -25,6 +25,7 @@ export interface ReflectionQuestionView {
   readonly kind: ReflectionKind;
   readonly question: string;
   readonly answer: string | null;
+  readonly context: string | null;
 }
 
 export interface ReflectionView {
@@ -33,8 +34,14 @@ export interface ReflectionView {
   readonly questions: readonly ReflectionQuestionView[];
 }
 
-function toQuestionView(question: ReflectionQuestion): ReflectionQuestionView {
-  return { position: question.position, kind: question.kind, question: question.question, answer: question.answer };
+function toQuestionView(question: ReflectionQuestion, stageTwoScenario: string): ReflectionQuestionView {
+  return {
+    position: question.position,
+    kind: question.kind,
+    question: question.question,
+    answer: question.answer,
+    context: question.kind === 'prevention' ? stageTwoScenario : null,
+  };
 }
 
 @Injectable()
@@ -63,7 +70,7 @@ export class ReflectionService {
   }
 
   async view(sessionId: string): Promise<ReflectionView> {
-    const session = await this.sources.requireSession(sessionId);
+    const { session, exam } = await this.sources.requireContext(sessionId);
     assertReflectionAvailable(session);
     const questions = await this.questions.list(sessionId);
     if (questions.length === 0) {
@@ -72,7 +79,7 @@ export class ReflectionService {
     return {
       status: reflectionStatus(questions),
       submittedAt: session.finishedAt,
-      questions: questions.map(toQuestionView),
+      questions: questions.map((question) => toQuestionView(question, exam.stageTwo.scenario)),
     };
   }
 
@@ -83,9 +90,11 @@ export class ReflectionService {
   }
 
   async complete(sessionId: string): Promise<ReflectionView> {
-    const questions = await this.editableQuestions(sessionId);
-    assertAllAnswered(questions);
-    await this.questions.complete(sessionId, new Date());
+    const session = await this.sources.requireSession(sessionId);
+    const questions = await this.questions.list(sessionId);
+    if (needsReflectionCompletion(session, questions)) {
+      await this.questions.complete(sessionId, new Date());
+    }
     return this.view(sessionId);
   }
 
