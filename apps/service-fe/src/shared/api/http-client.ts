@@ -17,23 +17,47 @@ interface ApiErrorBody {
   error?: { code?: unknown; message?: unknown };
 }
 
-async function toHttpError(response: Response, fallback: string): Promise<HttpError> {
-  try {
-    const { error } = (await response.json()) as ApiErrorBody;
-    const code = typeof error?.code === 'string' ? error.code : null;
-    const message = typeof error?.message === 'string' && error.message !== '' ? error.message : fallback;
-    return new HttpError(response.status, message, code);
-  } catch {
-    return new HttpError(response.status, fallback);
-  }
-}
-
 const BAD_GATEWAY = 502;
 const SERVICE_UNAVAILABLE = 503;
 const GATEWAY_TIMEOUT = 504;
 const RETRYABLE_STATUSES = new Set([BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT]);
 const MAX_GET_ATTEMPTS = 4;
 const RETRY_DELAY_MS = 700;
+
+export const NETWORK_ERROR_CODE = 'network_error';
+export const NETWORK_ERROR_MESSAGE = '서버에 연결하지 못했습니다. 네트워크를 확인해 주세요.';
+const GATEWAY_ERROR_MESSAGE = '서버가 잠시 응답하지 않습니다. 잠시 후 다시 시도해 주세요.';
+
+function fallbackMessage(status: number, fallback: string): string {
+  return RETRYABLE_STATUSES.has(status) ? GATEWAY_ERROR_MESSAGE : fallback;
+}
+
+async function toHttpError(response: Response, fallback: string): Promise<HttpError> {
+  const defaultMessage = fallbackMessage(response.status, fallback);
+  try {
+    const { error } = (await response.json()) as ApiErrorBody;
+    const code = typeof error?.code === 'string' ? error.code : null;
+    const message = typeof error?.message === 'string' && error.message !== '' ? error.message : defaultMessage;
+    return new HttpError(response.status, message, code);
+  } catch {
+    return new HttpError(response.status, defaultMessage);
+  }
+}
+
+function isAbortError(reason: unknown): boolean {
+  return reason instanceof DOMException && reason.name === 'AbortError';
+}
+
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (reason) {
+    if (reason instanceof TypeError && !isAbortError(reason)) {
+      throw new HttpError(0, NETWORK_ERROR_MESSAGE, NETWORK_ERROR_CODE);
+    }
+    throw reason;
+  }
+}
 
 function wait(ms: number, signal?: AbortSignal | null): Promise<void> {
   return new Promise((resolve) => {
@@ -46,10 +70,10 @@ function wait(ms: number, signal?: AbortSignal | null): Promise<void> {
 }
 
 async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
-  let response = await fetch(url, init);
+  let response = await request(url, init);
   for (let attempt = 1; attempt < MAX_GET_ATTEMPTS && RETRYABLE_STATUSES.has(response.status); attempt += 1) {
     await wait(RETRY_DELAY_MS * attempt, init.signal);
-    response = await fetch(url, init);
+    response = await request(url, init);
   }
   return response;
 }
@@ -69,17 +93,25 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 const NO_CONTENT = 204;
 
+export interface SendOptions {
+  signal?: AbortSignal;
+  headers?: HeadersInit;
+}
+
 export async function sendJson<T>(
   method: 'POST' | 'PUT',
   path: string,
   body?: unknown,
-  signal?: AbortSignal,
+  options: SendOptions = {},
 ): Promise<T> {
-  const response = await fetch(`${API_PREFIX}${path}`, {
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
+  headers.set('Content-Type', 'application/json');
+  const response = await request(`${API_PREFIX}${path}`, {
     method,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
+    signal: options.signal,
   });
 
   if (!response.ok) {

@@ -9,6 +9,7 @@ import {
   reflectionKindLabel,
   saveStateLabel,
 } from '@/features/exam/utils/reflection-labels';
+import { MarkdownView } from '@/shared/ui/markdown-view';
 
 const ANSWER_ROWS = 5;
 
@@ -18,6 +19,17 @@ interface ReflectionQuestionCardProps {
   saveState: AnswerSaveState;
   readOnly: boolean;
   onChange: (text: string) => void;
+}
+
+function QuestionContext({ markdown }: { markdown: string }) {
+  return (
+    <section aria-label="2단계 상황" className="rounded-md border bg-muted/40 p-3">
+      <p className="mb-2 text-xs font-medium text-muted-foreground">
+        2단계 상황 (1단계 제출로 응시를 마쳐 진행하지 않은 단계)
+      </p>
+      <MarkdownView source={markdown} />
+    </section>
+  );
 }
 
 function AnswerMeta({ value, saveState }: { value: string; saveState: AnswerSaveState }) {
@@ -48,6 +60,7 @@ export function ReflectionQuestionCard({
           <Badge variant="secondary">{reflectionKindLabel(question.kind)}</Badge>
           <span className="text-xs text-muted-foreground">질문 {question.position}</span>
         </div>
+        {question.context !== null && <QuestionContext markdown={question.context} />}
         <label htmlFor={fieldId} className="text-base leading-relaxed font-medium">
           {question.question}
         </label>

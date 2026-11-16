@@ -1,12 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { ExamStage } from '#domain/entity/exam/exam-session.entity.js';
-import {
-  applyFinalSubmission,
-  assertCanSubmit,
-  openStageTwo,
-  withLastCheck,
-} from '#domain/model/exam/session-rules.js';
+import { applyFinalSubmission, assertCanSubmit, withLastCheck } from '#domain/model/exam/session-rules.js';
+import { startsStageOneGrading } from '#domain/model/exam/stage-one-grading.js';
 import {
   buildTerminalAllowlist,
   parseTerminalCommand,
@@ -94,12 +90,11 @@ export class ExamRunService {
     assertCanSubmit(session, stage, request.final);
     const submittedAt = new Date();
     const iso = submittedAt.toISOString();
-    await this.grading.accept({ sessionId, exam, stage, isFinal: request.final }, submittedAt);
+    const decidesStageTwo = startsStageOneGrading(session, stage, request.final);
+    await this.grading.accept({ sessionId, exam, stage, isFinal: request.final, decidesStageTwo }, submittedAt);
     if (request.final) {
       await this.sessions.saveProgress(applyFinalSubmission(session, iso));
       this.grading.afterFinalSubmission(sessionId);
-    } else {
-      await this.sessions.saveProgress(openStageTwo(session, { stage, submittedAt: iso }));
     }
     return { stage, final: request.final, submittedAt: iso, finishedAt: request.final ? iso : null };
   }

@@ -2,7 +2,7 @@ import type { ExamKind, ExamSession, ExamSummary } from '@/features/exam/types/e
 
 export type KindFilter = 'all' | ExamKind;
 
-export type ExamCardStatus = 'ready' | 'preparing' | 'in-progress' | 'finished';
+export type ExamCardStatus = 'ready' | 'warming' | 'preparing' | 'in-progress' | 'finished';
 
 export const KIND_LABELS: Record<ExamKind, string> = {
   frontend: '프론트엔드',
@@ -12,6 +12,7 @@ export const KIND_LABELS: Record<ExamKind, string> = {
 
 export const STATUS_LABELS: Record<ExamCardStatus, string> = {
   ready: '응시 가능',
+  warming: '환경 준비 중',
   preparing: '준비 중',
   'in-progress': '진행 중',
   finished: '제출 완료',
@@ -38,8 +39,8 @@ export function stagePlanLabel(exam: ExamSummary): string {
 }
 
 export function cardStatusOf(exam: ExamSummary, session: ExamSession | null): ExamCardStatus {
-  if (exam.availability === 'preparing') {
-    return 'preparing';
+  if (exam.availability !== 'ready') {
+    return exam.availability;
   }
   if (session === null) {
     return 'ready';
@@ -51,9 +52,11 @@ function normalize(text: string): string {
   return text.trim().toLowerCase();
 }
 
+const AVAILABILITY_ORDER: Record<ExamSummary['availability'], number> = { ready: 0, warming: 1, preparing: 2 };
+
 function byAvailabilityThenTitle(left: ExamSummary, right: ExamSummary): number {
   if (left.availability !== right.availability) {
-    return left.availability === 'ready' ? -1 : 1;
+    return AVAILABILITY_ORDER[left.availability] - AVAILABILITY_ORDER[right.availability];
   }
   return left.title.localeCompare(right.title, 'ko');
 }

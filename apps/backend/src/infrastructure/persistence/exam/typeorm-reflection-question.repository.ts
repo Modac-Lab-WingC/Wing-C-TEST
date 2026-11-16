@@ -17,7 +17,7 @@ import { ExamReflectionQuestionOrmEntity } from './exam-reflection-question.orm-
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
 
 function toKind(value: string): ReflectionKind {
-  if (value === 'diagnosis' || value === 'design') {
+  if (value === 'diagnosis' || value === 'prevention' || value === 'design') {
     return value;
   }
   return 'ai_collaboration';

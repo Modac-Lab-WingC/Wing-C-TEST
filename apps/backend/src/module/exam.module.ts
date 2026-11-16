@@ -6,16 +6,22 @@ import { AssistantService } from '#application/service/assistant/assistant.servi
 import { AssistantToolbox } from '#application/service/assistant/assistant-toolbox.js';
 import { ExamPreviewService } from '#application/service/exam/exam-preview.service.js';
 import { ExamService } from '#application/service/exam/exam.service.js';
+import { ExamStartService } from '#application/service/exam/exam-start.service.js';
 import { ExamRunService } from '#application/service/exam/exam-run.service.js';
 import { FacilitatorService } from '#application/service/exam/facilitator.service.js';
+import { ProblemHintService } from '#application/service/exam/problem-hint.service.js';
 import { ProblemUnitPicker } from '#application/service/exam/problem-unit-picker.js';
 import { ReflectionService } from '#application/service/exam/reflection.service.js';
 import { ReflectionSourceLoader } from '#application/service/exam/reflection-source.js';
+import { ReflectionWorkspaceReader } from '#application/service/exam/reflection-workspace.js';
 import { ReflectionWriter } from '#application/service/exam/reflection-writer.js';
 import { WorkspaceFileOperationsService } from '#application/service/exam/workspace-file-operations.service.js';
+import { SessionAuthorizationService } from '#application/service/exam/session-authorization.service.js';
 import { SessionRunner } from '#application/service/exam/session-runner.js';
+import { SessionViewer } from '#application/service/exam/session-viewer.js';
 import { SessionWorkspace } from '#application/service/exam/session-workspace.js';
 import { SubmissionArchiver } from '#application/service/exam/submission-archiver.js';
+import { StageOneResolution } from '#application/service/exam/stage-one-resolution.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
@@ -31,13 +37,17 @@ import { EXAM_PREVIEW_RUNNER } from '#domain/repository/exam/exam-preview.reposi
 import { EXAM_RECORD_REPOSITORY } from '#domain/repository/exam/exam-record.repository.js';
 import { EXAM_RUNNER } from '#domain/repository/exam/exam-runner.repository.js';
 import { EXAM_SESSION_REPOSITORY } from '#domain/repository/exam/exam-session.repository.js';
+import { SESSION_ACCESS_TOKENS } from '#domain/repository/exam/session-access-token.repository.js';
 import { REFLECTION_QUESTION_REPOSITORY } from '#domain/repository/exam/reflection-question.repository.js';
 import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
 import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
 import { GeminiLlmClient } from '#infrastructure/assistant/gemini-llm-client.js';
+import { CryptoSessionAccessTokens } from '#infrastructure/exam/crypto-session-access-tokens.js';
 import { DockerExamRunner } from '#infrastructure/exam/docker-exam-runner.js';
 import { DockerImageLoader } from '#infrastructure/exam/docker-image-loader.js';
+import { ExamImageWarmScheduler } from '#infrastructure/exam/exam-image-warm-scheduler.js';
+import { ExamImageWarmer } from '#infrastructure/exam/exam-image-warmer.js';
 import { DockerPreviewRunner } from '#infrastructure/exam/docker-preview-runner.js';
 import { DockerSandbox } from '#infrastructure/exam/docker-sandbox.js';
 import { ExamRuntimeConfig } from '#infrastructure/exam/exam-runtime.config.js';
@@ -50,6 +60,9 @@ import { TaskApiConfig } from '#infrastructure/exam/task-api.config.js';
 import { TaskApiExamPackageRepository } from '#infrastructure/exam/task-api-exam-package.repository.js';
 import { TaskBuildCatalog } from '#infrastructure/exam/task-build-catalog.js';
 import { TaskBuildDelivery } from '#infrastructure/exam/task-build-delivery.js';
+import { TaskPullClient } from '#infrastructure/exam/task-pull.client.js';
+import { TaskPullConfig } from '#infrastructure/exam/task-pull.config.js';
+import { TaskPullPoller } from '#infrastructure/exam/task-pull.poller.js';
 import { ExamLogRowsLoader } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
 import { TypeOrmReflectionQuestionReader } from '#infrastructure/persistence/evaluation/typeorm-reflection-question.reader.js';
 import { ExamAssistantTurnOrmEntity } from '#infrastructure/persistence/exam/exam-assistant-turn.orm-entity.js';
@@ -75,6 +88,7 @@ import { AssistantController } from '#presentation/controller/assistant/assistan
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
 import { ExamPreviewController } from '#presentation/controller/exam/exam-preview.controller.js';
 import { ExamSessionController } from '#presentation/controller/exam/exam-session.controller.js';
+import { ProblemHintController } from '#presentation/controller/exam/problem-hint.controller.js';
 import { ReflectionController } from '#presentation/controller/exam/reflection.controller.js';
 import { WorkspaceFileController } from '#presentation/controller/exam/workspace-file.controller.js';
 
@@ -104,6 +118,7 @@ function selectExamPackageRepository(
   controllers: [
     ExamController,
     ExamSessionController,
+    ProblemHintController,
     WorkspaceFileController,
     ExamPreviewController,
     AssistantController,
@@ -112,6 +127,8 @@ function selectExamPackageRepository(
   providers: [
     ExamRuntimeConfig,
     DockerImageLoader,
+    ExamImageWarmer,
+    ExamImageWarmScheduler,
     DockerSandbox,
     StarterFileCache,
     { provide: EXAM_RECORD_REPOSITORY, useClass: TypeOrmExamRecordRepository },
@@ -126,6 +143,9 @@ function selectExamPackageRepository(
     DeliveryVerifier,
     TaskBuildCatalog,
     TaskBuildDelivery,
+    TaskPullConfig,
+    TaskPullClient,
+    TaskPullPoller,
     FsExamPackageRepository,
     TaskApiExamPackageRepository,
     {
@@ -134,10 +154,13 @@ function selectExamPackageRepository(
       useFactory: selectExamPackageRepository,
     },
     { provide: EXAM_SESSION_REPOSITORY, useClass: TypeOrmExamSessionRepository },
+    { provide: SESSION_ACCESS_TOKENS, useClass: CryptoSessionAccessTokens },
+    SessionAuthorizationService,
     { provide: EXAM_RUNNER, useClass: DockerExamRunner },
     { provide: WORKSPACE_FILES, useClass: TypeOrmWorkspaceFiles },
     { provide: LLM_CLIENT, useClass: GeminiLlmClient },
     { provide: REFLECTION_QUESTION_REPOSITORY, useClass: TypeOrmReflectionQuestionRepository },
+    ReflectionWorkspaceReader,
     ExamLogRowsLoader,
     ExamBuildLookup,
     { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
@@ -149,9 +172,13 @@ function selectExamPackageRepository(
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
+    StageOneResolution,
     SubmissionGrading,
+    SessionViewer,
     ExamService,
+    ExamStartService,
     ProblemUnitPicker,
+    ProblemHintService,
     FacilitatorService,
     SessionWorkspace,
     SessionRunner,

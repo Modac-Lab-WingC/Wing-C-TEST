@@ -5,6 +5,7 @@ import type { ReflectionView } from '@/features/exam/types/reflection';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
 
 const POLL_INTERVAL_MS = 3000;
+const UNSAVED_ANSWERS_MESSAGE = '저장하지 못한 답변이 있습니다. 잠시 후 다시 제출해 주세요.';
 
 function nextTick(previous: number): number {
   return previous + 1;
@@ -13,14 +14,17 @@ function nextTick(previous: number): number {
 export interface ReflectionState {
   view: ReflectionView | null;
   error: string | null;
+  completeError: string | null;
   completing: boolean;
   retry: () => void;
   complete: (beforeComplete: () => Promise<boolean>) => Promise<boolean>;
+  clearCompleteError: () => void;
 }
 
 export function useReflection(sessionId: string): ReflectionState {
   const [view, setView] = useState<ReflectionView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [tick, setTick] = useState(0);
 
@@ -53,19 +57,23 @@ export function useReflection(sessionId: string): ReflectionState {
     setTick(nextTick);
   }, []);
 
+  const clearCompleteError = useCallback(() => {
+    setCompleteError(null);
+  }, []);
+
   const complete = useCallback(
     async (beforeComplete: () => Promise<boolean>): Promise<boolean> => {
       setCompleting(true);
+      setCompleteError(null);
       try {
         if (!(await beforeComplete())) {
-          setError('저장하지 못한 답변이 있습니다. 잠시 후 다시 제출해 주세요.');
+          setCompleteError(UNSAVED_ANSWERS_MESSAGE);
           return false;
         }
         setView(await completeReflection(sessionId));
-        setError(null);
         return true;
       } catch (reason) {
-        setError(toErrorMessage(reason));
+        setCompleteError(toErrorMessage(reason));
         return false;
       } finally {
         setCompleting(false);
@@ -74,5 +82,5 @@ export function useReflection(sessionId: string): ReflectionState {
     [sessionId],
   );
 
-  return { view, error, completing, retry, complete };
+  return { view, error, completeError, completing, retry, complete, clearCompleteError };
 }

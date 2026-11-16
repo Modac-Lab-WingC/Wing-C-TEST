@@ -5,8 +5,7 @@ import { Injectable } from '@nestjs/common';
 
 import { isDirectory } from './exam-package-files.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
-
-const SUM_LINE_PATTERN = /^([0-9a-fA-F]{64})\s+\*?(.+)$/;
+import { parseSha256Sums } from './file-digests.js';
 
 interface DeliveryFolder {
   readonly name: string;
@@ -21,8 +20,7 @@ export interface DeliveryTarget {
 async function readCandidateSums(root: string): Promise<Set<string>> {
   try {
     const text = await readFile(join(root, 'candidate', 'SHA256SUMS'), 'utf8');
-    const hashes = text.split('\n').map((line) => SUM_LINE_PATTERN.exec(line.trim())?.[1]?.toLowerCase());
-    return new Set(hashes.filter((hash): hash is string => hash !== undefined));
+    return new Set(parseSha256Sums(text).values());
   } catch {
     return new Set();
   }
@@ -39,14 +37,13 @@ export class DeliveryFolderLocator {
   async locate(target: DeliveryTarget): Promise<string | null> {
     const folders = await this.deliveryFolders();
     const hashes = target.candidateHashes ?? [];
-    for (const folder of folders) {
+    for (const folder of namedFolders(folders, target.commonId)) {
       const sums = await readCandidateSums(folder.root);
       if (hashes.some((hash) => sums.has(hash))) {
         return folder.root;
       }
     }
-    const byName = namedFolders(folders, target.commonId);
-    return byName.length === 1 ? (byName[0]?.root ?? null) : null;
+    return null;
   }
 
   async hasNamedFolder(commonId: string): Promise<boolean> {

@@ -1,6 +1,6 @@
 import type { WorkspaceKind } from './exam-package.entity.js';
 
-export type ExamAvailability = 'ready' | 'preparing';
+export type ExamAvailability = 'ready' | 'preparing' | 'warming';
 
 export interface ExamCatalogEntry {
   readonly id: string;

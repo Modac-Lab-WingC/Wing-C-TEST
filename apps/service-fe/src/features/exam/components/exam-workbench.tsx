@@ -1,6 +1,6 @@
 import { Button } from '@wing/ui/components/button';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@wing/ui/components/resizable';
-import { MessageSquareText } from 'lucide-react';
+import { LoaderCircle, MessageSquareText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AssistantPanel } from '@/features/exam/components/assistant-panel';
@@ -12,14 +12,15 @@ import { PublicCheckPanel } from '@/features/exam/components/public-check-panel'
 import { QuestionPanel } from '@/features/exam/components/question-panel';
 import { ReflectionScreen } from '@/features/exam/components/reflection-screen';
 import { TerminalPanel } from '@/features/exam/components/terminal-panel';
+import { useAssistantPanelState } from '@/features/exam/hooks/use-assistant-panel-state';
 import { useAutosave } from '@/features/exam/hooks/use-autosave';
 import { useExamActions, type ExamActions } from '@/features/exam/hooks/use-exam-actions';
 import { useExamSession } from '@/features/exam/hooks/use-exam-session';
 import { usePreview, type PreviewState } from '@/features/exam/hooks/use-preview';
 import { useTerminal, type TerminalState } from '@/features/exam/hooks/use-terminal';
 import { useWorkspace, type WorkspaceState } from '@/features/exam/hooks/use-workspace';
-import type { ExamSession, ExamStage, ProblemDraft } from '@/features/exam/types/exam';
-import { isFinished } from '@/features/exam/utils/stage-labels';
+import type { ExamSession, ExamStage } from '@/features/exam/types/exam';
+import { isFinished, isLocked, isStageOneGrading } from '@/features/exam/utils/stage-labels';
 
 const QUESTION_SIZE = '25%';
 const ASSISTANT_SIZE = '25%';
@@ -27,15 +28,25 @@ const SIDE_MIN_SIZE = '15%';
 const EDITOR_SIZE = '65%';
 const RESULT_MIN_SIZE = '15%';
 
+const GRADING_NOTICE =
+  '1단계를 제출했습니다. 채점 중입니다… 채점이 끝나면 자동으로 다음 단계로 넘어갑니다. 그동안 코드는 고칠 수 없습니다.';
+
 interface WorkbenchNoticeProps {
   finished: boolean;
+  grading: boolean;
   error: string | null;
   notice: string | null;
 }
 
-function WorkbenchNotice({ finished, error, notice }: WorkbenchNoticeProps) {
+function WorkbenchNotice({ finished, grading, error, notice }: WorkbenchNoticeProps) {
   return (
     <>
+      {grading && (
+        <p role="status" className="flex items-center gap-2 border-b bg-primary/10 px-4 py-1.5 text-xs">
+          <LoaderCircle className="size-3.5 animate-spin" />
+          {GRADING_NOTICE}
+        </p>
+      )}
       {notice !== null && !finished && (
         <p role="status" className="border-b bg-muted px-4 py-1.5 text-xs">
           {notice}
@@ -58,24 +69,17 @@ function SubmittedCodeBar({ finishedAt, onOpenReflection }: { finishedAt: string
   );
 }
 
-interface AssistantPanelInput {
-  session: ExamSession;
-  workspace: WorkspaceState;
-  reload: () => void;
-  problemDraft: ProblemDraft | null;
-}
-
-function assistantPanel({ session, workspace, reload, problemDraft }: AssistantPanelInput): ReactNode {
-  return (
-    <AssistantPanel
-      session={session}
-      activeFile={workspace.activePath}
-      beforeSend={workspace.saveAll}
-      onEdits={workspace.applyEdits}
-      onSessionChanged={reload}
-      problemDraft={problemDraft}
-    />
+function useAssistantPanel(session: ExamSession, workspace: WorkspaceState, reload: () => void): ReactNode {
+  const state = useAssistantPanelState(
+    {
+      session,
+      activeFile: workspace.activePath,
+      beforeSend: workspace.saveAll,
+      onEdits: workspace.applyEdits,
+    },
+    reload,
   );
+  return <AssistantPanel session={session} state={state} />;
 }
 
 function bottomPanels(
@@ -105,20 +109,15 @@ interface ExamIdeProps {
 }
 
 function ExamIde({ sessionId, session, reload }: ExamIdeProps) {
-  const workspace = useWorkspace(sessionId);
+  const workspace = useWorkspace(sessionId, session.workspace.editableRoots);
   const terminal = useTerminal(sessionId, workspace.saveAll);
   const [bottomTab, setBottomTab] = useState<BottomTab>('results');
   const actions = useExamActions(sessionId, workspace, reload);
   const preview = usePreview(sessionId, workspace.saveAll);
   const [layout, setLayout] = useState<AssistantLayout>('integrated');
   const [viewStage, setViewStage] = useState<ExamStage | null>(null);
-  const [problemDraft, setProblemDraft] = useState<ProblemDraft | null>(null);
-  useAutosave(workspace);
-
-  const assistant = assistantPanel({ session, workspace, reload, problemDraft });
-  const prefillProblemQuestion = (text: string) => {
-    setProblemDraft((previous) => ({ text, seq: (previous?.seq ?? 0) + 1 }));
-  };
+  const autosave = useAutosave(workspace, actions.clearSaveError);
+  const assistant = useAssistantPanel(session, workspace, reload);
   const stage = viewStage ?? session.stage;
 
   return (
@@ -142,7 +141,8 @@ function ExamIde({ sessionId, session, reload }: ExamIdeProps) {
       />
       <WorkbenchNotice
         finished={isFinished(session)}
-        error={actions.error ?? workspace.error}
+        grading={isStageOneGrading(session)}
+        error={actions.error ?? workspace.error ?? autosave.error}
         notice={actions.notice}
       />
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
@@ -153,14 +153,13 @@ function ExamIde({ sessionId, session, reload }: ExamIdeProps) {
             onStageChange={setViewStage}
             onChanged={reload}
             assistantTab={layout === 'tab' ? assistant : null}
-            onAskExample={prefillProblemQuestion}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel>
           <ResizablePanelGroup orientation="vertical">
             <ResizablePanel defaultSize={EDITOR_SIZE}>
-              <EditorPane sessionId={sessionId} workspace={workspace} readOnly={isFinished(session)} />
+              <EditorPane sessionId={sessionId} workspace={workspace} readOnly={isLocked(session)} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel minSize={RESULT_MIN_SIZE}>

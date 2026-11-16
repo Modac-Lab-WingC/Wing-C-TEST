@@ -8,12 +8,24 @@ interface PendingConfirm {
   resolve: (confirmed: boolean) => void;
 }
 
+interface ConfirmRequest {
+  options: ConfirmOptions;
+  returnFocus: HTMLElement | null;
+}
+
+function currentFocus(): HTMLElement | null {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingConfirm | null>(null);
+  const [lastRequest, setLastRequest] = useState<ConfirmRequest | null>(null);
 
   const confirm = useCallback<ConfirmFn>(
     (options) =>
       new Promise<boolean>((resolve) => {
+        setLastRequest({ options, returnFocus: currentFocus() });
         setPending({ options, resolve });
       }),
     [],
@@ -27,7 +39,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext value={confirm}>
       {children}
-      <ConfirmDialog options={pending?.options ?? null} onSettle={settle} />
+      <ConfirmDialog
+        open={pending !== null}
+        options={lastRequest?.options ?? null}
+        returnFocus={lastRequest?.returnFocus ?? null}
+        onSettle={settle}
+      />
     </ConfirmContext>
   );
 }

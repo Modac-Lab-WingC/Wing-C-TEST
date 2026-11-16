@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { runTerminalCommand } from '@/features/exam/api/exam-api';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
 
-export type TerminalLineKind = 'command' | 'output' | 'error' | 'info';
+export type TerminalLineKind = 'command' | 'output' | 'error' | 'info' | 'success';
 
 export interface TerminalLine {
   id: number;
@@ -19,7 +19,7 @@ export interface TerminalState {
   print: (kind: TerminalLineKind, text: string) => void;
 }
 
-const WELCOME = "명령을 입력하세요. 'help' 로 사용할 수 있는 명령을 봅니다.";
+const WELCOME = "Wing 응시 셸 · 'help' 로 쓸 수 있는 명령을 봅니다. Tab 자동 완성 · ↑↓ 이력 · Ctrl+L 지우기";
 
 let nextLineId = 0;
 
@@ -52,9 +52,13 @@ export function useTerminal(sessionId: string, beforeRun: () => Promise<void>): 
     try {
       await beforeRun();
       const result = await runTerminalCommand(sessionId, command);
+      const output = result.output.trimEnd();
       append(
-        line(result.exitCode === 0 ? 'output' : 'error', result.output.trimEnd() || '(출력 없음)'),
-        line('info', `종료 코드 ${String(result.exitCode)} · ${String(result.durationMs)} ms`),
+        ...(output === '' ? [] : [line('output', output)]),
+        line(
+          result.exitCode === 0 ? 'success' : 'error',
+          `[exit ${String(result.exitCode)} · ${String(result.durationMs)} ms]`,
+        ),
       );
     } catch (error) {
       append(line('error', toErrorMessage(error)));

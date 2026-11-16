@@ -8,6 +8,7 @@ import type {
   ProblemRevealRecord,
   QuestionRecord,
 } from '#domain/entity/exam/exam-session.entity.js';
+import type { SessionAccessRecord } from '#domain/model/exam/session-access-rules.js';
 import type { ExamSessionRepository } from '#domain/repository/exam/exam-session.repository.js';
 
 import { ExamFacilitatorQuestionOrmEntity } from './exam-facilitator-question.orm-entity.js';
@@ -18,6 +19,11 @@ import { ExamSessionOrmEntity } from './exam-session.orm-entity.js';
 import { ExamSubmissionOrmEntity } from './exam-submission.orm-entity.js';
 
 const SESSION_ID_PATTERN = /^[a-f0-9-]{36}$/;
+const ACCESS_COLUMNS = { id: true, accessTokenHash: true } as const;
+
+function toAccessRecord(row: Pick<ExamSessionOrmEntity, 'id' | 'accessTokenHash'>): SessionAccessRecord {
+  return { sessionId: row.id, accessTokenHash: row.accessTokenHash };
+}
 
 @Injectable()
 export class TypeOrmExamSessionRepository implements ExamSessionRepository {
@@ -38,18 +44,31 @@ export class TypeOrmExamSessionRepository implements ExamSessionRepository {
     return row === null ? null : this.load(row);
   }
 
-  async findLatest(examId: string, candidateId: string): Promise<ExamSession | null> {
-    const row = await this.sessions.findOne({ where: { examId, candidateId }, order: { startedAt: 'DESC' } });
-    return row === null ? null : this.load(row);
+  async findAccess(sessionId: string): Promise<SessionAccessRecord | null> {
+    if (!SESSION_ID_PATTERN.test(sessionId)) {
+      return null;
+    }
+    const row = await this.sessions.findOne({ where: { id: sessionId }, select: ACCESS_COLUMNS });
+    return row === null ? null : toAccessRecord(row);
   }
 
-  async create(session: ExamSession): Promise<void> {
+  async listAccess(examId: string, candidateId: string): Promise<SessionAccessRecord[]> {
+    const rows = await this.sessions.find({
+      where: { examId, candidateId },
+      select: ACCESS_COLUMNS,
+      order: { startedAt: 'DESC' },
+    });
+    return rows.map(toAccessRecord);
+  }
+
+  async create(session: ExamSession, accessTokenHash: string): Promise<void> {
     await this.sessions.save(
       this.sessions.create({
         id: session.id,
         examId: session.examId,
         candidateId: session.candidateId,
         startedAt: new Date(session.startedAt),
+        accessTokenHash,
         ...toProgressColumns(session),
       }),
     );
