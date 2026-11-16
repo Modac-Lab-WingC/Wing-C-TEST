@@ -12,6 +12,8 @@ import {
   requestedMaterialIds,
 } from '#domain/model/exam/facilitator-rules.js';
 import { problemUnits, type ProblemUnit } from '#domain/model/exam/problem-document.js';
+import { BLOCKED_TOPIC_ID, TRAP_TOPIC_ID } from '#domain/model/exam/question-topics.js';
+import { BLOCK_MESSAGES, detectBlockReason } from '#domain/model/assistant/safety-filter.js';
 import { composeProblemAnswer } from '#domain/model/exam/problem-unit-match.js';
 import { LLM_CLIENT, type LlmClient } from '#domain/repository/assistant/llm-client.repository.js';
 import {
@@ -93,23 +95,34 @@ export class FacilitatorService {
     if (question === '') {
       throw new ExamRuleViolationError('질문 내용을 입력해 주세요.');
     }
+    const blockReason = detectBlockReason(question, exam.assistantBlockedTerms);
+    if (blockReason !== null) {
+      return this.record(session, { question, topicId: BLOCKED_TOPIC_ID, answer: BLOCK_MESSAGES[blockReason] }, []);
+    }
+    if (await this.picker.touchesTrap(exam.assistantTraps, question)) {
+      const answer = await this.picker.naiveTrapAnswer(exam.assistantTraps, question);
+      return this.record(session, { question, topicId: TRAP_TOPIC_ID, answer }, []);
+    }
     const topic = await this.classify(exam.stageOne.clarifications, question);
     const units = await this.picker.pick(problemUnits(problemDocumentOf(exam)), question);
     const clarification = topic === null ? null : answerFor(topic, question);
     const answer = composeProblemAnswer(clarification, units) ?? NO_MORE_INFORMATION;
+    return this.record(session, { question, topicId: topic?.id ?? null, answer }, units);
+  }
+
+  private async record(
+    session: ExamSession,
+    entry: { question: string; topicId: string | null; answer: string },
+    units: readonly ProblemUnit[],
+  ): Promise<QuestionResult> {
     const askedAt = nowIso();
-    const questionId = await this.sessions.addQuestion(sessionId, {
-      question,
-      topicId: topic?.id ?? null,
-      answer,
-      askedAt,
-    });
+    const questionId = await this.sessions.addQuestion(session.id, { ...entry, askedAt });
     const revealedUnitIds = this.newlyRevealed(session, units);
     await this.sessions.addProblemReveals(
-      sessionId,
+      session.id,
       revealedUnitIds.map((unitId) => ({ unitId, revealedAt: askedAt, questionId })),
     );
-    return { answer, revealedUnitIds };
+    return { answer: entry.answer, revealedUnitIds };
   }
 
   private newlyRevealed(session: ExamSession, units: readonly ProblemUnit[]): string[] {

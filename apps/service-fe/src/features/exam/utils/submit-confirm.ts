@@ -8,7 +8,7 @@ const SUBMIT_CONFIRM: Record<SubmitKind, ConfirmOptions> = {
   stage1: {
     title: '1단계를 제출할까요?',
     description:
-      '지금 코드로 1단계를 제출합니다. 제출하면 바로 2단계가 열립니다.\n1단계는 2단계 중에도 다시 제출할 수 있습니다.',
+      '지금 코드로 1단계를 제출합니다. 채점이 끝날 때까지 잠시 기다리면 다음 단계로 넘어갑니다.\n채점 중에는 코드를 고치거나 다시 제출할 수 없습니다.',
     confirmLabel: '1단계 제출',
   },
   'stage1-again': {
@@ -19,7 +19,7 @@ const SUBMIT_CONFIRM: Record<SubmitKind, ConfirmOptions> = {
   final: {
     title: '최종 제출할까요?',
     description:
-      '제출하면 더 이상 수정할 수 없고 마무리 질문 3개로 넘어갑니다.\n코드·파일·자료·질문·AI 도우미를 더 이상 쓸 수 없고, 되돌릴 수 없습니다.',
+      '제출하면 더 이상 수정할 수 없고 마무리 질문으로 넘어갑니다.\n코드·파일·자료·질문·AI 도우미를 더 이상 쓸 수 없고, 되돌릴 수 없습니다.',
     confirmLabel: '최종 제출',
     destructive: true,
   },

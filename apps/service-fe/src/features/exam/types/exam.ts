@@ -1,6 +1,6 @@
 export type ExamKind = 'frontend' | 'backend' | 'other';
 
-export type ExamAvailability = 'ready' | 'preparing';
+export type ExamAvailability = 'ready' | 'preparing' | 'warming';
 
 export interface ExamSummary {
   id: string;
@@ -39,6 +39,7 @@ export interface ExamWorkspace {
   kind: ExamKind;
   preview: boolean;
   terminalCommands: string[];
+  editableRoots: string[];
 }
 
 export interface RevealedUnit {
@@ -51,6 +52,12 @@ export interface DiscoverableSection {
   section: string;
   total: number;
   revealed: RevealedUnit[];
+}
+
+export interface HintBudget {
+  limit: number;
+  used: number;
+  remaining: number;
 }
 
 export interface ProblemView {
@@ -68,12 +75,15 @@ export interface ExamSession {
   startedAt: string;
   timeLimitMin: number;
   materials: StageMaterials;
-  questions: Array<{ question: string; answer: string }>;
+  questions: Array<{ question: string; answer: string; hint: boolean }>;
+  hints: HintBudget;
   stageTwo: StageTwo | null;
   submissions: number;
   stageTwoTimeLimitMin: number;
   lastCheck: { kind: 'test' | 'submit'; finishedAt: string; report: PublicCheckReport } | null;
   finishedAt: string | null;
+  stageOneGrading: boolean;
+  stageTwoSkipped: boolean;
   submittedStages: Array<'stage1' | 'stage2'>;
   workspace: ExamWorkspace;
 }
@@ -163,8 +173,3 @@ export interface AssistantHistoryEntry {
 }
 
 export type AssistantTab = 'coding' | 'problem';
-
-export interface ProblemDraft {
-  text: string;
-  seq: number;
-}

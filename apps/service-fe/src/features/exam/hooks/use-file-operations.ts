@@ -1,10 +1,18 @@
 import { useState } from 'react';
 
 import { resetWorkspace } from '@/features/exam/api/exam-api';
-import { fileMutations, type UndoEntry } from '@/features/exam/hooks/file-mutations';
+import { type FileMutations, fileMutations, type UndoEntry } from '@/features/exam/hooks/file-mutations';
 import type { WorkspaceState } from '@/features/exam/hooks/use-workspace';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
-import { EDITABLE_ROOT, isFolder, targetFolder, uniqueCopyTarget } from '@/features/exam/utils/file-paths';
+import {
+  editableAreas,
+  isFolder,
+  isTakenPath,
+  joinPath,
+  promptTarget,
+  targetFolder,
+  uniqueCopyTarget,
+} from '@/features/exam/utils/file-paths';
 import { fileName, folderOf } from '@/features/exam/utils/file-tree';
 import { type ConfirmOptions, useConfirm } from '@/shared/providers/confirm-context';
 
@@ -29,6 +37,7 @@ export interface FileOperations {
   error: string | null;
   pending: boolean;
   lastUndo: string | null;
+  editableFolders: string[];
   select: (path: string | null) => void;
   startCreate: (path: string | null) => void;
   startRename: (path: string) => void;
@@ -87,7 +96,8 @@ function simpleActions(
   return {
     startCreate: (path) => {
       state.setError(null);
-      state.setPrompt({ kind: 'create', folder: targetFolder(workspace.files, path), source: '', value: '' });
+      const folder = targetFolder(workspace.files, path, workspace.editableFolders);
+      state.setPrompt({ kind: 'create', folder, source: '', value: '' });
     },
     startRename: (path) => {
       state.setError(null);
@@ -107,15 +117,6 @@ function simpleActions(
       state.setClipboard({ mode: 'cut', path });
     },
   };
-}
-
-function promptTarget(prompt: PathPrompt | null): string | null {
-  const name = prompt?.value.trim().replace(/^\/+|\/+$/g, '') ?? '';
-  if (prompt === null || name === '') {
-    return null;
-  }
-  const target = `${prompt.folder}/${name}`;
-  return target === prompt.source ? null : target;
 }
 
 type Runner = (work: () => Promise<UndoEntry | null>) => Promise<void>;
@@ -144,12 +145,40 @@ function historyActions(
       }
       await run(async () => {
         await resetWorkspace(sessionId);
-        workspace.forget(EDITABLE_ROOT);
+        editableAreas(workspace.files, workspace.editableFolders).forEach(workspace.forget);
         state.setHistory([]);
         state.setClipboard(null);
         return null;
       });
     },
+  };
+}
+
+function promptSubmitter(
+  state: OperationState,
+  workspace: WorkspaceState,
+  mutations: FileMutations,
+  run: Runner,
+): () => Promise<void> {
+  return async () => {
+    const current = state.prompt;
+    const target = promptTarget(current);
+    if (current === null || target === null) {
+      state.setPrompt(null);
+      return;
+    }
+    if (isTakenPath(workspace.files, target)) {
+      state.setError(`이미 같은 이름이 있습니다: ${target}`);
+      return;
+    }
+    await run(async () => {
+      const entry = await (current.kind === 'create'
+        ? mutations.create(target)
+        : mutations.move(current.source, target));
+      state.setPrompt(null);
+      state.select(target);
+      return entry;
+    });
   };
 }
 
@@ -174,35 +203,20 @@ export function useFileOperations(sessionId: string, workspace: WorkspaceState):
     }
   };
 
-  const submitPrompt = async () => {
-    const current = state.prompt;
-    const target = promptTarget(current);
-    if (current === null || target === null) {
-      state.setPrompt(null);
-      return;
-    }
-    await run(async () => {
-      const entry = await (current.kind === 'create'
-        ? mutations.create(target)
-        : mutations.move(current.source, target));
-      state.setPrompt(null);
-      state.select(target);
-      return entry;
-    });
-  };
+  const submitPrompt = promptSubmitter(state, workspace, mutations, run);
 
   const paste = async (path: string | null) => {
     const entry = state.clipboard;
     if (entry === null) {
       return;
     }
-    const folder = targetFolder(workspace.files, path);
+    const folder = targetFolder(workspace.files, path, workspace.editableFolders);
     await run(async () => {
       if (entry.mode === 'copy') {
         return mutations.copy(entry.path, uniqueCopyTarget(workspace.files, entry.path, folder));
       }
       state.setClipboard(null);
-      return mutations.move(entry.path, `${folder}/${fileName(entry.path)}`);
+      return mutations.move(entry.path, joinPath(folder, fileName(entry.path)));
     });
   };
 
@@ -230,6 +244,7 @@ export function useFileOperations(sessionId: string, workspace: WorkspaceState):
     error: state.error,
     pending: state.pending,
     lastUndo: state.history.at(-1)?.label ?? null,
+    editableFolders: workspace.editableFolders,
     select: state.select,
     ...simpleActions(state, workspace),
     submitPrompt,

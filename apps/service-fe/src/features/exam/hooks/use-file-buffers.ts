@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { writeWorkspaceFile } from '@/features/exam/api/exam-api';
 import type { FileEdit } from '@/features/exam/types/exam';
@@ -20,50 +20,106 @@ export interface FileBuffers {
   forget: (matches: (path: string) => boolean) => void;
 }
 
+type BufferMap = Record<string, Buffer>;
+
+function needsSave(buffer: Buffer | undefined): buffer is Buffer {
+  return buffer !== undefined && buffer.editable && buffer.content !== buffer.saved;
+}
+
+function markSaved(buffers: BufferMap, path: string, sent: string): BufferMap {
+  const current = buffers[path];
+  return current === undefined ? buffers : { ...buffers, [path]: { ...current, saved: sent } };
+}
+
+function useBufferStore() {
+  const [buffers, setBuffers] = useState<BufferMap>({});
+  const buffersRef = useRef<BufferMap>(buffers);
+
+  const commit = useCallback((update: (prev: BufferMap) => BufferMap) => {
+    const next = update(buffersRef.current);
+    if (next !== buffersRef.current) {
+      buffersRef.current = next;
+      setBuffers(next);
+    }
+  }, []);
+
+  return { buffers, buffersRef, commit };
+}
+
+function useSerialSaves(sessionId: string, store: ReturnType<typeof useBufferStore>) {
+  const { buffersRef, commit } = store;
+  const savesRef = useRef(new Map<string, Promise<void>>());
+
+  return useCallback(
+    (path: string): Promise<void> => {
+      const previous = savesRef.current.get(path) ?? Promise.resolve();
+      const save = previous
+        .catch(() => undefined)
+        .then(async () => {
+          const buffer = buffersRef.current[path];
+          if (!needsSave(buffer)) {
+            return;
+          }
+          const sent = buffer.content;
+          await writeWorkspaceFile(sessionId, path, sent);
+          commit((prev) => markSaved(prev, path, sent));
+        });
+      savesRef.current.set(path, save);
+      const release = () => {
+        if (savesRef.current.get(path) === save) {
+          savesRef.current.delete(path);
+        }
+      };
+      void save.then(release, release);
+      return save;
+    },
+    [sessionId, buffersRef, commit],
+  );
+}
+
 export function useFileBuffers(sessionId: string): FileBuffers {
-  const [buffers, setBuffers] = useState<Record<string, Buffer>>({});
-  const buffersRef = useRef(buffers);
+  const store = useBufferStore();
+  const { buffers, buffersRef, commit } = store;
+  const saveFile = useSerialSaves(sessionId, store);
 
-  useEffect(() => {
-    buffersRef.current = buffers;
-  }, [buffers]);
+  const has = useCallback((path: string) => path in buffersRef.current, [buffersRef]);
 
-  const has = useCallback((path: string) => path in buffersRef.current, []);
+  const load = useCallback(
+    (path: string, content: string, editable: boolean) => {
+      commit((prev) => ({ ...prev, [path]: { content, saved: content, editable } }));
+    },
+    [commit],
+  );
 
-  const load = useCallback((path: string, content: string, editable: boolean) => {
-    setBuffers((prev) => ({ ...prev, [path]: { content, saved: content, editable } }));
-  }, []);
-
-  const change = useCallback((path: string, content: string) => {
-    setBuffers((prev) => {
-      const current = prev[path];
-      return current === undefined ? prev : { ...prev, [path]: { ...current, content } };
-    });
-  }, []);
+  const change = useCallback(
+    (path: string, content: string) => {
+      commit((prev) => {
+        const current = prev[path];
+        return current === undefined || current.content === content
+          ? prev
+          : { ...prev, [path]: { ...current, content } };
+      });
+    },
+    [commit],
+  );
 
   const saveAll = useCallback(async () => {
-    const dirty = Object.entries(buffersRef.current).filter(
-      ([, buffer]) => buffer.editable && buffer.content !== buffer.saved,
-    );
-    await Promise.all(dirty.map(([path, buffer]) => writeWorkspaceFile(sessionId, path, buffer.content)));
-    setBuffers((prev) => {
-      const next = { ...prev };
-      for (const [path, buffer] of dirty) {
-        next[path] = { ...buffer, saved: buffer.content };
-      }
-      return next;
-    });
-  }, [sessionId]);
+    const dirty = Object.keys(buffersRef.current).filter((path) => needsSave(buffersRef.current[path]));
+    await Promise.all(dirty.map(saveFile));
+  }, [buffersRef, saveFile]);
 
-  const replaceWithSaved = useCallback((edits: FileEdit[]) => {
-    setBuffers((prev) => {
-      const next = { ...prev };
-      for (const edit of edits) {
-        next[edit.path] = { content: edit.content, saved: edit.content, editable: true };
-      }
-      return next;
-    });
-  }, []);
+  const replaceWithSaved = useCallback(
+    (edits: FileEdit[]) => {
+      commit((prev) => {
+        const next = { ...prev };
+        for (const edit of edits) {
+          next[edit.path] = { content: edit.content, saved: edit.content, editable: true };
+        }
+        return next;
+      });
+    },
+    [commit],
+  );
 
   const isDirty = useCallback(
     (path: string) => {
@@ -73,9 +129,15 @@ export function useFileBuffers(sessionId: string): FileBuffers {
     [buffers],
   );
 
-  const forget = useCallback((matches: (path: string) => boolean) => {
-    setBuffers((prev) => Object.fromEntries(Object.entries(prev).filter(([path]) => !matches(path))));
-  }, []);
+  const forget = useCallback(
+    (matches: (path: string) => boolean) => {
+      commit((prev) => {
+        const kept = Object.entries(prev).filter(([path]) => !matches(path));
+        return kept.length === Object.keys(prev).length ? prev : Object.fromEntries(kept);
+      });
+    },
+    [commit],
+  );
 
   return { buffers, has, load, change, saveAll, replaceWithSaved, isDirty, forget };
 }

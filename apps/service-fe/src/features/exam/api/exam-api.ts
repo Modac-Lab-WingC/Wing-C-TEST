@@ -12,7 +12,10 @@ import type {
   WorkspaceFile,
   WorkspaceFileEntry,
 } from '@/features/exam/types/exam';
-import { getJson, sendJson } from '@/shared/api/http-client';
+import { getJson, sendJson } from '@/features/exam/api/session-http';
+import { latestSessionTokenOf, rememberSessionAccess, sessionTokenHeaders } from '@/features/exam/utils/session-access';
+
+type StartedExamSession = ExamSession & { accessToken: string };
 
 function sessionPath(sessionId: string, suffix = ''): string {
   return `/exam-sessions/${encodeURIComponent(sessionId)}${suffix}`;
@@ -27,13 +30,30 @@ export async function getExamReadme(examId: string, signal?: AbortSignal): Promi
   return body.readme;
 }
 
-export function startExam(examId: string, candidateId: string): Promise<ExamSession> {
-  return sendJson<ExamSession>('POST', `/exams/${encodeURIComponent(examId)}/sessions`, { candidateId });
+export async function startExam(examId: string, candidateId: string): Promise<ExamSession> {
+  const { accessToken, ...session } = await sendJson<StartedExamSession>(
+    'POST',
+    `/exams/${encodeURIComponent(examId)}/sessions`,
+    { candidateId },
+  );
+  rememberSessionAccess({ sessionId: session.id, examId, candidateId, token: accessToken });
+  return session;
 }
 
-export function getLatestSession(examId: string, candidateId: string, signal?: AbortSignal): Promise<ExamSession> {
+export async function getLatestSession(
+  examId: string,
+  candidateId: string,
+  signal?: AbortSignal,
+): Promise<ExamSession | null> {
+  const token = latestSessionTokenOf(examId, candidateId);
+  if (token === null) {
+    return null;
+  }
   const query = `candidateId=${encodeURIComponent(candidateId)}`;
-  return getJson<ExamSession>(`/exams/${encodeURIComponent(examId)}/sessions/latest?${query}`, { signal });
+  return getJson<ExamSession>(`/exams/${encodeURIComponent(examId)}/sessions/latest?${query}`, {
+    signal,
+    headers: sessionTokenHeaders(token),
+  });
 }
 
 export function getExamSession(sessionId: string, signal?: AbortSignal): Promise<ExamSession> {
@@ -53,6 +73,13 @@ export function askFacilitator(
   question: string,
 ): Promise<{ answer: string; revealedUnitIds: string[] }> {
   return sendJson('POST', sessionPath(sessionId, '/questions'), { question });
+}
+
+export function requestProblemHint(
+  sessionId: string,
+  section: string,
+): Promise<{ answer: string; revealedUnitIds: string[] }> {
+  return sendJson('POST', sessionPath(sessionId, '/hints'), { section });
 }
 
 export function listWorkspaceFiles(sessionId: string, signal?: AbortSignal): Promise<WorkspaceFileEntry[]> {
@@ -94,6 +121,10 @@ export function chatWithAssistant(
   body: { message: string; history: ChatTurn[]; activeFile: string | null },
 ): Promise<AssistantReply> {
   return sendJson<AssistantReply>('POST', sessionPath(sessionId, '/assistant'), body);
+}
+
+export function createWorkspaceFile(sessionId: string, path: string): Promise<void> {
+  return sendJson<undefined>('POST', sessionPath(sessionId, '/files/create'), { path });
 }
 
 export function deleteWorkspacePath(sessionId: string, path: string): Promise<void> {

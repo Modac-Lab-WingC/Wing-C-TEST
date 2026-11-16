@@ -1,28 +1,17 @@
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { access, readFile, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { isAbsolute, join, normalize } from 'node:path';
 
 import { Injectable, Logger } from '@nestjs/common';
 
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
+import { parseSha256Sums, pathExists, sha256Of } from './file-digests.js';
 
 const REQUIRED_ROLES = ['candidate', 'grader'] as const;
 const DONE_MARKER = '.done';
-const SUM_LINE_PATTERN = /^([0-9a-fA-F]{64})\s+\*?(.+)$/;
 
 interface ExpectedFile {
   readonly hash: string;
   readonly name: string;
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function isSafeName(name: string): boolean {
@@ -33,24 +22,10 @@ function isSafeName(name: string): boolean {
 async function readSums(roleDir: string): Promise<ExpectedFile[]> {
   try {
     const text = await readFile(join(roleDir, 'SHA256SUMS'), 'utf8');
-    return text
-      .split('\n')
-      .map((line) => SUM_LINE_PATTERN.exec(line.trim()))
-      .filter((match): match is RegExpExecArray => match !== null)
-      .map((match) => ({ hash: (match[1] ?? '').toLowerCase(), name: (match[2] ?? '').trim() }));
+    return [...parseSha256Sums(text)].map(([name, hash]) => ({ name, hash }));
   } catch {
     return [];
   }
-}
-
-function sha256Of(path: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hash = createHash('sha256');
-    createReadStream(path)
-      .on('data', (chunk) => hash.update(chunk))
-      .on('error', reject)
-      .on('end', () => resolve(hash.digest('hex')));
-  });
 }
 
 @Injectable()
@@ -70,7 +45,7 @@ export class DeliveryVerifier {
   }
 
   private async isRoleComplete(roleDir: string): Promise<boolean> {
-    if (this.runtime.requireDoneMarker && !(await exists(join(roleDir, DONE_MARKER)))) {
+    if (this.runtime.requireDoneMarker && !(await pathExists(join(roleDir, DONE_MARKER)))) {
       return false;
     }
     const expected = await readSums(roleDir);

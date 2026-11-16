@@ -105,4 +105,8 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
       },
     );
   }
+
+  async markFinal(submissionId: string): Promise<void> {
+    await this.submissions.update({ id: submissionId }, { isFinal: true });
+  }
 }

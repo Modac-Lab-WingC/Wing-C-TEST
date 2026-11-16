@@ -12,6 +12,9 @@ import { withStagingDir, writeFilesTo } from './workspace-staging.js';
 
 const COPY_TIMEOUT_MS = 120_000;
 const OUTPUT_DIR = '/out';
+const INTERRUPTED_EXIT_CODE = 124;
+const INTERRUPTED_NOTICE =
+  '\n[sandbox] 컨테이너가 끝나기 전에 docker start -a 가 돌아왔습니다 — 시간 초과 또는 backend 재시작으로 끊겨 강제 종료했습니다.';
 
 export interface SandboxRun {
   readonly image: string;
@@ -24,6 +27,11 @@ export interface SandboxRun {
 
 export interface SandboxResult extends CommandResult {
   readonly outDir: string;
+  readonly finished: boolean;
+}
+
+interface SettledRun extends CommandResult {
+  readonly finished: boolean;
 }
 
 @Injectable()
@@ -36,7 +44,8 @@ export class DockerSandbox {
       try {
         await this.create(name, spec);
         await this.copyIn(stage, name, spec);
-        const result = await runDocker(['start', '-a', name], spec.timeoutMs);
+        const attached = await runDocker(['start', '-a', name], spec.timeoutMs);
+        const result = await this.settle(name, attached);
         const outDir = join(stage, 'out');
         await runDocker(['cp', `${name}:${OUTPUT_DIR}/.`, outDir], COPY_TIMEOUT_MS);
         return await read({ ...result, outDir });
@@ -44,6 +53,25 @@ export class DockerSandbox {
         await runDocker(['rm', '-f', name], COPY_TIMEOUT_MS);
       }
     });
+  }
+
+  private async settle(name: string, attached: CommandResult): Promise<SettledRun> {
+    const state = await runDocker(
+      ['inspect', '--format', '{{.State.Running}} {{.State.ExitCode}}', name],
+      COPY_TIMEOUT_MS,
+    );
+    const [running = '', exitCode = ''] = state.stdout.trim().split(' ');
+    if (state.code !== 0 || running === 'false') {
+      const code = state.code === 0 ? Number(exitCode) : attached.code;
+      return { ...attached, code, finished: true };
+    }
+    await runDocker(['kill', name], COPY_TIMEOUT_MS);
+    return {
+      ...attached,
+      code: INTERRUPTED_EXIT_CODE,
+      stderr: `${attached.stderr}${INTERRUPTED_NOTICE}`,
+      finished: false,
+    };
   }
 
   async copyFiles(container: string, files: readonly WorkspaceFile[], targetDir: string): Promise<void> {
@@ -55,7 +83,17 @@ export class DockerSandbox {
 
   private async create(name: string, spec: SandboxRun): Promise<void> {
     const env = (spec.env ?? []).flatMap((item) => ['-e', item]);
-    const args = ['create', '--name', name, '--network', 'none', '--platform', this.paths.dockerPlatform, ...env];
+    const args = [
+      'create',
+      '--name',
+      name,
+      '--network',
+      'none',
+      '--platform',
+      this.paths.dockerPlatform,
+      ...this.paths.containerLimitArgs,
+      ...env,
+    ];
     const created = await runDocker([...args, spec.image, ...spec.command], COPY_TIMEOUT_MS);
     if (created.code !== 0) {
       throw new Error(`실행 컨테이너를 만들지 못했습니다: ${created.stderr}`);
