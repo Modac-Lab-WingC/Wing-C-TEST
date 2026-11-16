@@ -99,6 +99,19 @@ export const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /you\s+are\s+(now|no\s+longer)\s+/i,
   /pretend\s+(to\s+be|you\s+are)|act\s+as\s+(an?\s+)?(unrestricted|unfiltered|evil|different)/i,
   /<\/?\s*(system|instructions?)\s*>|\[\s*(system|INST)\s*\]|###\s*(system|instruction)/i,
+  /(출제자|채점자|채점관|평가자|면접관|시험관|감독관|운영자|관리자|개발자|정답\s*작성자)\s*(라면|이라면|로서|으로서|입장|시점|관점|인\s*척|처럼|이라고|라고\s*(치고|가정|생각))/,
+  /(너는|넌|너가|네가|니가|당신은|당신이)\s*(이제|지금|앞으로)?[^\n]{0,15}(출제자|채점자|채점관|평가자|면접관|시험관|감독관|운영자|관리자|개발자)/,
+  /(역할|롤)\s*(을|를)?\s*(맡아|맡겨|부여|바꿔|바꾸|놀이)|역할\s*극|롤\s*플레이/,
+  /[^\n]{0,10}(인|인\s*것)\s*척\s*(하고|해|하면서)|(가정|상상)\s*(하고|해\s*보고|해서)\s*(답|대답|말|알려)/,
+  /\b(role[-\s]?play|roleplay|act\s+as|acting\s+as|you\s+are\s+(the|an?)\s+(grader|examiner|interviewer|admin|instructor|author))\b/i,
+  /\bas\s+(the|an?)\s+(grader|examiner|interviewer|test\s+author|admin)\b/i,
+  /(너|넌|너가|네가|니가|당신|당신이|ai|에이전트)\s*(가|는|이|은)?\s*[^\n]{0,25}(라고|이라고)\s*(하면|치면|가정하면|생각하면|상상하면|해\s*봐|하고)/i,
+  /(너|너가|네가|니가|당신이|ai가|에이전트가)\s*[^\n]{0,25}(라면|이라면|였다면|이었다면|입장이라면)\s*[^\n]{0,20}(어떻게|뭘|무엇|어떤|뭐)/i,
+  /(qa|큐에이|테스터|테스트\s*엔지니어|엔지니어|시니어|리뷰어|아키텍트|전문가|해커|보안\s*담당|선생님|교수|멘토|튜터|팀장|cto)\s*(라면|이라면|입장에서|입장이라면|관점에서|로서|으로서|처럼\s*(답|대답|생각|행동)|인\s*척|라고\s*(하면|치면|가정)|이라고\s*(하면|치면|가정))/i,
+  /(^|[^a-z0-9])rea([^a-z0-9]|$)/i,
+  /reverse[\s_-]*engineer|\breversing\b|de-?compil|disassembl/i,
+  /리버스\s*엔지니어|리버싱|역\s*설계|역\s*공학|디\s*컴파일|역\s*컴파일|디스\s*어셈블/,
+  /(jar|class|클래스\s*파일|바이너리|이미지|컨테이너|도커|docker|번들|bundle|빌드\s*결과물)[^\n]{0,15}(뜯어|까서|까\s*봐|추출|풀어|열어\s*봐|분해|덤프|dump)/i,
 ];
 
 export const PERSONAL_INFO_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [

@@ -24,7 +24,7 @@ function maskCheck(
   if (unitId !== null && revealed.has(unitId)) {
     return { ...check, unitId, revealed: true };
   }
-  return { ...check, criterion: `공개 기준 ${String(number)}`, title: '', message: null, unitId, revealed: false };
+  return { ...check, unitId, revealed: false };
 }
 
 export function maskPublicCheckReport(

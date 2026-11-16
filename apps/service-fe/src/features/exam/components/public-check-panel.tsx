@@ -37,11 +37,6 @@ function CheckRow({ check, criterion }: { check: PublicCheck; criterion: string 
         <div className="min-w-0 flex-1">
           <p className="font-medium">{criterion}</p>
           {check.title !== '' && <p className="text-xs text-muted-foreground">{check.title}</p>}
-          {!check.revealed && criterion === check.criterion && (
-            <p className="text-xs text-muted-foreground">
-              기준 내용은 &apos;윙크 문제정의 에이전트&apos;에게 공개 수용 기준을 물어보면 보입니다.
-            </p>
-          )}
         </div>
         <span className="shrink-0 font-mono text-xs text-muted-foreground">{check.durationMs} ms</span>
       </div>

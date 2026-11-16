@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { askFacilitator } from '@/features/exam/api/exam-api';
+import { askFacilitator, requestProblemHint } from '@/features/exam/api/exam-api';
 import type { ExamSession } from '@/features/exam/types/exam';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
 
@@ -8,11 +8,11 @@ export function useProblemQuestions(session: ExamSession, onSessionChanged: () =
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const ask = async (question: string) => {
-    setPendingQuestion(question);
+  const run = async (label: string, request: () => Promise<unknown>) => {
+    setPendingQuestion(label);
     setError(null);
     try {
-      await askFacilitator(session.id, question);
+      await request();
       onSessionChanged();
     } catch (caught) {
       setError(toErrorMessage(caught));
@@ -21,5 +21,8 @@ export function useProblemQuestions(session: ExamSession, onSessionChanged: () =
     }
   };
 
-  return { pendingQuestion, error, ask };
+  const ask = (question: string) => run(question, () => askFacilitator(session.id, question));
+  const takeHint = (section: string) => run(`힌트: ${section}`, () => requestProblemHint(session.id, section));
+
+  return { pendingQuestion, error, ask, takeHint };
 }
