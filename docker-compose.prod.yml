@@ -1,7 +1,7 @@
 services:
   backend:
     volumes:
-      - exam-packages:/app/exam-packages:ro
+      - exam-packages:/app/exam-packages
     environment:
       EXAM_PACKAGES_REQUIRE_DONE: 'true'
 

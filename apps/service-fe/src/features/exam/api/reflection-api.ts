@@ -1,5 +1,5 @@
 import type { ReflectionView } from '@/features/exam/types/reflection';
-import { getJson, sendJson } from '@/shared/api/http-client';
+import { getJson, sendJson } from '@/features/exam/api/session-http';
 
 function reflectionPath(sessionId: string, suffix = ''): string {
   return `/exam-sessions/${encodeURIComponent(sessionId)}/reflection${suffix}`;

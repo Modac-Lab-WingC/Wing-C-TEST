@@ -19,19 +19,19 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml config
 | `mysql`      | `mysql:8.4`                      | 3306                       | DB (`wing_mysql-data`)                                       |
 | `sftp-inbox` | `.compose/sftp-inbox/Dockerfile` | `${SFTP_INBOX_PORT:-2222}` | Task API 가 과제 묶음을 밀어 넣는 SFTP 수신함 (키 인증 전용) |
 
-운영에서 3000·3306·5173·5174 는 방화벽으로 막고 80(또는 443 프록시)과 SFTP 포트만 연다.
+운영에서 3000·3306·5173·5174 는 방화벽으로 막고 80(또는 443 프록시)과 SFTP 포트만 연다. 보안 헤더는 아래 절. HTTPS 는 걸지 않는다(테스트 단계).
 
 ## 볼륨
 
-| 볼륨                  | 마운트                                                                            | 내용                                          |
-| --------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
-| `wing_exam-packages`  | sftp-inbox `/srv/sftp/inbox` (쓰기), backend `/app/exam-packages` (**읽기 전용**) | Task API 가 보낸 `<common_id>-r<rev>/<role>/` |
-| `wing_sftp-host-keys` | sftp-inbox `/etc/ssh/keys`                                                        | SSH 호스트 키. **지우면 지문이 바뀐다**       |
-| `wing_mysql-data`     | mysql                                                                             | DB                                            |
+| 볼륨                  | 마운트                                                                                  | 내용                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `wing_exam-packages`  | sftp-inbox `/srv/sftp/inbox` (쓰기), backend `/app/exam-packages` (쓰기 — `/pull` 받기) | SFTP 로 온 `<common_id>-r<rev>/<role>/`, `/pull` 로 받은 `<common_id>-rb<seq>/<role>/` |
+| `wing_sftp-host-keys` | sftp-inbox `/etc/ssh/keys`                                                              | SSH 호스트 키. **지우면 지문이 바뀐다**                                                |
+| `wing_mysql-data`     | mysql                                                                                   | DB                                                                                     |
 
 - 로컬(`--profile sftp`)에서는 인박스가 `./exam-packages` 바인드라 backend(`.:/app`)가 바로 본다.
-- 운영 덮어쓰기는 같은 경로를 명명 볼륨 `exam-packages` 로 바꾸고, backend 에는 `:ro` 로 붙인다. backend 는 이 폴더에 쓰지 않는다
-  (`docker load -i` 도 읽기만 한다).
+- 운영 덮어쓰기는 같은 경로를 명명 볼륨 `exam-packages` 로 바꾼다. backend 는 `/pull` 로 받은 묶음을 쓰므로 읽기·쓰기로 붙인다
+  (`PULL_TOKENS__*` 가 없으면 backend 는 이 폴더에 쓰지 않는다). `/pull` 은 [exam.md](./exam.md#문제-출처--로컬-폴더--task-api).
 - 호스트 키 볼륨은 백업해 둔다: `docker run --rm -v wing_sftp-host-keys:/k -v "$PWD":/b alpine:3.24.3 tar czf /b/sftp-host-keys.tgz -C /k .`
   (이 tgz 는 비밀키다 — 레포 밖에 보관).
 
@@ -93,6 +93,39 @@ SFTP_TARGETS__wing_prod_candidate__HOST_KEY_FINGERPRINT=SHA256:…
 - 지문은 메신저 등 다른 경로로 한 번 더 맞춰 본다. 호스트 키 볼륨을 잃으면 새 지문을 다시 넘겨야 한다.
 - 전달 흐름: `/inbox/<common_id>-r<rev>/<role>/` 에 `*.part` 로 올리고 이름을 바꾼 뒤, `SHA256SUMS`, 마지막에 빈 `.done`.
   `.done` 이 있으면 Task API 는 다시 보내지 않는다 → 다시 받으려면 그 역할 폴더(또는 `.done`)를 지운다.
+
+## 보안 헤더 (nginx)
+
+`.compose/nginx/nginx.conf` 의 `server` 레벨에서 모든 응답에 붙인다. `server_tokens off` 로 nginx 버전을 숨기고,
+`proxy_hide_header X-Powered-By` 와 backend `main.ts` 의 `app.disable('x-powered-by')` 로 Express 표시를 없앤다.
+
+| 경로               | 헤더                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` 및 프록시 기본 | `Content-Security-Policy`(아래), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`                |
+| `/api/`            | `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` |
+
+- nginx 는 `location` 안에 `add_header` 가 하나라도 있으면 server 레벨 것을 상속하지 않는다. 그래서 `/api/` 는 보안 헤더를 다시 적는다.
+  `location` 에 `add_header` 를 더할 땐 필요한 보안 헤더를 같이 적는다.
+- 지금 CSP 는 **개발 compose(Vite dev server)용**이다: `script-src 'self' 'unsafe-inline'`(React Refresh 프리앰블이 인라인 스크립트),
+  `style-src 'self' 'unsafe-inline'`(Vite·Monaco 가 style 태그를 넣음), `connect-src 'self' ws: wss:`(HMR WebSocket),
+  `worker-src 'self' blob:`(Monaco 웹 워커), `frame-src 'self' http: https:`(화면 미리보기 iframe — 미리보기 서버 주소가 `http://<host>:<port>` 이거나 `/preview/`),
+  `frame-ancestors 'self'`, `object-src 'none'`, `base-uri`·`form-action` 은 `'self'`.
+- 운영에서 정적 빌드를 서빙하게 되면 인라인 허용이 필요 없다. 그때 `script-src 'self'`(인라인 제거), `connect-src 'self'`(ws 제거)로 조인다.
+  `style-src 'unsafe-inline'` 는 Monaco 때문에 남을 수 있다. `frame-src` 는 미리보기 출처 하나로 좁힌다.
+- 확인: `curl -sI http://localhost/` · `curl -sI http://localhost/api/health`.
+
+## 운영 정적 서빙 계획 (미구현)
+
+지금 운영 덮어쓰기도 Vite dev server 를 그대로 띄운다(소스 `/src/...`·`/@vite/client`·HMR 이 노출). 정적 빌드로 바꾸는 계획:
+
+1. `.compose/nginx/Dockerfile.static`: node 단계에서 `pnpm install --frozen-lockfile` 후 `pnpm --filter service-fe build`,
+   nginx 단계에서 `apps/service-fe/dist` → `/usr/share/nginx/html`.
+2. `.compose/nginx/nginx.prod.conf`: `location /api/` 는 그대로 backend, `/` 는 `try_files $uri /index.html`,
+   해시 붙은 `/assets/` 는 `Cache-Control: public, max-age=31536000, immutable`, `index.html` 은 `no-cache`. 위 조인 CSP 사용.
+3. `docker-compose.prod.yml`: `nginx` 를 위 이미지로 `build`, `service-fe` 서비스는 `profiles: [dev]` 로 빼서 운영에선 안 뜨게 하고,
+   backend `depends_on` 만 남긴다. 5173 호스트 포트도 사라진다.
+4. 라우터 Devtools 는 이미 `import.meta.env.DEV` 로 감싸 있어 운영 빌드에서 렌더되지 않는다. 빌드 후 `dist` 에서 `TanStack Router` 문자열이 번들에 남는지 한 번 확인한다
+   (남으면 `React.lazy` 동적 import 로 바꾼다).
 
 ## 방화벽
 

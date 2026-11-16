@@ -1,4 +1,4 @@
-export type ReflectionKind = 'diagnosis' | 'design' | 'ai_collaboration';
+export type ReflectionKind = 'diagnosis' | 'prevention' | 'design' | 'ai_collaboration';
 
 export type ReflectionStatus = 'generating' | 'ready' | 'completed';
 
@@ -7,6 +7,7 @@ export interface ReflectionQuestion {
   kind: ReflectionKind;
   question: string;
   answer: string | null;
+  context: string | null;
 }
 
 export interface ReflectionView {

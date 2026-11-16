@@ -2,7 +2,11 @@ import { cn } from '@wing/ui/lib/utils';
 import { FilePen } from 'lucide-react';
 
 import { ChatComposer } from '@/features/exam/components/chat-composer';
-import { useAssistantChat, type AssistantChatOptions, type ChatEntry } from '@/features/exam/hooks/use-assistant-chat';
+import { ProblemHintPicker } from '@/features/exam/components/problem-hint-picker';
+import type { ChatEntry } from '@/features/exam/hooks/use-assistant-chat';
+import type { AssistantPanelState } from '@/features/exam/hooks/use-assistant-panel-state';
+import { useScrollToBottom } from '@/features/exam/hooks/use-scroll-to-bottom';
+import type { ExamSession } from '@/features/exam/types/exam';
 import { isFinished } from '@/features/exam/utils/stage-labels';
 import { MarkdownView } from '@/shared/ui/markdown-view';
 
@@ -45,13 +49,22 @@ function Intro() {
   );
 }
 
-export function CodingAgentChat(props: AssistantChatOptions) {
-  const { entries, pending, send } = useAssistantChat(props);
-  const finished = isFinished(props.session);
+interface CodingAgentChatProps {
+  session: ExamSession;
+  chat: AssistantPanelState['chat'];
+  problem: AssistantPanelState['problem'];
+  draft: string;
+  onDraftChange: (value: string) => void;
+}
+
+export function CodingAgentChat({ session, chat, problem: hint, draft, onDraftChange }: CodingAgentChatProps) {
+  const { entries, pending, send } = chat;
+  const finished = isFinished(session);
+  const threadRef = useScrollToBottom<HTMLDivElement>(`${String(entries.length)}:${String(pending)}`);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={threadRef} className="min-h-0 flex-1 overflow-y-auto">
         <ul className="space-y-3 p-3">
           <Intro />
           {entries.map((entry, index) => (
@@ -60,7 +73,17 @@ export function CodingAgentChat(props: AssistantChatOptions) {
           {pending && <li className="text-xs text-muted-foreground">답변 기다리는 중…</li>}
         </ul>
       </div>
+      {hint.error !== null && <p className="px-3 pt-2 text-xs text-destructive">오류: {hint.error}</p>}
+      <ProblemHintPicker
+        sections={session.problem.discoverable}
+        hints={session.hints}
+        disabled={finished || pending || hint.pendingQuestion !== null}
+        onTake={(section) => void hint.takeHint(section)}
+      />
       <ChatComposer
+        value={draft}
+        onChange={onDraftChange}
+        attached={session.problem.discoverable.length > 0}
         placeholder="코딩 에이전트에게 요청하기 (Enter 전송, Shift+Enter 줄바꿈)"
         submitLabel="코딩 에이전트에게 보내기"
         notice={finished ? '최종 제출 후에는 질문할 수 없습니다.' : null}

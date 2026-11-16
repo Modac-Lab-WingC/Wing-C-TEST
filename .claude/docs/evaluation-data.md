@@ -3,12 +3,12 @@
 응시가 끝나면 평가에 필요한 모든 기록이 MySQL 에 남는다. 평가 화면을 만드는 팀원은 이 API 로 응시(세션)마다 **한 묶음**을 받아 간다.
 읽기 전용이다. 응시 화면(service-fe)·응시 API(`/api/exams`, `/api/exam-sessions`)에서는 부르지 않는다.
 
-| 묶음 안의 부분              | 필드                                                   | 내용                                                                    |
-| --------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| (1) 로그                    | `logs`                                                 | AI 도우미 대화 원본, 문제 에이전트 질문·답, 공개된 문제 조각, 자료 요청 |
-| (2) 공개 테스트 케이스 결과 | `submissions[].publicCases`, `caseCatalog.publicCases` | 공개 수용 기준별 무엇을 확인하나·통과/실패/오류·시간·메시지             |
-| (3) 숨은 테스트 케이스 결과 | `submissions[].hiddenCases`, `caseCatalog.hiddenCases` | 숨은 케이스 시나리오·통과 조건·결과, 함정에 걸렸는지                    |
-| (4) 마무리 질문 답          | `reflection`                                           | 최종 제출 뒤 3문항(진단·설계·AI 협업)과 응시자 답                       |
+| 묶음 안의 부분              | 필드                                                   | 내용                                                                                                         |
+| --------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| (1) 로그                    | `logs`                                                 | AI 도우미 대화 원본, 문제 에이전트 질문·답, 공개된 문제 조각, 자료 요청                                      |
+| (2) 공개 테스트 케이스 결과 | `submissions[].publicCases`, `caseCatalog.publicCases` | 공개 수용 기준별 무엇을 확인하나·통과/실패/오류·시간·메시지                                                  |
+| (3) 숨은 테스트 케이스 결과 | `submissions[].hiddenCases`, `caseCatalog.hiddenCases` | 숨은 케이스 시나리오·통과 조건·결과, 함정에 걸렸는지                                                         |
+| (4) 마무리 질문 답          | `reflection`                                           | 최종 제출 뒤 3문항(진단·설계·AI 협업), 2단계를 건너뛴 응시는 4번 장애 예방까지 4문항과 응시자 답(빈 답 가능) |
 
 ## 호출
 
@@ -93,7 +93,7 @@ curl 'http://localhost/api/admin/evaluations/<sessionId>/logs?agent=coding&stage
 | └ `hiddenCases[]`                               | 배열                                    | `{id, passed, reason, intendedReason, trapId, message, title, scenario, expect, setup, acceptanceId, acceptanceText, outcome, fellIntoTrap}` — 아래 「케이스 결과 필드」                                                                                       |
 | └ `raw.publicChecks` · `raw.gradeResult`        | object                                  | 채점기 원본. 위 파싱이 놓친 필드가 필요할 때만 쓴다(양식이 채점기 버전에 따라 바뀔 수 있음)                                                                                                                                                                    |
 | `reflection.status`                             | `none`·`ready`·`completed`              | 목록의 `reflectionStatus` 와 같음                                                                                                                                                                                                                              |
-| `reflection.questions[]`                        | 배열                                    | `{position(1~3), kind, question, answer, generatedBy, createdAt, answeredAt}`                                                                                                                                                                                  |
+| `reflection.questions[]`                        | 배열                                    | `{position(1~4), kind, question, answer, generatedBy, createdAt, answeredAt}`                                                                                                                                                                                  |
 | └ `kind`                                        | `diagnosis`·`design`·`ai_collaboration` | 진단 / 설계 / AI 협업 회고                                                                                                                                                                                                                                     |
 | └ `generatedBy`                                 | `llm`·`fallback`                        | 질문을 LLM 이 만들었는지, 고정 질문인지                                                                                                                                                                                                                        |
 
@@ -416,3 +416,7 @@ DB 를 직접 읽지 말고 이 API 를 쓴다. 테이블 구조는 바뀔 수 �
 - `schemaVersion: 1` 안에서는 **필드를 지우거나 이름·타입을 바꾸지 않는다.** 새 필드는 추가될 수 있으니 모르는 필드는 무시한다.
 - 지우거나 바꿔야 하면 `schemaVersion` 을 올리고 이 문서에 바뀐 점을 적는다.
 - `payload` 와 `raw.*` 는 저장된 원본 그대로라 이 약속 밖이다. 안정된 값은 파싱된 필드(`publicCases`·`hiddenCases` 등)를 쓴다.
+
+## 조기 종료 (2026-11-15)
+
+1단계 제출이 숨은 케이스를 모두 통과하면 2단계 없이 끝난다. 이때 `session.stageTwoStartedAt` 은 null, `session.finishedAt` 은 채점이 끝난 시각이고, 1단계 제출 하나가 `isFinal: true`(`stage: 'stage1'`)다. 그래서 `finishedOnly=true` 에 포함된다. 마무리 질문은 1~3번(`diagnosis`·`design`·`ai_collaboration`, 1번 진단은 1단계 구현 기준)에 4번 `prevention` 이 더 붙는다. 문제정의 질문 기록의 `topicId` 는 `hint`(힌트 사용)·`trap`(함정 질문, 순진한 답)·`blocked`(우회·역할 부여·역분석 차단)일 수 있다.

@@ -10,6 +10,7 @@ import { readLocalDelivery, toExamPackage } from './exam-package-files.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
 import { parseStageOne, parseStageTwo } from './facilitator-json.parser.js';
 import { TaskBuildCatalog } from './task-build-catalog.js';
+import { ExamImageWarmer } from './exam-image-warmer.js';
 import { TaskBuildDelivery } from './task-build-delivery.js';
 
 const BUILD_ID_PATTERN = /^ct-[0-9a-f]{12}-b[0-9]+$/;
@@ -35,6 +36,7 @@ export class TaskApiExamPackageRepository implements ExamPackageRepository {
     private readonly runtime: ExamRuntimeConfig,
     private readonly catalog: TaskBuildCatalog,
     private readonly delivery: TaskBuildDelivery,
+    private readonly warmer: ExamImageWarmer,
   ) {}
 
   async list(): Promise<ExamCatalogEntry[]> {
@@ -81,6 +83,11 @@ export class TaskApiExamPackageRepository implements ExamPackageRepository {
   }
 
   private async availabilityOfBuild(build: CachedTaskBuild): Promise<ExamAvailability> {
-    return (await this.delivery.readyRoot(build)) === null ? 'preparing' : 'ready';
+    const root = await this.delivery.readyRoot(build);
+    if (root === null) {
+      return 'preparing';
+    }
+    const delivery = await readLocalDelivery(root, this.runtime, build.templateRef);
+    return this.warmer.stateOf([delivery.candidateImage, delivery.graderImage]);
   }
 }

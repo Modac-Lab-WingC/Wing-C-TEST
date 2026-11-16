@@ -1,8 +1,9 @@
-import type { ReflectionDraft } from '#domain/entity/exam/reflection-question.entity.js';
+import type { ReflectionDraft, ReflectionMode } from '#domain/entity/exam/reflection-question.entity.js';
 
 import { diagnosisDeliverables } from './reflection-rules.js';
 
 export interface FallbackInput {
+  readonly mode: ReflectionMode;
   readonly deliverables: readonly string[];
   readonly focusFile: string | null;
   readonly firstAiRequest: string | null;
@@ -28,6 +29,20 @@ function diagnosisQuestion(deliverables: readonly string[]): string {
   return alternative === undefined ? lead : `${lead} (1단계 구현에서 이미 막았다면 그 근거를 대신 적어도 됩니다.)`;
 }
 
+const PREVENTION_QUESTION =
+  '위 2단계 상황은 1단계 구현 방식에 따라 운영 환경에서 생길 수 있는 장애입니다. 제출한 구현에서는 이 증상이 왜 생기지 않는지 설계·코드·테스트 근거를 들어 설명해 주세요.';
+
+const STAGE_ONE_DIAGNOSIS_QUESTION =
+  '제출한 1단계 구현에서 운영 중에 문제가 생길 수 있다고 본 부분이 있었다면 무엇이었는지, 왜 그렇게 판단했는지 설명해 주세요.';
+
+function firstQuestion(input: FallbackInput): string {
+  return input.mode === 'prevention' ? STAGE_ONE_DIAGNOSIS_QUESTION : diagnosisQuestion(input.deliverables);
+}
+
+function preventionDrafts(input: FallbackInput): ReflectionDraft[] {
+  return input.mode === 'prevention' ? [{ position: 4, kind: 'prevention', question: PREVENTION_QUESTION }] : [];
+}
+
 function designQuestion(focusFile: string | null): string {
   const target = focusFile === null ? '' : ` \`${focusFile}\` 의 구현을 예로 들어도 좋습니다.`;
   return `최종 제출한 코드에서 가장 중요하다고 본 요구 사항 하나를 골라, 그 요구를 만족시키려고 왜 지금 방식으로 구현했는지 설명해 주세요.${target}`;
@@ -47,8 +62,9 @@ function aiQuestion(firstAiRequest: string | null): string {
 
 export function buildFallbackDrafts(input: FallbackInput): ReflectionDraft[] {
   return [
-    { position: 1, kind: 'diagnosis', question: diagnosisQuestion(input.deliverables) },
+    { position: 1, kind: 'diagnosis', question: firstQuestion(input) },
     { position: 2, kind: 'design', question: designQuestion(input.focusFile) },
     { position: 3, kind: 'ai_collaboration', question: aiQuestion(input.firstAiRequest) },
+    ...preventionDrafts(input),
   ];
 }

@@ -4,6 +4,7 @@ import { ExternalLink, MonitorPlay, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
 import type { PreviewState } from '@/features/exam/hooks/use-preview';
+import { previewSandbox } from '@/features/exam/utils/preview-url';
 
 function normalizePath(path: string): string {
   const trimmed = path.trim();
@@ -68,7 +69,13 @@ export function PreviewPanel({ preview }: { preview: PreviewState }) {
         </Button>
       </div>
       {preview.error !== null && <p className="px-2 py-1 text-xs text-destructive">{preview.error}</p>}
-      <iframe key={preview.reloadKey} title="화면 미리보기" src={url} className="min-h-0 flex-1 bg-background" />
+      <iframe
+        key={preview.reloadKey}
+        title="화면 미리보기"
+        src={url}
+        sandbox={previewSandbox(url)}
+        className="min-h-0 flex-1 bg-background"
+      />
     </div>
   );
 }

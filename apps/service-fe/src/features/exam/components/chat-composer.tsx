@@ -1,45 +1,34 @@
 import { Button } from '@wing/ui/components/button';
 import { Textarea } from '@wing/ui/components/textarea';
+import { cn } from '@wing/ui/lib/utils';
 import { SendHorizontal } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-
-import type { ProblemDraft } from '@/features/exam/types/exam';
+import { useRef, type KeyboardEvent } from 'react';
 
 interface ChatComposerProps {
+  value: string;
+  onChange: (value: string) => void;
   placeholder: string;
   submitLabel: string;
   notice: string | null;
   inputDisabled: boolean;
   sendDisabled: boolean;
   onSend: (message: string) => void;
-  prefill?: ProblemDraft | null;
+  attached?: boolean;
 }
 
 export function ChatComposer({
+  value: draft,
+  onChange: setDraft,
   placeholder,
   submitLabel,
   notice,
   inputDisabled,
   sendDisabled,
   onSend,
-  prefill = null,
+  attached = false,
 }: ChatComposerProps) {
-  const [draft, setDraft] = useState('');
-  const [appliedSeq, setAppliedSeq] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const blocked = inputDisabled || sendDisabled;
-  const prefillSeq = prefill?.seq ?? 0;
-
-  if (prefill !== null && prefill.seq !== appliedSeq) {
-    setAppliedSeq(prefill.seq);
-    setDraft(prefill.text);
-  }
-
-  useEffect(() => {
-    if (prefillSeq > 0) {
-      textareaRef.current?.focus();
-    }
-  }, [prefillSeq]);
 
   const submit = () => {
     const message = draft.trim();
@@ -58,7 +47,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="space-y-2 border-t p-3">
+    <div className={cn('space-y-2 p-3', !attached && 'border-t')}>
       {notice !== null && <p className="text-xs text-muted-foreground">{notice}</p>}
       <Textarea
         ref={textareaRef}
