@@ -4,6 +4,14 @@ import { useState } from 'react';
 import { STATUS_LABEL } from '@/features/report/constants/report-labels';
 import type { CandidateReport } from '@/features/report/types/report';
 
+function aiScoringLabel(aiScoring: CandidateReport['aiScoring']): string {
+  if (aiScoring === null) {
+    return 'AI 채점 전';
+  }
+  const meta = `버전 ${String(aiScoring.version)} · ${aiScoring.model} · ${aiScoring.promptVersion}`;
+  return aiScoring.status === 'failed' ? `AI 채점 실패 (${meta}) · 다시 채점이 필요합니다` : `AI 채점 ${meta}`;
+}
+
 interface ReportHeaderProps {
   report: CandidateReport;
 }
@@ -35,11 +43,7 @@ export function ReportHeader({ report }: ReportHeaderProps) {
       <p className="text-sm text-muted-foreground">
         {task.title} · 1단계 {task.stageOneMinutes}분 + 2단계 {task.stageTwoMinutes}분 · AI 도우미 {task.assistantModel}
       </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {aiScoring
-          ? `AI 채점 버전 ${String(aiScoring.version)} · ${aiScoring.model} · ${aiScoring.promptVersion}`
-          : 'AI 채점 전'}
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{aiScoringLabel(aiScoring)}</p>
     </section>
   );
 }

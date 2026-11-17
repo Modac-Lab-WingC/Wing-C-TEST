@@ -20,6 +20,7 @@ export interface ConfirmedScoreResponse {
 
 export interface AiScoringResponse {
   version: number;
+  status: 'scored' | 'failed';
   model: string;
   promptVersion: string;
   scoredAt: string;
@@ -33,5 +34,16 @@ export interface FollowUpResponse {
 
 export interface InterviewQuestionResponse {
   question: string;
+  evidenceIds: string[];
+}
+
+export interface ProcessTotalResponse {
+  score: number | null;
+  heldCount: number;
+}
+
+export interface AiCommunicationResponse {
+  pass: boolean | null;
+  reason: string;
   evidenceIds: string[];
 }

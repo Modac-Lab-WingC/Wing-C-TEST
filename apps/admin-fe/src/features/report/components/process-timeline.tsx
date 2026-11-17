@@ -40,7 +40,7 @@ export function ProcessTimeline({ timeline }: ProcessTimelineProps) {
             <span className="text-muted-foreground tabular-nums">{formatClock(event.t)}</span>
             <span className="text-muted-foreground">{TIMELINE_KIND_LABEL[event.kind]}</span>
             <div>
-              <p>{event.title}</p>
+              <p>{view === 'summary' ? (event.summary ?? event.title) : event.title}</p>
               {view === 'full' && event.detail && (
                 <p className="text-xs break-words whitespace-pre-wrap text-muted-foreground">{event.detail}</p>
               )}

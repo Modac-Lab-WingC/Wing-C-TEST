@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { getReport } from '@/features/report/api/get-reports';
 import { InterviewQuestionSection } from '@/features/report/components/interview-question-section';
+import { ProcessScoreSummary } from '@/features/report/components/process-score-summary';
 import { ProcessTimeline } from '@/features/report/components/process-timeline';
 import { ReportHeader } from '@/features/report/components/report-header';
 import { ReportLoadError } from '@/features/report/components/report-load-error';
@@ -39,6 +40,7 @@ function RouteComponent() {
         source="기준: 평가팀 · 점수: AI"
         scores={report.processScores}
         timeline={report.timeline}
+        summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
       />
       <ScoreConfirmForm report={report} />
       <InterviewQuestionSection report={report} />
