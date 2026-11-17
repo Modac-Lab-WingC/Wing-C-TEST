@@ -278,6 +278,23 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 | 면접 질문이 3~5개를 벗어남 (판정 보류 수 이상이면)               | 경고                                          |
 | 한 줄 요약이 빠진 기록이 있거나 40자를 넘음                      | 경고. 빠진 기록은 리포트에서 기록 제목을 쓴다 |
 
+#### 저장 (5단계): `process_scorings` 테이블
+
+채점 1회마다 한 줄을 추가한다. 다시 채점하면 이전 줄을 지우거나 고치지 않고 `version` 을 1 올려 새 줄을 쌓는다. 리포트는 세션의 가장 큰 `version` 을 쓴다. 채점이 실패해도(응답 검사 오류, Gemini 호출 실패) `status = failed` 로 남긴다.
+
+| 칸                                        | 내용                                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `sessionId`, `version`                    | 응시 세션과 채점 차수. 둘을 묶어 중복 불가                                                                               |
+| `status`                                  | `scored`(검사 통과) / `failed`(검사 오류 또는 호출 실패)                                                                 |
+| `level`                                   | 채점에 쓴 대상 (`junior` / `experienced`)                                                                                |
+| `model`, `promptVersion`, `rubricVersion` | 채점한 모델(`GEMINI_MODEL`), `process-scoring-prompt-v1`, `process-rubric-v1`                                            |
+| `result`                                  | 검사를 통과한 채점 결과 JSON (`aiCommunication`, `processScores`, `interviewQuestions`, `eventSummaries`). 실패면 `null` |
+| `errors`, `warnings`                      | 검사 오류·경고 문장 목록. 호출 실패면 실패 사유                                                                          |
+| `rawResponse`                             | Gemini 응답 원문. 검사 규칙을 바꾼 뒤 다시 검사하거나 문제를 추적할 때 쓴다                                              |
+| `requestedAt`, `durationMs`, `createdAt`  | 요청 시각, 응답까지 걸린 시간, 저장 시각                                                                                 |
+
+코드: 저장 `application/service/scoring/process-scoring-recorder.ts` (`recordCompletion`, `recordFailure`), 저장소 `infrastructure/persistence/scoring/`, 마이그레이션 `1794936179521-create-process-scorings`. 총점(n/100)은 저장하지 않고 리포트 API 에서 `result` 의 1~5점으로 계산한다.
+
 ### 2) 리포트 API 응답 (서버 → admin-fe)
 
 `GET /api/admin/reports/{sessionId}` 응답 중 과정 평가 칸만 보인 것이다.

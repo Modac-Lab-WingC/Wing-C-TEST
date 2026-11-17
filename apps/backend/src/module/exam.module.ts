@@ -26,6 +26,7 @@ import { SubmissionArchiver } from '#application/service/exam/submission-archive
 import { StageOneResolution } from '#application/service/exam/stage-one-resolution.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
+import { ProcessScoringRecorder } from '#application/service/scoring/process-scoring-recorder.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
 import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
 import { ScoringLlmRequester } from '#application/service/scoring/scoring-llm-requester.js';
@@ -44,7 +45,9 @@ import { SESSION_ACCESS_TOKENS } from '#domain/repository/exam/session-access-to
 import { REFLECTION_QUESTION_REPOSITORY } from '#domain/repository/exam/reflection-question.repository.js';
 import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
+import { PROCESS_SCORING_REPOSITORY } from '#domain/repository/scoring/process-scoring.repository.js';
 import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
+import { SCORING_MODEL_READER } from '#domain/repository/scoring/scoring-model.repository.js';
 import { GeminiLlmClient } from '#infrastructure/assistant/gemini-llm-client.js';
 import { CryptoSessionAccessTokens } from '#infrastructure/exam/crypto-session-access-tokens.js';
 import { DockerExamRunner } from '#infrastructure/exam/docker-exam-runner.js';
@@ -86,7 +89,10 @@ import { TypeOrmReflectionQuestionRepository } from '#infrastructure/persistence
 import { TypeOrmWorkspaceFiles } from '#infrastructure/persistence/exam/typeorm-workspace-files.repository.js';
 import { ExamBuildLookup } from '#infrastructure/persistence/report/exam-build-lookup.js';
 import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/report/typeorm-report-record.repository.js';
+import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/process-scoring.orm-entity.js';
+import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
 import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring-level.reader.js';
+import { ConfigScoringModelReader } from '#infrastructure/scoring/config-scoring-model.reader.js';
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
 import { ExamPreviewController } from '#presentation/controller/exam/exam-preview.controller.js';
@@ -117,6 +123,7 @@ function selectExamPackageRepository(
       ExamWorkspaceFileOrmEntity,
       ExamStarterFileOrmEntity,
       ExamTaskBuildOrmEntity,
+      ProcessScoringOrmEntity,
     ]),
   ],
   controllers: [
@@ -175,6 +182,9 @@ function selectExamPackageRepository(
     ScoringSourceReader,
     ScoringInputCollector,
     ScoringLlmRequester,
+    { provide: SCORING_MODEL_READER, useClass: ConfigScoringModelReader },
+    { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
+    ProcessScoringRecorder,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
