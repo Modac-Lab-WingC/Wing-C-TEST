@@ -4,7 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AssistantSessionGateway } from '#application/service/assistant/assistant-session-gateway.js';
 import { AssistantService } from '#application/service/assistant/assistant.service.js';
 import { AssistantToolbox } from '#application/service/assistant/assistant-toolbox.js';
+import { ImplementationGuardService } from '#application/service/assistant/implementation-guard.service.js';
 import { ExamPreviewService } from '#application/service/exam/exam-preview.service.js';
+import { ExamTerminalService } from '#application/service/exam/exam-terminal.service.js';
 import { ExamService } from '#application/service/exam/exam.service.js';
 import { ExamStartService } from '#application/service/exam/exam-start.service.js';
 import { ExamRunService } from '#application/service/exam/exam-run.service.js';
@@ -88,6 +90,7 @@ import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
 import { ExamPreviewController } from '#presentation/controller/exam/exam-preview.controller.js';
+import { ExamTerminalController } from '#presentation/controller/exam/exam-terminal.controller.js';
 import { ExamSessionController } from '#presentation/controller/exam/exam-session.controller.js';
 import { ProblemHintController } from '#presentation/controller/exam/problem-hint.controller.js';
 import { ReflectionController } from '#presentation/controller/exam/reflection.controller.js';
@@ -122,6 +125,7 @@ function selectExamPackageRepository(
     ProblemHintController,
     WorkspaceFileController,
     ExamPreviewController,
+    ExamTerminalController,
     AssistantController,
     ReflectionController,
   ],
@@ -188,7 +192,9 @@ function selectExamPackageRepository(
     WorkspaceFileOperationsService,
     ExamRunService,
     ExamPreviewService,
+    ExamTerminalService,
     AssistantToolbox,
+    ImplementationGuardService,
     AssistantService,
   ],
 })

@@ -4,17 +4,17 @@ import { ExamRuleViolationError } from '#domain/entity/exam/exam-rule-violation.
 import type { ClarificationItem, ExamPackage, MaterialItem } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamSession, ExamStage } from '#domain/entity/exam/exam-session.entity.js';
 import {
-  answerFor,
-  findClarificationByTerms,
-  findMaterial,
-  NO_MORE_INFORMATION,
-  remainingMaterialRequests,
-  requestedMaterialIds,
-} from '#domain/model/exam/facilitator-rules.js';
-import { problemUnits, type ProblemUnit } from '#domain/model/exam/problem-document.js';
+  answerRuleOf,
+  composeFacilitatorAnswer,
+  EMPTY_MATCH,
+  type FacilitatorMatch,
+  matchByTerms,
+  matcherPrompt,
+  parseMatcherReply,
+} from '#domain/model/exam/facilitator-answer.js';
+import { findMaterial, remainingMaterialRequests, requestedMaterialIds } from '#domain/model/exam/facilitator-rules.js';
 import { BLOCKED_TOPIC_ID, TRAP_TOPIC_ID } from '#domain/model/exam/question-topics.js';
 import { BLOCK_MESSAGES, detectBlockReason } from '#domain/model/assistant/safety-filter.js';
-import { composeProblemAnswer } from '#domain/model/exam/problem-unit-match.js';
 import { LLM_CLIENT, type LlmClient } from '#domain/repository/assistant/llm-client.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
@@ -26,16 +26,17 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 import { assertSessionOpen, assertStageUnlocked } from '#domain/model/exam/session-rules.js';
 
-import { problemDocumentOf } from './problem-view.js';
+import { answerableItemsOf, blockedItemIdsOf, discoverableSectionsOf } from './problem-view.js';
 import { ProblemUnitPicker } from './problem-unit-picker.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
 const MAX_QUESTION_LENGTH = 1000;
-const NO_TOPIC = 'NONE';
+const MATCHER_SYSTEM_PROMPT =
+  '너는 코딩 테스트 진행자의 질문 판별기다. 답변 규칙에 따라 ANSWER <id> · TOPIC <id> 줄 또는 NONE 만 출력한다.';
 
 export interface MaterialResult {
   readonly material: MaterialItem;
-  readonly remaining: number;
+  readonly remaining: number | null;
 }
 
 export interface QuestionResult {
@@ -43,14 +44,9 @@ export interface QuestionResult {
   readonly revealedUnitIds: readonly string[];
 }
 
-function stageMaterials(exam: ExamPackage, stage: ExamStage): { items: readonly MaterialItem[]; limit: number } {
+function stageMaterials(exam: ExamPackage, stage: ExamStage): { items: readonly MaterialItem[]; limit: number | null } {
   const script = stage === 'stage1' ? exam.stageOne : exam.stageTwo;
   return { items: script.materials, limit: script.maxMaterialRequests };
-}
-
-function classifierPrompt(items: readonly ClarificationItem[], question: string): string {
-  const topics = items.map((item) => `${item.id}: ${item.topic}`).join('\n');
-  return `주제 목록:\n${topics}\n\n지원자 질문:\n${question}\n\n질문이 가장 잘 맞는 주제 id 하나만 답하라. 어느 주제에도 맞지 않으면 ${NO_TOPIC} 라고만 답하라.`;
 }
 
 @Injectable()
@@ -79,7 +75,7 @@ export class FacilitatorService {
     if (requestedMaterialIds(session, stage).includes(materialId)) {
       return { material, remaining: remainingMaterialRequests(session, stage, limit) };
     }
-    if (remainingMaterialRequests(session, stage, limit) === 0) {
+    if (limit !== null && remainingMaterialRequests(session, stage, limit) === 0) {
       throw new ExamRuleViolationError(`자료는 최대 ${String(limit)}개까지 요청할 수 있습니다.`);
     }
     const record = { stage, materialId, requestedAt: nowIso() };
@@ -95,7 +91,7 @@ export class FacilitatorService {
     if (question === '') {
       throw new ExamRuleViolationError('질문 내용을 입력해 주세요.');
     }
-    const blockReason = detectBlockReason(question, exam.assistantBlockedTerms);
+    const blockReason = detectBlockReason(question, exam.assistantBlockedTerms, blockedItemIdsOf(exam));
     if (blockReason !== null) {
       return this.record(session, { question, topicId: BLOCKED_TOPIC_ID, answer: BLOCK_MESSAGES[blockReason] }, []);
     }
@@ -103,21 +99,26 @@ export class FacilitatorService {
       const answer = await this.picker.naiveTrapAnswer(exam.assistantTraps, question);
       return this.record(session, { question, topicId: TRAP_TOPIC_ID, answer }, []);
     }
-    const topic = await this.classify(exam.stageOne.clarifications, question);
-    const units = await this.picker.pick(problemUnits(problemDocumentOf(exam)), question);
-    const clarification = topic === null ? null : answerFor(topic, question);
-    const answer = composeProblemAnswer(clarification, units) ?? NO_MORE_INFORMATION;
-    return this.record(session, { question, topicId: topic?.id ?? null, answer }, units);
+    const items = answerableItemsOf(exam);
+    const match = await this.match(items, answerRuleOf(exam.stageOne), question);
+    const { answer, topicId, revealedIds } = composeFacilitatorAnswer(items, match);
+    const lockable = new Set(discoverableSectionsOf(exam).flatMap((section) => section.units.map((unit) => unit.id)));
+    return this.record(
+      session,
+      { question, topicId, answer },
+      revealedIds.filter((id) => lockable.has(id)),
+    );
   }
 
   private async record(
     session: ExamSession,
     entry: { question: string; topicId: string | null; answer: string },
-    units: readonly ProblemUnit[],
+    unitIds: readonly string[],
   ): Promise<QuestionResult> {
     const askedAt = nowIso();
     const questionId = await this.sessions.addQuestion(session.id, { ...entry, askedAt });
-    const revealedUnitIds = this.newlyRevealed(session, units);
+    const known = new Set(session.revealedUnits.map((record) => record.unitId));
+    const revealedUnitIds = unitIds.filter((id) => !known.has(id));
     await this.sessions.addProblemReveals(
       session.id,
       revealedUnitIds.map((unitId) => ({ unitId, revealedAt: askedAt, questionId })),
@@ -125,21 +126,14 @@ export class FacilitatorService {
     return { answer: entry.answer, revealedUnitIds };
   }
 
-  private newlyRevealed(session: ExamSession, units: readonly ProblemUnit[]): string[] {
-    const known = new Set(session.revealedUnits.map((record) => record.unitId));
-    return units.map((unit) => unit.id).filter((id) => !known.has(id));
-  }
-
-  private async classify(items: readonly ClarificationItem[], question: string): Promise<ClarificationItem | null> {
-    const byTerms = findClarificationByTerms(items, question);
-    if (byTerms !== null || !this.llm.isConfigured()) {
-      return byTerms;
+  private async match(items: readonly ClarificationItem[], rule: string, question: string): Promise<FacilitatorMatch> {
+    if (items.length === 0) {
+      return EMPTY_MATCH;
     }
-    const reply = await this.llm.complete(
-      '너는 코딩 테스트 진행자의 질문 분류기다. 주제 id 하나 또는 NONE 만 출력한다.',
-      classifierPrompt(items, question),
-    );
-    const topicId = reply.trim().split(/\s+/)[0] ?? NO_TOPIC;
-    return items.find((item) => item.id === topicId) ?? null;
+    if (!this.llm.isConfigured()) {
+      return matchByTerms(items, question);
+    }
+    const reply = await this.llm.complete(MATCHER_SYSTEM_PROMPT, matcherPrompt(items, rule, question));
+    return parseMatcherReply(items, reply);
   }
 }

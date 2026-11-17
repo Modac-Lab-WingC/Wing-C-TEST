@@ -24,7 +24,14 @@ export function useAssistantPanelState(
   const [tab, setTab] = useState<AssistantTab>('coding');
   const [drafts, setDrafts] = useState<AssistantDrafts>(EMPTY_DRAFTS);
   const chat = useAssistantChat(options);
-  const problem = useProblemQuestions(options.session, onSessionChanged);
+  const questions = useProblemQuestions(options.session, onSessionChanged);
+  const problem = {
+    ...questions,
+    takeHint: () => {
+      setTab('problem');
+      return questions.takeHint();
+    },
+  };
 
   const setDraft = useCallback((target: AssistantTab, value: string) => {
     setDrafts((prev) => (prev[target] === value ? prev : { ...prev, [target]: value }));

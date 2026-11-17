@@ -4,6 +4,7 @@ import { LoaderCircle, MessageSquareText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AssistantPanel } from '@/features/exam/components/assistant-panel';
+import { ApiPreviewPanel } from '@/features/exam/components/api-preview-panel';
 import { BottomPanel, type BottomTab } from '@/features/exam/components/bottom-panel';
 import { EditorPane } from '@/features/exam/components/editor-pane';
 import { ExamHeader, type AssistantLayout } from '@/features/exam/components/exam-header';
@@ -16,10 +17,12 @@ import { useAssistantPanelState } from '@/features/exam/hooks/use-assistant-pane
 import { useAutosave } from '@/features/exam/hooks/use-autosave';
 import { useExamActions, type ExamActions } from '@/features/exam/hooks/use-exam-actions';
 import { useExamSession } from '@/features/exam/hooks/use-exam-session';
-import { usePreview, type PreviewState } from '@/features/exam/hooks/use-preview';
-import { useTerminal, type TerminalState } from '@/features/exam/hooks/use-terminal';
+import type { PreviewState } from '@/features/exam/hooks/use-preview';
+import type { TerminalState } from '@/features/exam/hooks/use-terminal';
+import { useWorkbenchTools } from '@/features/exam/hooks/use-workbench-tools';
 import { useWorkspace, type WorkspaceState } from '@/features/exam/hooks/use-workspace';
 import type { ExamSession, ExamStage } from '@/features/exam/types/exam';
+import { apiEndpointsOf } from '@/features/exam/utils/api-endpoints';
 import { isFinished, isLocked, isStageOneGrading } from '@/features/exam/utils/stage-labels';
 
 const QUESTION_SIZE = '25%';
@@ -82,6 +85,23 @@ function useAssistantPanel(session: ExamSession, workspace: WorkspaceState, relo
   return <AssistantPanel session={session} state={state} />;
 }
 
+function previewPanel(session: ExamSession, preview: PreviewState): ReactNode {
+  if (!session.workspace.preview) {
+    return null;
+  }
+  if (session.workspace.kind !== 'backend') {
+    return <PreviewPanel preview={preview} />;
+  }
+  return (
+    <ApiPreviewPanel
+      sessionId={session.id}
+      preview={preview}
+      endpoints={apiEndpointsOf(session.problem)}
+      runCommand={session.workspace.terminalCommands.find((command) => command.includes('bootRun')) ?? null}
+    />
+  );
+}
+
 function bottomPanels(
   session: ExamSession,
   actions: ExamActions,
@@ -98,7 +118,7 @@ function bottomPanels(
       />
     ),
     terminal: <TerminalPanel terminal={terminal} commands={session.workspace.terminalCommands} />,
-    preview: session.workspace.preview ? <PreviewPanel preview={preview} /> : null,
+    preview: previewPanel(session, preview),
   };
 }
 
@@ -110,10 +130,9 @@ interface ExamIdeProps {
 
 function ExamIde({ sessionId, session, reload }: ExamIdeProps) {
   const workspace = useWorkspace(sessionId, session.workspace.editableRoots);
-  const terminal = useTerminal(sessionId, workspace.saveAll);
   const [bottomTab, setBottomTab] = useState<BottomTab>('results');
   const actions = useExamActions(sessionId, workspace, reload);
-  const preview = usePreview(sessionId, workspace.saveAll);
+  const { preview, terminal } = useWorkbenchTools(session, workspace.saveAll);
   const [layout, setLayout] = useState<AssistantLayout>('integrated');
   const [viewStage, setViewStage] = useState<ExamStage | null>(null);
   const autosave = useAutosave(workspace, actions.clearSaveError);

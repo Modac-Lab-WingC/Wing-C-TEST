@@ -23,8 +23,8 @@ export interface MaterialItem extends MaterialSummary {
 export interface StageMaterials {
   available: MaterialSummary[];
   received: MaterialItem[];
-  remaining: number;
-  limit: number;
+  remaining: number | null;
+  limit: number | null;
 }
 
 export interface StageTwo {
@@ -58,6 +58,7 @@ export interface HintBudget {
   limit: number;
   used: number;
   remaining: number;
+  available: number;
 }
 
 export interface ProblemView {
@@ -156,12 +157,29 @@ export interface TerminalResult {
   exitCode: number;
   output: string;
   durationMs: number;
+  serverStarted: boolean;
 }
 
 export interface PreviewServer {
   baseUrl: string;
   defaultPath: string;
   expiresAt: string;
+  api: boolean;
+}
+
+export type PreviewMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface PreviewRequest {
+  method: PreviewMethod;
+  path: string;
+  body: string | null;
+}
+
+export interface PreviewResponse {
+  status: number;
+  contentType: string | null;
+  body: string;
+  durationMs: number;
 }
 
 export interface AssistantHistoryEntry {

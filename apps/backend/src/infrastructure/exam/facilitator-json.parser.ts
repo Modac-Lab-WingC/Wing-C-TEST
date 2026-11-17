@@ -11,15 +11,19 @@ function toMaterial(value: unknown): MaterialItem {
   return { id: asString(item.id), title: asString(item.title), content: asString(item.content) };
 }
 
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
 function toClarification(value: unknown): ClarificationItem {
   const item = asRecord(value);
-  const hint = item.answer_hint;
   return {
     id: asString(item.id),
     topic: asString(item.topic),
     matchTerms: asArray(item.match_terms).map(asString),
     answer: asString(item.answer),
-    answerHint: typeof hint === 'string' ? hint : null,
+    answerHint: textOrNull(item.answer_hint),
+    askWhen: textOrNull(item.ask_when),
   };
 }
 
@@ -29,9 +33,11 @@ export function parseStageOne(facilitator: unknown): StageOneScript {
   const clarifications = asRecord(stage.clarifications);
   return {
     timeLimitMin: asNumber(stage.time_limit_min),
-    maxMaterialRequests: asNumber(materials.max_requests),
+    maxMaterialRequests: null,
     materials: asArray(materials.items).map(toMaterial),
     clarifications: asArray(clarifications.items).map(toClarification),
+    facts: asArray(stage.facts).map(toClarification),
+    answerRule: asString(clarifications.rule),
   };
 }
 
@@ -42,7 +48,7 @@ export function parseStageTwo(facilitator: unknown): StageTwoScript {
     timeLimitMin: asNumber(stage.time_limit_min),
     scenario: asString(stage.scenario),
     deliverables: asArray(stage.deliverables).map(asString),
-    maxMaterialRequests: asNumber(materials.max_requests),
+    maxMaterialRequests: null,
     materials: asArray(materials.items).map(toMaterial),
   };
 }
