@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { In, QueryFailedError, Repository } from 'typeorm';
 
 import type {
   NewProcessScoring,
@@ -67,6 +67,14 @@ export class TypeOrmProcessScoringRepository implements ProcessScoringRepository
   async latest(sessionId: string): Promise<ProcessScoringRecord | null> {
     const row = await this.rows.findOne({ where: { sessionId }, order: { version: 'DESC' } });
     return row === null ? null : toRecord(row);
+  }
+
+  async latestBySession(sessionIds: readonly string[]): Promise<ReadonlyMap<string, ProcessScoringRecord>> {
+    if (sessionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.rows.find({ where: { sessionId: In([...sessionIds]) }, order: { version: 'ASC' } });
+    return new Map(rows.map((row) => [row.sessionId, toRecord(row)]));
   }
 
   private async insertNextVersion(scoring: NewProcessScoring): Promise<ProcessScoringRecord> {

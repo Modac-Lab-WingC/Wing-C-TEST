@@ -8,13 +8,18 @@ import type {
   ReportTimelineKind,
 } from '#domain/model/report/report-timeline.js';
 import type {
-  AiScoringResponse,
   ConfirmedScoreResponse,
   FollowUpResponse,
-  InterviewQuestionResponse,
   RubricScoreResponse,
   SummaryScoreResponse,
 } from '#presentation/dto/report/report-score-response.dto.js';
+import {
+  eventSummariesOf,
+  type ProcessScoringResponse,
+  toProcessScoringResponse,
+  toProcessSummaryScores,
+  toProcessTotalScore,
+} from '#presentation/dto/report/report-scoring-response.dto.js';
 
 export interface ReportSummaryResponse {
   sessionId: string;
@@ -24,6 +29,7 @@ export interface ReportSummaryResponse {
   taskTitle: string;
   resultScores: SummaryScoreResponse[];
   processScores: SummaryScoreResponse[];
+  processTotal: number | null;
 }
 
 export interface TimelineEventResponse {
@@ -32,6 +38,7 @@ export interface TimelineEventResponse {
   stage: ReportStage;
   kind: ReportTimelineKind;
   title: string;
+  summary?: string;
   detail?: string;
 }
 
@@ -46,7 +53,7 @@ export interface SubmissionResponse {
   hiddenTotal: number;
 }
 
-export interface CandidateReportResponse {
+export interface CandidateReportResponse extends ProcessScoringResponse {
   sessionId: string;
   displayId: string;
   candidateId: string;
@@ -55,17 +62,26 @@ export interface CandidateReportResponse {
   task: ReportTask;
   submissions: SubmissionResponse[];
   resultScores: RubricScoreResponse[];
-  processScores: RubricScoreResponse[];
-  aiScoring: AiScoringResponse | null;
   confirmedScores: ConfirmedScoreResponse[] | null;
   followUps: FollowUpResponse[];
-  interviewQuestions: InterviewQuestionResponse[];
   timeline: TimelineEventResponse[];
 }
 
-function toTimelineEventResponse(event: ReportTimelineEvent): TimelineEventResponse {
+function toTimelineEventResponse(
+  event: ReportTimelineEvent,
+  summaries: ReadonlyMap<string, string>,
+): TimelineEventResponse {
   const { eventId, t, stage, kind, title, detail } = event;
-  return detail === null ? { eventId, t, stage, kind, title } : { eventId, t, stage, kind, title, detail };
+  const summary = summaries.get(eventId);
+  return {
+    eventId,
+    t,
+    stage,
+    kind,
+    title,
+    ...(summary === undefined ? {} : { summary }),
+    ...(detail === null ? {} : { detail }),
+  };
 }
 
 function toSubmissionResponse(submission: ReportSubmissionEntry): SubmissionResponse {
@@ -81,11 +97,13 @@ export function toReportSummaryResponse(view: ReportSummaryView): ReportSummaryR
     jobTitle: view.examInfo.job.title,
     taskTitle: view.examInfo.task.title,
     resultScores: [],
-    processScores: [],
+    processScores: toProcessSummaryScores(view.scoring),
+    processTotal: toProcessTotalScore(view.scoring),
   };
 }
 
 export function toCandidateReportResponse(view: CandidateReportView): CandidateReportResponse {
+  const summaries = eventSummariesOf(view.scoring);
   return {
     sessionId: view.session.sessionId,
     displayId: view.displayId,
@@ -95,11 +113,9 @@ export function toCandidateReportResponse(view: CandidateReportView): CandidateR
     task: view.examInfo.task,
     submissions: view.timeline.submissions.map(toSubmissionResponse),
     resultScores: [],
-    processScores: [],
-    aiScoring: null,
+    ...toProcessScoringResponse(view.scoring),
     confirmedScores: null,
     followUps: [],
-    interviewQuestions: [],
-    timeline: view.timeline.events.map(toTimelineEventResponse),
+    timeline: view.timeline.events.map((event) => toTimelineEventResponse(event, summaries)),
   };
 }

@@ -6,6 +6,7 @@ import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflec
 import { REPORT_DISPLAY_NUMBER_REPOSITORY } from '#domain/repository/report/report-display-number.repository.js';
 import { REPORT_EXAM_INFO_REPOSITORY } from '#domain/repository/report/report-exam-info.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
+import { PROCESS_SCORING_REPOSITORY } from '#domain/repository/scoring/process-scoring.repository.js';
 import { ExamLogRowsLoader } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
 import { TypeOrmReflectionQuestionReader } from '#infrastructure/persistence/evaluation/typeorm-reflection-question.reader.js';
 import { ExamReflectionQuestionOrmEntity } from '#infrastructure/persistence/exam/exam-reflection-question.orm-entity.js';
@@ -15,11 +16,18 @@ import { ReportDisplayNumberOrmEntity } from '#infrastructure/persistence/report
 import { TypeOrmReportDisplayNumberRepository } from '#infrastructure/persistence/report/typeorm-report-display-number.repository.js';
 import { TypeOrmReportExamInfoRepository } from '#infrastructure/persistence/report/typeorm-report-exam-info.repository.js';
 import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/report/typeorm-report-record.repository.js';
+import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/process-scoring.orm-entity.js';
+import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
 import { ReportController } from '#presentation/controller/report/report.controller.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ReportDisplayNumberOrmEntity, ExamTaskBuildOrmEntity, ExamReflectionQuestionOrmEntity]),
+    TypeOrmModule.forFeature([
+      ReportDisplayNumberOrmEntity,
+      ExamTaskBuildOrmEntity,
+      ExamReflectionQuestionOrmEntity,
+      ProcessScoringOrmEntity,
+    ]),
   ],
   controllers: [ReportController],
   providers: [
@@ -29,6 +37,7 @@ import { ReportController } from '#presentation/controller/report/report.control
     { provide: REPORT_EXAM_INFO_REPOSITORY, useClass: TypeOrmReportExamInfoRepository },
     { provide: REPORT_DISPLAY_NUMBER_REPOSITORY, useClass: TypeOrmReportDisplayNumberRepository },
     { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
+    { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
     ReportService,
   ],
 })

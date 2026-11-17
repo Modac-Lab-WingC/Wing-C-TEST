@@ -20,6 +20,7 @@ export interface TimelineEvent {
   stage: ExamStage;
   kind: TimelineKind;
   title: string;
+  summary?: string;
   detail?: string;
 }
 
@@ -64,6 +65,7 @@ export interface ConfirmedScore {
 
 export interface AiScoringMeta {
   version: number;
+  status: 'scored' | 'failed';
   model: string;
   promptVersion: string;
   scoredAt: string;
@@ -80,6 +82,17 @@ export interface InterviewQuestion {
   evidenceIds: string[];
 }
 
+export interface ProcessTotal {
+  score: number | null;
+  heldCount: number;
+}
+
+export interface AiCommunication {
+  pass: boolean | null;
+  reason: string;
+  evidenceIds: string[];
+}
+
 export interface CandidateReport {
   sessionId: string;
   displayId: string;
@@ -90,6 +103,8 @@ export interface CandidateReport {
   submissions: SubmissionResult[];
   resultScores: RubricScore[];
   processScores: RubricScore[];
+  processTotal: ProcessTotal | null;
+  aiCommunication: AiCommunication | null;
   aiScoring: AiScoringMeta | null;
   confirmedScores: ConfirmedScore[] | null;
   followUps: FollowUp[];
@@ -111,4 +126,5 @@ export interface CandidateSummary {
   taskTitle: string;
   resultScores: SummaryScore[];
   processScores: SummaryScore[];
+  processTotal: number | null;
 }

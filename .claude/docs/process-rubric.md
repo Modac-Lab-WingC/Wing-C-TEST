@@ -295,6 +295,28 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 
 코드: 저장 `application/service/scoring/process-scoring-recorder.ts` (`recordCompletion`, `recordFailure`), 저장소 `infrastructure/persistence/scoring/`, 마이그레이션 `1794936179521-create-process-scorings`. 총점(n/100)은 저장하지 않고 리포트 API 에서 `result` 의 1~5점으로 계산한다.
 
+#### 자동 채점
+
+`POST /api/exam-sessions/{sessionId}/reflection/complete` 가 후속 질문 답을 처음 제출 처리한 경우에만 `ProcessScoringService.start(sessionId)` 를 부른다(`reflection.service.ts`). 응답은 채점을 기다리지 않는다.
+
+```
+complete → answeredAt 기록 → 200 응답
+         └ (뒤에서) ProcessScoringService.score()
+              1. ScoringInputCollector.collect()      채점 입력
+              2~3. ScoringLlmRequester.request()      프롬프트 → Gemini
+              4~5. ProcessScoringRecorder             검사 → process_scorings 저장
+```
+
+| 상황                                         | 처리                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| 같은 세션 채점이 이미 돌고 있음              | 새로 시작하지 않음                                                    |
+| Gemini 503·429·5xx, 시간 초과, 네트워크 오류 | 15초, 30초 뒤 다시 시도 (최대 3번). 3번째도 실패하면 `failed` 로 저장 |
+| 응답 검사 오류                               | 다시 시도. 3번째 응답은 검사 결과와 상관없이 저장(실패면 `failed`)    |
+| 키 없음 등 다시 해도 안 되는 오류            | 바로 `failed` 로 저장                                                 |
+| 채점 입력을 못 읽음 (과제를 찾을 수 없음 등) | 저장하지 않고 서버 로그에만 남김                                      |
+
+한계: 채점 중 서버가 꺼지면 그 채점은 사라진다. 다시 채점하는 API(예정)로 보완한다.
+
 ### 2) 리포트 API 응답 (서버 → admin-fe)
 
 `GET /api/admin/reports/{sessionId}` 응답 중 과정 평가 칸만 보인 것이다.
@@ -312,19 +334,30 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
   ],
   "processTotal": { "score": 79, "heldCount": 0 },
   "aiCommunication": { "pass": true, "reason": "1~2문장", "evidenceIds": ["e-03"] },
-  "aiScoring": { "version": 1, "model": "gemini-3.8-flash", "promptVersion": "…", "scoredAt": "2026-…" },
+  "aiScoring": {
+    "version": 1,
+    "status": "scored",
+    "model": "gemini-3.8-flash",
+    "promptVersion": "…",
+    "scoredAt": "2026-…"
+  },
   "interviewQuestions": [{ "question": "…", "evidenceIds": ["e-05"] }]
 }
 ```
 
-서버가 AI 채점 출력(1번 JSON)에 덧붙이는 칸:
+서버가 AI 채점 출력(1번 JSON)에 덧붙이는 칸 (구현: `presentation/dto/report/report-scoring-response.dto.ts`):
 
-| 칸                      | 어디서 오나                                    | 지금 DTO 에 |
-| ----------------------- | ---------------------------------------------- | ----------- |
-| `processScores[].label` | 이 평가표의 역량 이름                          | 있음        |
-| `processTotal`          | 위 "총점" 계산. `heldCount` 는 판정 보류 개수  | 없음 (추가) |
-| `aiScoring`             | 채점 버전, 모델 이름, 프롬프트 버전, 채점 시각 | 있음        |
-| `aiCommunication`       | 1) 그대로                                      | 없음 (추가) |
+| 칸                      | 어디서 오나                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `processScores[].label` | 이 평가표의 역량 이름 (`criterionLabel`)                                                                 |
+| `processTotal`          | 위 "총점" 계산 (`domain/model/scoring/process-total.ts`). `heldCount` 는 판정 보류 개수                  |
+| `aiScoring`             | 최신 `process_scorings` 행의 `version`, `status`(`scored`/`failed`), 모델 이름, 프롬프트 버전, 저장 시각 |
+| `aiCommunication`       | 1) 그대로                                                                                                |
+| `timeline[].summary`    | 1) 의 `eventSummaries`. 화면 요약 탭에서 `title` 대신 보여 준다                                          |
+
+- 리포트는 세션의 가장 큰 `version` 한 줄만 쓴다. 그 줄이 `failed` 면 점수 칸은 비우고 `aiScoring.status = failed` 만 보낸다(화면: "AI 채점 실패 · 다시 채점이 필요합니다").
+- 목록 API(`GET /api/admin/reports`)는 `processScores`(역량별 1~5점)와 `processTotal`(n/100 숫자)만 보낸다.
+- 상태(`status`)는 최신 채점이 `scored` 면 `scored`(채점 완료), 아니면 제출 여부에 따라 `submitted`/`in_progress`.
 
 `aiScore` 라는 이름은 면접관이 확정한 점수(`confirmedScores`)와 구분하려고 리포트 DTO 가 이미 쓰는 이름이다.
 
