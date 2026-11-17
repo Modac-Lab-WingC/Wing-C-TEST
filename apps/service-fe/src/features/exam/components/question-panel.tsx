@@ -3,6 +3,7 @@ import { cn } from '@wing/ui/lib/utils';
 import { Lock } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
+import { DiscoveredProblem } from '@/features/exam/components/discovered-problem';
 import { MaterialPanel } from '@/features/exam/components/material-panel';
 import { ProblemPanel } from '@/features/exam/components/problem-panel';
 import { useProblemReveals } from '@/features/exam/hooks/use-problem-reveals';
@@ -20,7 +21,7 @@ interface QuestionPanelProps {
   assistantTab: ReactNode;
 }
 
-type LeftTab = 'problem' | 'materials' | 'assistant';
+type LeftTab = 'problem' | 'definition' | 'materials' | 'assistant';
 
 interface StageView {
   problem: string | null;
@@ -120,7 +121,7 @@ function TabBody({ value, children }: { value: string; children: ReactNode }) {
 }
 
 function toLeftTab(value: string): LeftTab {
-  if (value === 'materials' || value === 'assistant') {
+  if (value === 'definition' || value === 'materials' || value === 'assistant') {
     return value;
   }
   return 'problem';
@@ -130,7 +131,9 @@ export function QuestionPanel({ session, stage, onStageChange, onChanged, assist
   const [selectedTab, setTab] = useState<LeftTab>('problem');
   const tab = selectedTab === 'assistant' && assistantTab === null ? 'problem' : selectedTab;
   const view = viewOf(session, stage);
-  const reveals = useProblemReveals(session.problem, tab === 'problem' && view.problem === null);
+  const reveals = useProblemReveals(session.problem, tab === 'definition');
+  const receivedHints = session.questions.filter((item) => item.hint).map((item) => item.answer);
+  const hasDefinition = session.problem.discoverable.length > 0 || receivedHints.length > 0;
   return (
     <div className="flex h-full flex-col">
       <StageSwitcher session={session} stage={stage} onChange={onStageChange} />
@@ -142,22 +145,30 @@ export function QuestionPanel({ session, stage, onStageChange, onChanged, assist
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <TabsList variant="line" className="w-full justify-start border-b px-2">
-          <TabsTrigger value="problem">
-            문제
-            {reveals.hasUnseen && (
-              <span className="size-1.5 rounded-full bg-primary" aria-label="새로 알아낸 문제 정의가 있습니다" />
-            )}
-          </TabsTrigger>
+          <TabsTrigger value="problem">문제</TabsTrigger>
+          {hasDefinition && (
+            <TabsTrigger value="definition">
+              문제 정의
+              {reveals.hasUnseen && (
+                <span className="size-1.5 rounded-full bg-primary" aria-label="새로 알아낸 문제 정의가 있습니다" />
+              )}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="materials">자료</TabsTrigger>
           {assistantTab !== null && <TabsTrigger value="assistant">AI 도우미</TabsTrigger>}
         </TabsList>
         <TabBody value="problem">
-          {view.problem === null ? (
-            <ProblemPanel problem={session.problem} freshIds={reveals.freshIds} />
-          ) : (
-            <MarkdownView source={view.problem} />
-          )}
+          {view.problem === null ? <ProblemPanel problem={session.problem} /> : <MarkdownView source={view.problem} />}
         </TabBody>
+        {hasDefinition && (
+          <TabBody value="definition">
+            <DiscoveredProblem
+              sections={session.problem.discoverable}
+              hints={receivedHints}
+              freshIds={reveals.freshIds}
+            />
+          </TabBody>
+        )}
         <TabBody value="materials">
           <MaterialPanel
             sessionId={session.id}
