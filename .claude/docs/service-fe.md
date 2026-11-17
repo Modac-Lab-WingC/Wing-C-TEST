@@ -42,3 +42,7 @@
 | `exam`   | 과제 목록·응시 화면 — 질문·파일 트리·Monaco·테스트·AI 도우미 · 최종 제출 후 마무리 질문 3~4개 |
 
 화면·feature 를 추가하면 이 표를 갱신한다.
+
+## 코드 에디터 하이라이트
+
+응시 화면 에디터(`shared/ui/code-editor.tsx`)는 Monaco 위에 Shiki(`@shikijs/monaco`)의 TextMate 문법을 얹어 VS Code Dark+/Light+ 색으로 칠한다(`shared/utils/monaco-highlighter.ts`). Shiki 는 에디터가 처음 뜰 때 지연 로드되고, 그 전까지는 Monaco 기본 테마(`vs-dark`/`vs`)로 보인다. Monaco 언어 id(`typescript`·`javascript`)는 그대로 두어 TS 자동완성·문법 오류 표시를 유지하고, 토큰화만 Shiki 의 `tsx`·`jsx` 문법으로 바꿔 JSX 태그·속성을 구분한다. Shiki 가 맡는 언어는 `SHIKI_LANGUAGE_BY_MONACO_LANGUAGE` 에 있고, 나머지는 Monaco 내장 Monarch 로 칠한다.
