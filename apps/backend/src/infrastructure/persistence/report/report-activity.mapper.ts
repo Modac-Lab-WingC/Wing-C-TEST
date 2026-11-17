@@ -1,11 +1,13 @@
 import type { ReflectionQuestionRecord } from '#domain/entity/evaluation/reflection-question.entity.js';
 import type {
   ReportActivityRecord,
+  ReportEventTag,
   ReportSessionRecord,
   ReportStage,
   ReportSubmissionRecord,
 } from '#domain/entity/report/report-record.entity.js';
 import { asArray, asRecord, asString } from '#domain/model/common/json-value.js';
+import { BLOCKED_TOPIC_ID, HINT_TOPIC_ID, TRAP_TOPIC_ID } from '#domain/model/exam/question-topics.js';
 import type { ExamLogRows } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
 import type { ExamAssistantTurnOrmEntity } from '#infrastructure/persistence/exam/exam-assistant-turn.orm-entity.js';
 import type { ExamSessionOrmEntity } from '#infrastructure/persistence/exam/exam-session.orm-entity.js';
@@ -23,6 +25,12 @@ const REFLECTION_KIND_LABELS: Readonly<Partial<Record<string, string>>> = {
   design: '설계 이유',
   ai_collaboration: 'AI 활용',
   prevention: '장애 예방',
+};
+
+const QUESTION_TAGS: Readonly<Partial<Record<string, ReportEventTag>>> = {
+  [HINT_TOPIC_ID]: 'hint',
+  [TRAP_TOPIC_ID]: 'trap_answer',
+  [BLOCKED_TOPIC_ID]: 'blocked',
 };
 
 function toStage(value: string): ReportStage {
@@ -88,7 +96,7 @@ function stageAt(session: ExamSessionOrmEntity, at: Date): ReportStage {
 }
 
 function replyActivities(turn: ExamAssistantTurnOrmEntity, response: Record<string, unknown>): ReportActivityRecord[] {
-  const base = { stage: toStage(turn.stage), occurredAt: turn.createdAt };
+  const base = { stage: toStage(turn.stage), occurredAt: turn.createdAt, tag: null };
   const reply = asString(response.reply);
   if (turn.blocked) {
     const reason = asString(response.blockReason);
@@ -120,6 +128,7 @@ function turnActivities(turn: ExamAssistantTurnOrmEntity): ReportActivityRecord[
     occurredAt: turn.createdAt,
     title,
     detail: textBeyondTitle(title, message),
+    tag: null,
   };
   return [question, ...replyActivities(turn, asRecord(payload.response))];
 }
@@ -134,6 +143,7 @@ export function toReportActivities(
     occurredAt: row.requestedAt,
     title: `${row.materialId} ${materialTitles.get(row.materialId) ?? ''}`.trim(),
     detail: null,
+    tag: null,
   }));
   const questions = rows.questions.map((row): ReportActivityRecord => {
     const title = summaryLine(row.question);
@@ -143,6 +153,7 @@ export function toReportActivities(
       occurredAt: row.askedAt,
       title,
       detail: questionWithAnswer(title, row.question, row.answer),
+      tag: row.topicId === null ? null : (QUESTION_TAGS[row.topicId] ?? null),
     };
   });
   const turns = rows.turns.filter((turn) => turn.channel === CODING_CHANNEL).flatMap(turnActivities);
@@ -163,6 +174,7 @@ function toReflectionActivity(record: ReflectionQuestionRecord, answeredAt: Date
     occurredAt: answeredAt,
     title,
     detail: questionWithAnswer(title, record.question, record.answer ?? ''),
+    tag: null,
   };
 }
 

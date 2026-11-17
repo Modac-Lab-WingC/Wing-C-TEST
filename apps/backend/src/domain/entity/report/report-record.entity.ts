@@ -9,6 +9,8 @@ export type ReportActivityKind =
   | 'assistant_code_edit'
   | 'reflection_answer';
 
+export type ReportEventTag = 'hint' | 'trap_answer' | 'blocked';
+
 export interface ReportSessionRecord {
   readonly sessionId: string;
   readonly examId: string;
@@ -33,6 +35,7 @@ export interface ReportActivityRecord {
   readonly occurredAt: Date;
   readonly title: string;
   readonly detail: string | null;
+  readonly tag: ReportEventTag | null;
 }
 
 export interface ReportSessionRecords {
