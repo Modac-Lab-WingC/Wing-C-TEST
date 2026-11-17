@@ -3,12 +3,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ExamStage } from '#domain/entity/exam/exam-session.entity.js';
 import { applyFinalSubmission, assertCanSubmit, withLastCheck } from '#domain/model/exam/session-rules.js';
 import { startsStageOneGrading } from '#domain/model/exam/stage-one-grading.js';
-import {
-  buildTerminalAllowlist,
-  parseTerminalCommand,
-  terminalHelp,
-  type TerminalResult,
-} from '#domain/model/exam/terminal-commands.js';
 import type { PublicCheckReportView, TestRunReport } from '#domain/model/exam/test-report.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
@@ -48,28 +42,6 @@ export class ExamRunService {
   async runTests(sessionId: string): Promise<TestRunReport> {
     const { exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     return this.runner.runTests(exam, sessionId);
-  }
-
-  async runCommand(sessionId: string, input: string): Promise<TerminalResult> {
-    const { exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
-    const command = input.trim();
-    const allowlist = buildTerminalAllowlist(exam.workspace);
-    const help = terminalHelp(allowlist);
-    if (command === 'help') {
-      return { command, exitCode: 0, output: help, durationMs: 0 };
-    }
-    const parsed = parseTerminalCommand(allowlist, command);
-    if (parsed === null) {
-      return {
-        command,
-        exitCode: 127,
-        output: `허용되지 않은 명령입니다: ${command}\n\n${help}`,
-        durationMs: 0,
-      };
-    }
-    const outcome = await this.runner.exec(exam, sessionId, parsed.argv);
-    const output = parsed.notice === null ? outcome.output : `${parsed.notice}\n\n${outcome.output}`;
-    return { command, exitCode: outcome.exitCode, output, durationMs: outcome.durationMs };
   }
 
   async checkPublic(sessionId: string): Promise<PublicCheckReportView> {

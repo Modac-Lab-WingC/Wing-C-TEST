@@ -1,7 +1,10 @@
 import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamSession, LastCheckRecord } from '#domain/entity/exam/exam-session.entity.js';
+import type { ClarificationItem } from '#domain/entity/exam/exam-package.entity.js';
+import { facilitatorItems, lockedReadmeItems, referenceableItemIds } from '#domain/model/exam/facilitator-answer.js';
 import {
   acceptanceUnits,
+  type DiscoverableSection,
   parseProblemDocument,
   type ProblemDocument,
   type VisibleSection,
@@ -31,6 +34,18 @@ export function problemDocumentOf(exam: ExamPackage): ProblemDocument {
   return parseProblemDocument(exam.readme, exam.discoverableSections);
 }
 
+export function answerableItemsOf(exam: ExamPackage): ClarificationItem[] {
+  return [...facilitatorItems(exam.stageOne), ...lockedReadmeItems(problemDocumentOf(exam))];
+}
+
+export function blockedItemIdsOf(exam: ExamPackage): string[] {
+  return referenceableItemIds(exam.stageOne, problemDocumentOf(exam));
+}
+
+export function discoverableSectionsOf(exam: ExamPackage): readonly DiscoverableSection[] {
+  return problemDocumentOf(exam).discoverable;
+}
+
 function revealedAtById(session: ExamSession): Map<string, string> {
   return new Map(session.revealedUnits.map((record) => [record.unitId, record.revealedAt]));
 }
@@ -41,7 +56,7 @@ export function toProblemView(exam: ExamPackage, session: ExamSession): ProblemV
   return {
     intro: document.intro,
     visibleSections: document.visibleSections,
-    discoverable: document.discoverable.map((section) => ({
+    discoverable: discoverableSectionsOf(exam).map((section) => ({
       section: section.title,
       total: section.units.length,
       revealed: section.units.flatMap((unit) => {

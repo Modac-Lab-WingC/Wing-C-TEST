@@ -75,10 +75,9 @@ export function CodingAgentChat({ session, chat, problem: hint, draft, onDraftCh
       </div>
       {hint.error !== null && <p className="px-3 pt-2 text-xs text-destructive">오류: {hint.error}</p>}
       <ProblemHintPicker
-        sections={session.problem.discoverable}
         hints={session.hints}
         disabled={finished || pending || hint.pendingQuestion !== null}
-        onTake={(section) => void hint.takeHint(section)}
+        onTake={() => void hint.takeHint()}
       />
       <ChatComposer
         value={draft}

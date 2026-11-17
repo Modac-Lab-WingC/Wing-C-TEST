@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
+import type { ForbiddenCondition } from '#domain/model/assistant/implementation-guard.js';
 import {
   type BlockReason,
   BLOCK_MESSAGES,
@@ -13,11 +14,13 @@ import { LLM_CLIENT, type LlmClient, type LlmTurn } from '#domain/repository/ass
 import { assertSessionOpen } from '#domain/model/exam/session-rules.js';
 
 import { toSessionView } from '../exam/exam-views.js';
+import { blockedItemIdsOf } from '../exam/problem-view.js';
 import type { SessionContext } from '../exam/session-access.js';
 
 import { buildSystemPrompt, ASSISTANT_TOOLS } from './assistant-prompt.js';
 import { AssistantSessionGateway, type AssistantHistoryEntry } from './assistant-session-gateway.js';
 import { AssistantToolbox, type FileEdit, type ToolboxRun } from './assistant-toolbox.js';
+import { ImplementationGuardService } from './implementation-guard.service.js';
 
 const MAX_HISTORY_TURNS = 20;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -42,6 +45,12 @@ function withActiveFile(message: string, activeFile: string | null, content: str
   }
   const body = content === null ? '' : `\n\n현재 내용:\n\`\`\`\n${content.slice(0, MAX_CONTEXT_FILE_LENGTH)}\n\`\`\``;
   return `${message}\n\n(지원자가 지금 에디터에서 연 파일: ${activeFile})${body}`;
+}
+
+interface TurnInput {
+  readonly request: AssistantRequest;
+  readonly message: string;
+  readonly conditions: readonly ForbiddenCondition[];
 }
 
 interface TurnAudit {
@@ -81,6 +90,7 @@ export class AssistantService {
     private readonly gateway: AssistantSessionGateway,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
     private readonly toolbox: AssistantToolbox,
+    private readonly guard: ImplementationGuardService,
   ) {}
 
   history(sessionId: string): Promise<AssistantHistoryEntry[]> {
@@ -91,7 +101,7 @@ export class AssistantService {
     const message = maskPersonalInfo(request.message.trim().slice(0, MAX_MESSAGE_LENGTH));
     const context = await this.gateway.context(sessionId);
     assertSessionOpen(context.session);
-    const blockReason = detectBlockReason(message, context.exam.assistantBlockedTerms);
+    const blockReason = detectBlockReason(message, context.exam.assistantBlockedTerms, blockedItemIdsOf(context.exam));
     if (blockReason !== null || !this.llm.isConfigured()) {
       const text =
         blockReason === null ? 'AI 도우미가 설정되지 않았습니다 (GEMINI_API_KEY 없음).' : BLOCK_MESSAGES[blockReason];
@@ -107,8 +117,9 @@ export class AssistantService {
       });
       return reply;
     }
-    const run = this.toolbox.begin(sessionId);
-    const generated = await this.callLlm(context, request, message, run);
+    const conditions = this.guard.conditionsFor(context.exam, context.session);
+    const run = this.toolbox.begin(sessionId, this.guard.guardFor(conditions));
+    const generated = await this.callLlm(context, { request, message, conditions }, run);
     const leaked = leaksTrap(generated, context.exam.assistantTraps);
     const text = leaked ? LEAK_REPLACEMENT : generated;
     const reply: AssistantReply = {
@@ -127,12 +138,8 @@ export class AssistantService {
     });
     return reply;
   }
-  private async callLlm(
-    context: SessionContext,
-    request: AssistantRequest,
-    message: string,
-    run: ToolboxRun,
-  ): Promise<string> {
+  private async callLlm(context: SessionContext, input: TurnInput, run: ToolboxRun): Promise<string> {
+    const { request, message, conditions } = input;
     const activeContent = await this.toolbox.readForContext(context.session.id, request.activeFile);
     try {
       return await this.llm.chat(
@@ -141,6 +148,7 @@ export class AssistantService {
             toSessionView(context.session, context.exam),
             context.exam.assistantMode,
             context.exam.assistantTraps,
+            conditions,
           ),
           history: request.history
             .slice(-MAX_HISTORY_TURNS)
