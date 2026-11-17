@@ -27,6 +27,7 @@ import { StageOneResolution } from '#application/service/exam/stage-one-resoluti
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
 import { ProcessScoringRecorder } from '#application/service/scoring/process-scoring-recorder.js';
+import { ProcessScoringService } from '#application/service/scoring/process-scoring.service.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
 import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
 import { ScoringLlmRequester } from '#application/service/scoring/scoring-llm-requester.js';
@@ -185,6 +186,7 @@ function selectExamPackageRepository(
     { provide: SCORING_MODEL_READER, useClass: ConfigScoringModelReader },
     { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
     ProcessScoringRecorder,
+    ProcessScoringService,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
