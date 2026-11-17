@@ -1,6 +1,8 @@
 import Editor from '@monaco-editor/react';
+import { useEffect, useState } from 'react';
 
 import { configureMonaco, languageOf } from '@/shared/utils/monaco-environment';
+import { loadMonacoHighlighter, SHIKI_THEMES } from '@/shared/utils/monaco-highlighter';
 
 configureMonaco();
 
@@ -18,6 +20,22 @@ const MONACO_THEMES = {
 
 export type CodeEditorTheme = keyof typeof MONACO_THEMES;
 
+function useMonacoHighlighterReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void loadMonacoHighlighter().then(() => {
+      if (active) {
+        setReady(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return ready;
+}
+
 interface CodeEditorProps {
   path: string;
   value: string;
@@ -28,12 +46,13 @@ interface CodeEditorProps {
 
 export function CodeEditor({ path, value, readOnly, theme, onChange }: CodeEditorProps) {
   const language = languageOf(path);
+  const highlighterReady = useMonacoHighlighterReady();
   return (
     <Editor
       path={path}
       value={value}
       language={language}
-      theme={MONACO_THEMES[theme]}
+      theme={highlighterReady ? SHIKI_THEMES[theme] : MONACO_THEMES[theme]}
       onChange={(next) => {
         onChange(next ?? '');
       }}
