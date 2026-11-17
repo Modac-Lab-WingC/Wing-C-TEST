@@ -23,9 +23,10 @@ export interface RubricCriterion {
 }
 
 export const COMMUNICATION_RULE = {
-  pass: '코딩 에이전트에 파일·요구사항·제약 같은 맥락을 주고 지시하고, 답을 보고 다시 지시해 고친다.',
-  fail: '맥락 없는 짧은 지시만 반복한다.',
+  pass: '코딩 에이전트에 목표·파일·요구사항·제약 중 하나 이상의 맥락을 주고 지시한다.',
+  fail: '맥락 없는 지시만 한다.',
   evidence: 'candidate_message, assistant_reply. 코딩 에이전트 대화가 없으면 판정 보류(null).',
+  note: 'AI 답을 확인 없이 받아들였는지는 여기서 보지 않고 ③ 검증·판단(verification)에서 본다.',
 } as const;
 
 export const ADAPTATION_SKIPPED_ANCHORS: BehaviorAnchors = {
@@ -67,7 +68,9 @@ export const PROCESS_RUBRIC: readonly RubricCriterion[] = [
       five: '파일·함수 단위로 범위와 지킬 요구사항을 정해 맡기고, 핵심 로직은 직접 확인하겠다는 근거를 밝힌다.',
     },
     evidence: 'candidate_message, assistant_code_edit, reflection_answer(AI 활용)',
-    notes: [],
+    notes: [
+      '코딩 에이전트를 한 번도 쓰지 않았으면 판정 보류(null)가 아니라 1점("전혀 맡기지 않는다")이다. 근거는 AI 활용 후속 질문 답(reflection_answer)이나 최종 제출(submit) 기록을 쓴다.',
+    ],
   },
   {
     id: 'verification',

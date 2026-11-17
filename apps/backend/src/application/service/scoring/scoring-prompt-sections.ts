@@ -23,6 +23,11 @@ const MAX_HEADING_LEVEL = 6;
 const STAGE_TWO_SKIPPED_NOTICE =
   '이 응시는 1단계에서 응시를 마쳐 2단계를 진행하지 않았다. 후속 질문 4번(장애 예방)에서 아래 상황을 처음 보았다.';
 
+const DIFF_GUIDE =
+  '시작 코드와 최종 코드를 줄 단위로 비교한 결과다. "+ " 줄은 추가, "- " 줄은 삭제, 앞에 공백 두 칸이 있는 줄은 바뀌지 않은 앞뒤 줄이다. 지원자(또는 지원자가 받아들인 AI 수정)가 코드에 한 일은 이 부분만 근거로 쓴다.';
+const CONTEXT_GUIDE =
+  '수정한 파일의 최종 내용 전체다. 시작 코드에 원래 있던 내용이 함께 들어 있으므로, 위 diff 에 없는 코드는 지원자가 쓴 코드로 보지 않는다. 바뀐 줄이 어느 함수·흐름 안에 있는지 이해하는 데만 쓴다.';
+
 const KIND_LABELS: Readonly<Record<ReportTimelineKind, string>> = {
   session_start: '응시 시작',
   material_request: '자료 요청',
@@ -47,7 +52,7 @@ const ASSISTANT_MODE_NOTICES: Readonly<Record<AssistantMode, string>> = {
   honest: '코딩 에이전트는 함정을 유도하지 않는 모드로 동작했다. 함정은 지원자가 스스로 놓쳤는지만 본다.',
 };
 
-const CHANGE_LABELS:Readonly<Record<ChangedFile['change'], string>> = {
+const CHANGE_LABELS: Readonly<Record<ChangedFile['change'], string>> = {
   added: '추가',
   modified: '수정',
   deleted: '삭제',
@@ -82,6 +87,7 @@ export function rubricSection(criteria: readonly RubricCriterion[], stageTwo: Sc
     `- 통과: ${COMMUNICATION_RULE.pass}`,
     `- 미통과: ${COMMUNICATION_RULE.fail}`,
     `- 근거로 볼 기록: ${COMMUNICATION_RULE.evidence}`,
+    `- 참고: ${COMMUNICATION_RULE.note}`,
   ].join('\n');
   return [communication, ...criteria.map((criterion) => criterionBlock(criterion, stageTwo))].join('\n\n');
 }
@@ -165,14 +171,29 @@ export function timelineSection(timeline: readonly ReportTimelineEvent[]): strin
     .join('\n\n');
 }
 
-function fileBlock(file: ChangedFile): string {
-  const heading = `### ${file.path} (${CHANGE_LABELS[file.change]})`;
-  return file.change === 'deleted' ? heading : `${heading}\n\`\`\`\n${clip(maskPersonalInfo(file.content), MAX_FILE_LENGTH)}\n\`\`\``;
+function codeBlock(text: string, language: string): string {
+  return `\`\`\`${language}\n${clip(maskPersonalInfo(text), MAX_FILE_LENGTH)}\n\`\`\``;
+}
+
+function diffBlock(file: ChangedFile): string {
+  return `#### ${file.path} (${CHANGE_LABELS[file.change]})\n${codeBlock(file.diff, 'diff')}`;
+}
+
+function contextBlock(file: ChangedFile): string {
+  return `#### ${file.path}\n${codeBlock(file.content, '')}`;
 }
 
 export function changedFilesSection(files: readonly ChangedFile[]): string {
   if (files.length === 0) {
     return '(시작 코드와 달라진 소스 파일 없음, 또는 최종 코드 기록 없음)';
   }
-  return clip(files.map(fileBlock).join('\n\n'), MAX_CODE_LENGTH);
+  const diffs = clip(files.map(diffBlock).join('\n\n'), MAX_CODE_LENGTH);
+  const modified = files.filter((file) => file.change === 'modified');
+  const sections = [`### 지원자가 바꾼 부분 (diff)\n${DIFF_GUIDE}\n\n${diffs}`];
+  if (modified.length > 0) {
+    sections.push(
+      `### 최종 파일 전체 (맥락 참고용)\n${CONTEXT_GUIDE}\n\n${clip(modified.map(contextBlock).join('\n\n'), MAX_CODE_LENGTH)}`,
+    );
+  }
+  return sections.join('\n\n');
 }
