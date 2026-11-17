@@ -2,15 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
-import type {
-  AssistantTurnRecord,
-  SessionIndexRecord,
-  SubmissionRecord,
+import {
+  type AssistantChannel,
+  type AssistantTurnRecord,
+  type PendingSubmissionRecord,
+  type SubmissionGradeRecord,
+  type SubmissionRecord,
+  SUBMISSION_GRADING_SETUP,
 } from '#domain/entity/exam/exam-record.entity.js';
 import type { ExamRecordRepository } from '#domain/repository/exam/exam-record.repository.js';
 
 import { ExamAssistantTurnOrmEntity } from './exam-assistant-turn.orm-entity.js';
-import { ExamSessionIndexOrmEntity } from './exam-session-index.orm-entity.js';
+import { toStage } from './exam-session.mapper.js';
 import { ExamSubmissionOrmEntity } from './exam-submission.orm-entity.js';
 
 @Injectable()
@@ -18,27 +21,7 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
   constructor(
     @InjectRepository(ExamAssistantTurnOrmEntity) private readonly turns: Repository<ExamAssistantTurnOrmEntity>,
     @InjectRepository(ExamSubmissionOrmEntity) private readonly submissions: Repository<ExamSubmissionOrmEntity>,
-    @InjectRepository(ExamSessionIndexOrmEntity) private readonly sessions: Repository<ExamSessionIndexOrmEntity>,
   ) {}
-
-  async saveSessionIndex(record: SessionIndexRecord): Promise<void> {
-    await this.sessions.insert({
-      id: record.sessionId,
-      examId: record.examId,
-      candidateId: record.candidateId,
-      startedAt: record.startedAt,
-      finishedAt: null,
-    });
-  }
-
-  async markSessionFinished(sessionId: string, finishedAt: Date): Promise<void> {
-    await this.sessions.update({ id: sessionId }, { finishedAt });
-  }
-
-  async findLatestSessionId(examId: string, candidateId: string): Promise<string | null> {
-    const row = await this.sessions.findOne({ where: { examId, candidateId }, order: { startedAt: 'DESC' } });
-    return row?.id ?? null;
-  }
 
   async saveAssistantTurn(record: AssistantTurnRecord): Promise<void> {
     await this.turns.save(
@@ -46,6 +29,7 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
         sessionId: record.sessionId,
         examId: record.examId,
         stage: record.stage,
+        channel: record.channel,
         blocked: record.blocked,
         payload: record.payload,
         createdAt: record.createdAt,
@@ -53,12 +37,13 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
     );
   }
 
-  async listAssistantTurns(sessionId: string): Promise<AssistantTurnRecord[]> {
-    const rows = await this.turns.find({ where: { sessionId }, order: { createdAt: 'ASC', id: 'ASC' } });
+  async listAssistantTurns(sessionId: string, channel: AssistantChannel): Promise<AssistantTurnRecord[]> {
+    const rows = await this.turns.find({ where: { sessionId, channel }, order: { createdAt: 'ASC', id: 'ASC' } });
     return rows.map((row) => ({
       sessionId: row.sessionId,
       examId: row.examId,
-      stage: row.stage === 'stage2' ? 'stage2' : 'stage1',
+      stage: toStage(row.stage),
+      channel: row.channel === 'problem' ? 'problem' : 'coding',
       blocked: row.blocked,
       createdAt: row.createdAt,
       payload: row.payload,
@@ -83,5 +68,45 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
         submittedAt: record.submittedAt,
       }),
     );
+  }
+
+  async openSubmission(record: PendingSubmissionRecord): Promise<string> {
+    const saved = await this.submissions.save(
+      this.submissions.create({
+        sessionId: record.sessionId,
+        examId: record.examId,
+        stage: record.stage,
+        isFinal: record.isFinal,
+        setup: SUBMISSION_GRADING_SETUP,
+        publicPassed: 0,
+        publicTotal: 0,
+        hiddenPassed: 0,
+        hiddenTotal: 0,
+        code: { files: record.code },
+        publicChecks: { setup: SUBMISSION_GRADING_SETUP, checks: [] },
+        gradeResult: {},
+        submittedAt: record.submittedAt,
+      }),
+    );
+    return saved.id;
+  }
+
+  async recordGrade(submissionId: string, grade: SubmissionGradeRecord): Promise<void> {
+    await this.submissions.update(
+      { id: submissionId },
+      {
+        setup: grade.setup,
+        publicPassed: grade.publicPassed,
+        publicTotal: grade.publicTotal,
+        hiddenPassed: grade.hiddenPassed,
+        hiddenTotal: grade.hiddenTotal,
+        publicChecks: grade.publicChecks as object,
+        gradeResult: grade.gradeResult as object,
+      },
+    );
+  }
+
+  async markFinal(submissionId: string): Promise<void> {
+    await this.submissions.update({ id: submissionId }, { isFinal: true });
   }
 }

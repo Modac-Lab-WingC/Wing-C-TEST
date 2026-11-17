@@ -1,5 +1,6 @@
 import {
   copyWorkspacePath,
+  createWorkspaceFile,
   deleteWorkspacePath,
   moveWorkspacePath,
   readWorkspaceFile,
@@ -33,7 +34,8 @@ export function fileMutations(sessionId: string, workspace: WorkspaceState): Fil
 
   return {
     create: async (path) => {
-      await writeWorkspaceFile(sessionId, path, '');
+      await createWorkspaceFile(sessionId, path);
+      workspace.forget(path);
       await workspace.open(path);
       return { label: `새 파일 ${path}`, undo: () => deletePath(path) };
     },

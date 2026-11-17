@@ -1,11 +1,20 @@
 import { useState } from 'react';
 
 import { resetWorkspace } from '@/features/exam/api/exam-api';
-import { fileMutations, type UndoEntry } from '@/features/exam/hooks/file-mutations';
+import { type FileMutations, fileMutations, type UndoEntry } from '@/features/exam/hooks/file-mutations';
 import type { WorkspaceState } from '@/features/exam/hooks/use-workspace';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
-import { EDITABLE_ROOT, isFolder, targetFolder, uniqueCopyTarget } from '@/features/exam/utils/file-paths';
+import {
+  editableAreas,
+  isFolder,
+  isTakenPath,
+  joinPath,
+  promptTarget,
+  targetFolder,
+  uniqueCopyTarget,
+} from '@/features/exam/utils/file-paths';
 import { fileName, folderOf } from '@/features/exam/utils/file-tree';
+import { type ConfirmOptions, useConfirm } from '@/shared/providers/confirm-context';
 
 export type PromptKind = 'create' | 'rename';
 
@@ -28,6 +37,7 @@ export interface FileOperations {
   error: string | null;
   pending: boolean;
   lastUndo: string | null;
+  editableFolders: string[];
   select: (path: string | null) => void;
   startCreate: (path: string | null) => void;
   startRename: (path: string) => void;
@@ -44,8 +54,13 @@ export interface FileOperations {
 
 const MAX_UNDO = 30;
 
-const RESET_CONFIRM =
-  '작업 공간을 시작 코드로 초기화합니다.\n\n지금까지 작성한 코드와 새로 만든 파일·폴더가 모두 사라지고, 폴더 구조도 처음 상태로 돌아갑니다. 되돌릴 수 없습니다.\n\n계속할까요?';
+const RESET_CONFIRM: ConfirmOptions = {
+  title: '시작 코드로 초기화할까요?',
+  description:
+    '지금까지 작성한 코드와 새로 만든 파일·폴더가 모두 사라지고, 폴더 구조도 처음 상태로 돌아갑니다. 되돌릴 수 없습니다.',
+  confirmLabel: '초기화',
+  destructive: true,
+};
 
 function useOperationState() {
   const [selected, select] = useState<string | null>(null);
@@ -54,7 +69,9 @@ function useOperationState() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [history, setHistory] = useState<UndoEntry[]>([]);
+  const confirm = useConfirm();
   return {
+    confirm,
     selected,
     select,
     clipboard,
@@ -79,7 +96,8 @@ function simpleActions(
   return {
     startCreate: (path) => {
       state.setError(null);
-      state.setPrompt({ kind: 'create', folder: targetFolder(workspace.files, path), source: '', value: '' });
+      const folder = targetFolder(workspace.files, path, workspace.editableFolders);
+      state.setPrompt({ kind: 'create', folder, source: '', value: '' });
     },
     startRename: (path) => {
       state.setError(null);
@@ -99,15 +117,6 @@ function simpleActions(
       state.setClipboard({ mode: 'cut', path });
     },
   };
-}
-
-function promptTarget(prompt: PathPrompt | null): string | null {
-  const name = prompt?.value.trim().replace(/^\/+|\/+$/g, '') ?? '';
-  if (prompt === null || name === '') {
-    return null;
-  }
-  const target = `${prompt.folder}/${name}`;
-  return target === prompt.source ? null : target;
 }
 
 type Runner = (work: () => Promise<UndoEntry | null>) => Promise<void>;
@@ -131,17 +140,45 @@ function historyActions(
       });
     },
     reset: async () => {
-      if (!window.confirm(RESET_CONFIRM)) {
+      if (!(await state.confirm(RESET_CONFIRM))) {
         return;
       }
       await run(async () => {
         await resetWorkspace(sessionId);
-        workspace.forget(EDITABLE_ROOT);
+        editableAreas(workspace.files, workspace.editableFolders).forEach(workspace.forget);
         state.setHistory([]);
         state.setClipboard(null);
         return null;
       });
     },
+  };
+}
+
+function promptSubmitter(
+  state: OperationState,
+  workspace: WorkspaceState,
+  mutations: FileMutations,
+  run: Runner,
+): () => Promise<void> {
+  return async () => {
+    const current = state.prompt;
+    const target = promptTarget(current);
+    if (current === null || target === null) {
+      state.setPrompt(null);
+      return;
+    }
+    if (isTakenPath(workspace.files, target)) {
+      state.setError(`이미 같은 이름이 있습니다: ${target}`);
+      return;
+    }
+    await run(async () => {
+      const entry = await (current.kind === 'create'
+        ? mutations.create(target)
+        : mutations.move(current.source, target));
+      state.setPrompt(null);
+      state.select(target);
+      return entry;
+    });
   };
 }
 
@@ -166,41 +203,32 @@ export function useFileOperations(sessionId: string, workspace: WorkspaceState):
     }
   };
 
-  const submitPrompt = async () => {
-    const current = state.prompt;
-    const target = promptTarget(current);
-    if (current === null || target === null) {
-      state.setPrompt(null);
-      return;
-    }
-    await run(async () => {
-      const entry = await (current.kind === 'create'
-        ? mutations.create(target)
-        : mutations.move(current.source, target));
-      state.setPrompt(null);
-      state.select(target);
-      return entry;
-    });
-  };
+  const submitPrompt = promptSubmitter(state, workspace, mutations, run);
 
   const paste = async (path: string | null) => {
     const entry = state.clipboard;
     if (entry === null) {
       return;
     }
-    const folder = targetFolder(workspace.files, path);
+    const folder = targetFolder(workspace.files, path, workspace.editableFolders);
     await run(async () => {
       if (entry.mode === 'copy') {
         return mutations.copy(entry.path, uniqueCopyTarget(workspace.files, entry.path, folder));
       }
       state.setClipboard(null);
-      return mutations.move(entry.path, `${folder}/${fileName(entry.path)}`);
+      return mutations.move(entry.path, joinPath(folder, fileName(entry.path)));
     });
   };
 
   const remove = async (path: string) => {
     const label = isFolder(workspace.files, path) ? '폴더와 그 안의 파일을 모두' : '파일을';
-    if (!window.confirm(`'${path}' ${label} 삭제할까요? (⌘Z / Ctrl+Z 로 되돌릴 수 있습니다)`)) {
+    const confirmed = await state.confirm({
+      title: `${label === '파일을' ? '파일' : '폴더'}을 삭제할까요?`,
+      description: `'${path}' ${label} 삭제합니다. ⌘Z / Ctrl+Z 로 되돌릴 수 있습니다.`,
+      confirmLabel: '삭제',
+      destructive: true,
+    });
+    if (!confirmed) {
       return;
     }
     await run(async () => {
@@ -216,6 +244,7 @@ export function useFileOperations(sessionId: string, workspace: WorkspaceState):
     error: state.error,
     pending: state.pending,
     lastUndo: state.history.at(-1)?.label ?? null,
+    editableFolders: workspace.editableFolders,
     select: state.select,
     ...simpleActions(state, workspace),
     submitPrompt,

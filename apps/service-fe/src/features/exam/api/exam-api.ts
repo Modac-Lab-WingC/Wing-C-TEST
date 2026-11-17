@@ -8,11 +8,16 @@ import type {
   PreviewServer,
   PublicCheckReport,
   MaterialItem,
+  PreviewRequest,
+  PreviewResponse,
   TerminalResult,
   WorkspaceFile,
   WorkspaceFileEntry,
 } from '@/features/exam/types/exam';
-import { getJson, sendJson } from '@/shared/api/http-client';
+import { getJson, sendJson } from '@/features/exam/api/session-http';
+import { latestSessionTokenOf, rememberSessionAccess, sessionTokenHeaders } from '@/features/exam/utils/session-access';
+
+type StartedExamSession = ExamSession & { accessToken: string };
 
 function sessionPath(sessionId: string, suffix = ''): string {
   return `/exam-sessions/${encodeURIComponent(sessionId)}${suffix}`;
@@ -22,13 +27,35 @@ export function listExams(signal?: AbortSignal): Promise<ExamSummary[]> {
   return getJson<ExamSummary[]>('/exams', { signal });
 }
 
-export function startExam(examId: string, candidateId: string): Promise<ExamSession> {
-  return sendJson<ExamSession>('POST', `/exams/${encodeURIComponent(examId)}/sessions`, { candidateId });
+export async function getExamReadme(examId: string, signal?: AbortSignal): Promise<string> {
+  const body = await getJson<{ readme: string }>(`/exams/${encodeURIComponent(examId)}/readme`, { signal });
+  return body.readme;
 }
 
-export function getLatestSession(examId: string, candidateId: string, signal?: AbortSignal): Promise<ExamSession> {
+export async function startExam(examId: string, candidateId: string): Promise<ExamSession> {
+  const { accessToken, ...session } = await sendJson<StartedExamSession>(
+    'POST',
+    `/exams/${encodeURIComponent(examId)}/sessions`,
+    { candidateId },
+  );
+  rememberSessionAccess({ sessionId: session.id, examId, candidateId, token: accessToken });
+  return session;
+}
+
+export async function getLatestSession(
+  examId: string,
+  candidateId: string,
+  signal?: AbortSignal,
+): Promise<ExamSession | null> {
+  const token = latestSessionTokenOf(examId, candidateId);
+  if (token === null) {
+    return null;
+  }
   const query = `candidateId=${encodeURIComponent(candidateId)}`;
-  return getJson<ExamSession>(`/exams/${encodeURIComponent(examId)}/sessions/latest?${query}`, { signal });
+  return getJson<ExamSession>(`/exams/${encodeURIComponent(examId)}/sessions/latest?${query}`, {
+    signal,
+    headers: sessionTokenHeaders(token),
+  });
 }
 
 export function getExamSession(sessionId: string, signal?: AbortSignal): Promise<ExamSession> {
@@ -39,12 +66,19 @@ export function requestMaterial(
   sessionId: string,
   materialId: string,
   stage: ExamStage,
-): Promise<{ material: MaterialItem; remaining: number }> {
+): Promise<{ material: MaterialItem; remaining: number | null }> {
   return sendJson('POST', sessionPath(sessionId, '/materials'), { materialId, stage });
 }
 
-export function askFacilitator(sessionId: string, question: string): Promise<{ answer: string; remaining: number }> {
+export function askFacilitator(
+  sessionId: string,
+  question: string,
+): Promise<{ answer: string; revealedUnitIds: string[] }> {
   return sendJson('POST', sessionPath(sessionId, '/questions'), { question });
+}
+
+export function requestProblemHint(sessionId: string): Promise<{ answer: string; revealedUnitIds: string[] }> {
+  return sendJson('POST', sessionPath(sessionId, '/hints'), {});
 }
 
 export function listWorkspaceFiles(sessionId: string, signal?: AbortSignal): Promise<WorkspaceFileEntry[]> {
@@ -63,12 +97,19 @@ export function checkPublicCriteria(sessionId: string): Promise<PublicCheckRepor
   return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/public-checks'));
 }
 
-export function submitStage(sessionId: string, stage: ExamStage): Promise<PublicCheckReport> {
-  return sendJson<PublicCheckReport>('POST', sessionPath(sessionId, '/submissions'), { stage, final: false });
+export interface SubmissionReceipt {
+  stage: ExamStage;
+  final: boolean;
+  submittedAt: string;
+  finishedAt: string | null;
 }
 
-export function submitFinal(sessionId: string): Promise<{ finishedAt: string }> {
-  return sendJson<{ finishedAt: string }>('POST', sessionPath(sessionId, '/submissions'), {
+export function submitStage(sessionId: string, stage: ExamStage): Promise<SubmissionReceipt> {
+  return sendJson<SubmissionReceipt>('POST', sessionPath(sessionId, '/submissions'), { stage, final: false });
+}
+
+export function submitFinal(sessionId: string): Promise<SubmissionReceipt> {
+  return sendJson<SubmissionReceipt>('POST', sessionPath(sessionId, '/submissions'), {
     stage: 'stage2',
     final: true,
   });
@@ -81,6 +122,10 @@ export function chatWithAssistant(
   return sendJson<AssistantReply>('POST', sessionPath(sessionId, '/assistant'), body);
 }
 
+export function createWorkspaceFile(sessionId: string, path: string): Promise<void> {
+  return sendJson<undefined>('POST', sessionPath(sessionId, '/files/create'), { path });
+}
+
 export function deleteWorkspacePath(sessionId: string, path: string): Promise<void> {
   return sendJson<undefined>('POST', sessionPath(sessionId, '/files/delete'), { path });
 }
@@ -91,6 +136,10 @@ export function moveWorkspacePath(sessionId: string, from: string, to: string): 
 
 export function copyWorkspacePath(sessionId: string, from: string, to: string): Promise<void> {
   return sendJson<undefined>('POST', sessionPath(sessionId, '/files/copy'), { from, to });
+}
+
+export function sendPreviewRequest(sessionId: string, request: PreviewRequest): Promise<PreviewResponse> {
+  return sendJson<PreviewResponse>('POST', sessionPath(sessionId, '/preview/requests'), request);
 }
 
 export function runTerminalCommand(sessionId: string, command: string): Promise<TerminalResult> {

@@ -1,5 +1,5 @@
 import { cn } from '@wing/ui/lib/utils';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 type MarkdownSize = 'document' | 'chat';
@@ -11,12 +11,22 @@ const SIZE_CLASS: Record<MarkdownSize, string> = {
 };
 
 const SHARED_CLASS =
-  '[&_code]:rounded [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.92em] [&_li]:ml-4 [&_li>p]:inline [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:w-full [&_table]:text-xs [&_td]:border [&_td]:p-1 [&_th]:border [&_th]:bg-muted [&_th]:p-1 [&_ul]:list-disc';
+  '[&_code]:rounded [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.92em] [&_li]:ml-4 [&_li>p]:inline [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:w-full [&_table]:text-xs [&_td]:border [&_td]:p-1 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:p-1 [&_ul]:list-disc';
+
+const COMPONENTS: Components = {
+  table: ({ node: _node, ...props }) => (
+    <div className="max-w-full overflow-x-auto">
+      <table {...props} />
+    </div>
+  ),
+};
 
 export function MarkdownView({ source, size = 'document' }: { source: string; size?: MarkdownSize }) {
   return (
-    <div className={cn(SHARED_CLASS, SIZE_CLASS[size])}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>
+    <div className={cn('min-w-0 break-words', SHARED_CLASS, SIZE_CLASS[size])}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+        {source}
+      </ReactMarkdown>
     </div>
   );
 }

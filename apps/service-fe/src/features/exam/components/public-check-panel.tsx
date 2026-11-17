@@ -2,15 +2,30 @@ import { Badge } from '@wing/ui/components/badge';
 import { CheckCircle2, LoaderCircle, XCircle } from 'lucide-react';
 
 import type { CheckResult } from '@/features/exam/hooks/use-exam-actions';
-import type { PublicCheck } from '@/features/exam/types/exam';
+import type { ProblemView, PublicCheck } from '@/features/exam/types/exam';
 
 interface PublicCheckPanelProps {
   result: CheckResult | null;
   running: string | null;
   finished: boolean;
+  problem: ProblemView;
 }
 
-function CheckRow({ check }: { check: PublicCheck }) {
+const BULLET_PREFIX = /^\s*([-*+]|\d+[.)])\s+/;
+
+function revealedCriteria(problem: ProblemView): Map<string, string> {
+  const units = problem.discoverable.flatMap((section) => section.revealed);
+  return new Map(units.map((unit) => [unit.id, unit.markdown.replace(BULLET_PREFIX, '')]));
+}
+
+function criterionText(check: PublicCheck, criteria: Map<string, string>): string {
+  if (check.revealed || check.unitId === null) {
+    return check.criterion;
+  }
+  return criteria.get(check.unitId) ?? check.criterion;
+}
+
+function CheckRow({ check, criterion }: { check: PublicCheck; criterion: string }) {
   return (
     <li className="space-y-1 border-b px-3 py-2.5 text-sm">
       <div className="flex items-start gap-2">
@@ -20,8 +35,8 @@ function CheckRow({ check }: { check: PublicCheck }) {
           <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{check.criterion}</p>
-          <p className="text-xs text-muted-foreground">{check.title}</p>
+          <p className="font-medium">{criterion}</p>
+          {check.title !== '' && <p className="text-xs text-muted-foreground">{check.title}</p>}
         </div>
         <span className="shrink-0 font-mono text-xs text-muted-foreground">{check.durationMs} ms</span>
       </div>
@@ -56,7 +71,7 @@ function Summary({ result }: { result: CheckResult }) {
   );
 }
 
-export function PublicCheckPanel({ result, running, finished }: PublicCheckPanelProps) {
+export function PublicCheckPanel({ result, running, finished, problem }: PublicCheckPanelProps) {
   if (finished) {
     return (
       <p className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
@@ -81,6 +96,7 @@ export function PublicCheckPanel({ result, running, finished }: PublicCheckPanel
       </p>
     );
   }
+  const criteria = revealedCriteria(problem);
   return (
     <div className="h-full overflow-y-auto">
       {running !== null && (
@@ -92,7 +108,7 @@ export function PublicCheckPanel({ result, running, finished }: PublicCheckPanel
       <Summary result={result} />
       <ul>
         {result.report.checks.map((check) => (
-          <CheckRow key={check.id} check={check} />
+          <CheckRow key={check.id} check={check} criterion={criterionText(check, criteria)} />
         ))}
       </ul>
     </div>

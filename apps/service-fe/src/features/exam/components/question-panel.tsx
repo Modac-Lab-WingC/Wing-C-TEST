@@ -1,12 +1,15 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { cn } from '@wing/ui/lib/utils';
 import { Lock } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
+import { DiscoveredProblem } from '@/features/exam/components/discovered-problem';
 import { MaterialPanel } from '@/features/exam/components/material-panel';
+import { ProblemPanel } from '@/features/exam/components/problem-panel';
+import { useProblemReveals } from '@/features/exam/hooks/use-problem-reveals';
 import type { ExamSession, ExamStage, StageMaterials } from '@/features/exam/types/exam';
 import { MarkdownView } from '@/shared/ui/markdown-view';
-import { isFinished, stageName } from '@/features/exam/utils/stage-labels';
+import { isFinished, isStageOneGrading, stageName } from '@/features/exam/utils/stage-labels';
 
 type Stage = ExamStage;
 
@@ -18,8 +21,10 @@ interface QuestionPanelProps {
   assistantTab: ReactNode;
 }
 
+type LeftTab = 'problem' | 'definition' | 'materials' | 'assistant';
+
 interface StageView {
-  problem: string;
+  problem: string | null;
   materials: StageMaterials;
   closed: boolean;
 }
@@ -41,12 +46,17 @@ function viewOf(session: ExamSession, stage: Stage): StageView {
       closed: isFinished(session),
     };
   }
-  return { problem: session.readme, materials: session.materials, closed: isFinished(session) };
+  return { problem: null, materials: session.materials, closed: isFinished(session) };
 }
 
 function stageNotice(session: ExamSession): string {
   if (isFinished(session)) {
-    return '최종 제출을 마쳤습니다. 1·2단계 문제와 받은 자료만 다시 볼 수 있습니다.';
+    return session.stageTwoSkipped
+      ? '제출을 마쳤습니다. 1단계 문제와 받은 자료만 다시 볼 수 있습니다.'
+      : '최종 제출을 마쳤습니다. 1·2단계 문제와 받은 자료만 다시 볼 수 있습니다.';
+  }
+  if (isStageOneGrading(session)) {
+    return '1단계 채점 중입니다. 채점이 끝나면 자동으로 다음 단계로 넘어갑니다.';
   }
   if (session.stageTwo === null) {
     return '이 과제는 2단계로 진행됩니다. 1단계를 제출하면 2단계(운영 상황 대응)가 열립니다.';
@@ -110,20 +120,55 @@ function TabBody({ value, children }: { value: string; children: ReactNode }) {
   );
 }
 
+function toLeftTab(value: string): LeftTab {
+  if (value === 'definition' || value === 'materials' || value === 'assistant') {
+    return value;
+  }
+  return 'problem';
+}
+
 export function QuestionPanel({ session, stage, onStageChange, onChanged, assistantTab }: QuestionPanelProps) {
+  const [selectedTab, setTab] = useState<LeftTab>('problem');
+  const tab = selectedTab === 'assistant' && assistantTab === null ? 'problem' : selectedTab;
   const view = viewOf(session, stage);
+  const reveals = useProblemReveals(session.problem, tab === 'definition');
+  const receivedHints = session.questions.filter((item) => item.hint).map((item) => item.answer);
+  const hasDefinition = session.problem.discoverable.length > 0 || receivedHints.length > 0;
   return (
     <div className="flex h-full flex-col">
       <StageSwitcher session={session} stage={stage} onChange={onStageChange} />
-      <Tabs defaultValue="problem" className="flex min-h-0 flex-1 flex-col gap-0">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          setTab(toLeftTab(next));
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-0"
+      >
         <TabsList variant="line" className="w-full justify-start border-b px-2">
           <TabsTrigger value="problem">문제</TabsTrigger>
+          {hasDefinition && (
+            <TabsTrigger value="definition">
+              문제 정의
+              {reveals.hasUnseen && (
+                <span className="size-1.5 rounded-full bg-primary" aria-label="새로 알아낸 문제 정의가 있습니다" />
+              )}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="materials">자료</TabsTrigger>
           {assistantTab !== null && <TabsTrigger value="assistant">AI 도우미</TabsTrigger>}
         </TabsList>
         <TabBody value="problem">
-          <MarkdownView source={view.problem} />
+          {view.problem === null ? <ProblemPanel problem={session.problem} /> : <MarkdownView source={view.problem} />}
         </TabBody>
+        {hasDefinition && (
+          <TabBody value="definition">
+            <DiscoveredProblem
+              sections={session.problem.discoverable}
+              hints={receivedHints}
+              freshIds={reveals.freshIds}
+            />
+          </TabBody>
+        )}
         <TabBody value="materials">
           <MaterialPanel
             sessionId={session.id}
@@ -134,7 +179,7 @@ export function QuestionPanel({ session, stage, onStageChange, onChanged, assist
           />
         </TabBody>
         {assistantTab !== null && (
-          <TabsContent value="assistant" className="min-h-0 flex-1">
+          <TabsContent value="assistant" forceMount className="min-h-0 flex-1 data-[state=inactive]:hidden">
             {assistantTab}
           </TabsContent>
         )}

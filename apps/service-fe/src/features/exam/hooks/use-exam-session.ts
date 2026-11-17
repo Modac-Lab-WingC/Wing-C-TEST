@@ -4,6 +4,12 @@ import { getExamSession } from '@/features/exam/api/exam-api';
 import type { ExamSession } from '@/features/exam/types/exam';
 import { toErrorMessage } from '@/features/exam/utils/error-message';
 
+const GRADING_POLL_INTERVAL_MS = 3000;
+
+function nextVersion(previous: number): number {
+  return previous + 1;
+}
+
 export interface ExamSessionState {
   session: ExamSession | null;
   error: string | null;
@@ -17,10 +23,16 @@ export function useExamSession(sessionId: string): ExamSessionState {
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     getExamSession(sessionId, controller.signal).then(
       (data) => {
         setSession(data);
         setError(null);
+        if (data.stageOneGrading) {
+          timer = setTimeout(() => {
+            setVersion(nextVersion);
+          }, GRADING_POLL_INTERVAL_MS);
+        }
       },
       (reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -30,11 +42,12 @@ export function useExamSession(sessionId: string): ExamSessionState {
     );
     return () => {
       controller.abort();
+      clearTimeout(timer);
     };
   }, [sessionId, version]);
 
   const reload = useCallback(() => {
-    setVersion((prev) => prev + 1);
+    setVersion(nextVersion);
   }, []);
 
   return { session, error, reload };

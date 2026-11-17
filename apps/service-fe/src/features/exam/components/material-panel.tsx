@@ -37,9 +37,11 @@ export function MaterialPanel({ sessionId, stage, materials, closed, onChanged }
     <div className="space-y-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{closed ? '최종 제출을 마쳐 받은 자료만 볼 수 있습니다.' : '진행자에게 자료를 요청할 수 있습니다.'}</span>
-        <Badge variant="secondary">
-          남은 요청 {materials.remaining}/{materials.limit}
-        </Badge>
+        {materials.limit !== null && (
+          <Badge variant="secondary">
+            남은 요청 {materials.remaining}/{materials.limit}
+          </Badge>
+        )}
       </div>
       <ul className="space-y-2">
         {materials.available

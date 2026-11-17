@@ -1,0 +1,14 @@
+services:
+  backend:
+    volumes:
+      - exam-packages:/app/exam-packages
+    environment:
+      EXAM_PACKAGES_REQUIRE_DONE: 'true'
+
+  sftp-inbox:
+    profiles: !reset []
+    volumes:
+      - exam-packages:/srv/sftp/inbox
+
+volumes:
+  exam-packages:
