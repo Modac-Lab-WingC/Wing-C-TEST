@@ -16,6 +16,7 @@ import { SCORING_LEVEL_READER, type ScoringLevelReader } from '#domain/repositor
 export interface ScoringExamContext {
   readonly exam: ExamPackage;
   readonly level: ScoringLevel;
+  readonly stageTwoSkipped: boolean;
 }
 
 @Injectable()
@@ -27,7 +28,7 @@ export class ScoringExamContextLoader {
   ) {}
 
   async load(sessionId: string): Promise<ScoringExamContext> {
-    const { exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
-    return { exam, level: this.levels.levelOf(exam.id) };
+    const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
+    return { exam, level: this.levels.levelOf(exam.id), stageTwoSkipped: session.stageTwoStartedAt === null };
   }
 }

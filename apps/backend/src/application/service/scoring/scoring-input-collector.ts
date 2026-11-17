@@ -20,7 +20,7 @@ export class ScoringInputCollector {
   ) {}
 
   async collect(sessionId: string): Promise<ScoringInput> {
-    const { exam, level } = await this.contexts.load(sessionId);
+    const { exam, level, stageTwoSkipped } = await this.contexts.load(sessionId);
     const records = await this.records.findSessionRecords(sessionId);
     if (records === null) {
       throw new ReportSessionNotFoundError(sessionId);
@@ -31,7 +31,15 @@ export class ScoringInputCollector {
       level,
       timeline: buildReportTimeline(records).events,
       requirements: problemDocumentOf(exam),
+      stageTwo: {
+        skipped: stageTwoSkipped,
+        scenario: exam.stageTwo.scenario,
+        deliverables: exam.stageTwo.deliverables,
+        maxMaterialRequests: exam.stageTwo.maxMaterialRequests,
+        materials: exam.stageTwo.materials.map(({ id, title }) => ({ id, title })),
+      },
       traps: exam.evaluationTraps,
+      assistantMode: exam.assistantMode,
       changedFiles: await this.sources.changedFiles(sessionId, exam),
     };
   }
