@@ -10,7 +10,7 @@ export function workspaceKindOf(templateRef: string): WorkspaceKind {
 
 export function toWorkspaceProfile(templateRef: string, commands: WorkspaceCommands): WorkspaceProfile {
   const kind = workspaceKindOf(templateRef);
-  return { kind, templateRef: templateRef.trim(), preview: kind === 'frontend', commands };
+  return { kind, templateRef: templateRef.trim(), preview: kind !== 'other', commands };
 }
 
 export function assertPreviewAvailable(workspace: WorkspaceProfile): void {

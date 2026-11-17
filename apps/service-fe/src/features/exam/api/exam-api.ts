@@ -8,6 +8,8 @@ import type {
   PreviewServer,
   PublicCheckReport,
   MaterialItem,
+  PreviewRequest,
+  PreviewResponse,
   TerminalResult,
   WorkspaceFile,
   WorkspaceFileEntry,
@@ -64,7 +66,7 @@ export function requestMaterial(
   sessionId: string,
   materialId: string,
   stage: ExamStage,
-): Promise<{ material: MaterialItem; remaining: number }> {
+): Promise<{ material: MaterialItem; remaining: number | null }> {
   return sendJson('POST', sessionPath(sessionId, '/materials'), { materialId, stage });
 }
 
@@ -75,11 +77,8 @@ export function askFacilitator(
   return sendJson('POST', sessionPath(sessionId, '/questions'), { question });
 }
 
-export function requestProblemHint(
-  sessionId: string,
-  section: string,
-): Promise<{ answer: string; revealedUnitIds: string[] }> {
-  return sendJson('POST', sessionPath(sessionId, '/hints'), { section });
+export function requestProblemHint(sessionId: string): Promise<{ answer: string; revealedUnitIds: string[] }> {
+  return sendJson('POST', sessionPath(sessionId, '/hints'), {});
 }
 
 export function listWorkspaceFiles(sessionId: string, signal?: AbortSignal): Promise<WorkspaceFileEntry[]> {
@@ -137,6 +136,10 @@ export function moveWorkspacePath(sessionId: string, from: string, to: string): 
 
 export function copyWorkspacePath(sessionId: string, from: string, to: string): Promise<void> {
   return sendJson<undefined>('POST', sessionPath(sessionId, '/files/copy'), { from, to });
+}
+
+export function sendPreviewRequest(sessionId: string, request: PreviewRequest): Promise<PreviewResponse> {
+  return sendJson<PreviewResponse>('POST', sessionPath(sessionId, '/preview/requests'), request);
 }
 
 export function runTerminalCommand(sessionId: string, command: string): Promise<TerminalResult> {

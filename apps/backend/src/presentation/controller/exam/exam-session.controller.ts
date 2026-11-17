@@ -9,7 +9,6 @@ import {
   type QuestionResult,
 } from '#application/service/exam/facilitator.service.js';
 import { WorkspaceService, type WorkspaceFileEntry } from '#application/service/exam/workspace.service.js';
-import type { TerminalResult } from '#domain/model/exam/terminal-commands.js';
 import type { PublicCheckReportView, TestRunReport } from '#domain/model/exam/test-report.js';
 import { readBodyString, readStage, readSubmitRequest } from '#presentation/dto/exam/exam-body.dto.js';
 import { ExamSessionTokenGuard } from '#presentation/guard/exam/exam-session-token.guard.js';
@@ -20,7 +19,6 @@ const MAX_ID_LENGTH = 50;
 const MAX_QUESTION_LENGTH = 1000;
 const MAX_PATH_LENGTH = 300;
 const MAX_CONTENT_LENGTH = 200_000;
-const MAX_COMMAND_LENGTH = 200;
 
 @Controller('exam-sessions/:sessionId')
 @UseGuards(ExamSessionTokenGuard)
@@ -76,13 +74,6 @@ export class ExamSessionController {
   @HttpCode(HttpStatus.OK)
   runTests(@Param('sessionId') sessionId: string): Promise<TestRunReport> {
     return mapExamErrors(() => this.runs.runTests(sessionId));
-  }
-
-  @Post('terminal')
-  @HttpCode(HttpStatus.OK)
-  runCommand(@Param('sessionId') sessionId: string, @Body() body: unknown): Promise<TerminalResult> {
-    const command = readBodyString(body, 'command', MAX_COMMAND_LENGTH);
-    return mapExamErrors(() => this.runs.runCommand(sessionId, command));
   }
 
   @Post('public-checks')

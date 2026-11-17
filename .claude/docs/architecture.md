@@ -109,35 +109,36 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 
 응시 세션 접근 토큰: `POST /api/exams/:id/sessions` 응답의 `accessToken`(32바이트 base64url, 이때 한 번만)을 `/api/exam-sessions/:id/**` 모든 요청과 `sessions/latest` 에 `X-Exam-Session-Token` 헤더로 보낸다. 서버는 sha256 해시만 `exam_sessions.accessTokenHash` 에 두고 상수 시간으로 비교한다(`presentation/guard/exam/exam-session-token.guard.ts`). 토큰 도입 전에 만든 세션(해시 NULL)은 403 으로 잠긴다.
 
-| 메서드 | 경로                                                  | 내용                                                                                                                                          |
-| ------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/exams`                                          | 과제 목록 `{id,title,kind,timeLimitMin,stageTwoTimeLimitMin,availability}`                                                                    |
-| GET    | `/api/exams/:id/readme`                               | `{ readme }` (준비 중 과제도 미리보기)                                                                                                        |
-| POST   | `/api/exams/:id/sessions`                             | body `{ candidateId }` 응시 시작(작업 공간 생성) → 세션 + `accessToken`(이때 한 번만)                                                         |
-| GET    | `/api/exams/:id/sessions/latest?candidateId=`         | 헤더 `X-Exam-Session-Token` 필수. 그 토큰으로 열리는 이 과제·응시자의 세션 / 401 / 404                                                        |
-| GET    | `/api/exam-sessions/:id`                              | 세션(README·받은 자료·질문·2단계)                                                                                                             |
-| POST   | `/api/exam-sessions/:id/materials`                    | body `{ materialId }` 자료 요청                                                                                                               |
-| POST   | `/api/exam-sessions/:id/questions`                    | body `{ question }` 진행자 질문                                                                                                               |
-| GET    | `/api/exam-sessions/:id/files`                        | 작업 공간 파일 목록                                                                                                                           |
-| GET    | `/api/exam-sessions/:id/file?path=`                   | 파일 읽기                                                                                                                                     |
-| PUT    | `/api/exam-sessions/:id/file`                         | body `{ path, content }` 저장 (src/ 만)                                                                                                       |
-| POST   | `/api/exam-sessions/:id/test-runs`                    | 응시 이미지에서 tsc + vitest, 케이스별 ms                                                                                                     |
-| POST   | `/api/exam-sessions/:id/public-checks`                | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)                                                                                          |
-| POST   | `/api/exam-sessions/:id/submissions`                  | body `{ stage, final }` 즉시 접수 → `{ stage, final, submittedAt, finishedAt }`. 채점(공개+숨은)은 백그라운드로 `exam_submissions` 에만       |
-| GET    | `/api/exam-sessions/:id/assistant`                    | AI 대화 기록(DB) — 다시 들어올 때 복원                                                                                                        |
-| POST   | `/api/exam-sessions/:id/assistant`                    | AI 도우미(Gemini) 대화                                                                                                                        |
-| POST   | `/api/exam-sessions/:id/files/create`                 | body `{ path }` 빈 파일 생성 → 204. 이미 있는 경로면 409 `workspace_path_exists` (src/ 만)                                                    |
-| POST   | `/api/exam-sessions/:id/hints`                        | body `{ section }` 힌트 1회 사용 → 그 절에서 아직 모르는 항목 1개 공개 `{ answer, revealedUnitIds, hints }`. 세션당 3회, 다 쓰면 400          |
-| POST   | `/api/exam-sessions/:id/files/reset`                  | 작업 공간을 시작 코드로 초기화                                                                                                                |
-| POST   | `/api/exam-sessions/:id/files/delete`                 | body `{ path }` 파일·폴더 삭제 (src/ 만)                                                                                                      |
-| POST   | `/api/exam-sessions/:id/files/move`                   | body `{ from, to }` 이동·이름 바꾸기                                                                                                          |
-| POST   | `/api/exam-sessions/:id/files/copy`                   | body `{ from, to }` 복사                                                                                                                      |
-| POST   | `/api/exam-sessions/:id/terminal`                     | body `{ command }` 허용 목록 명령 실행                                                                                                        |
-| POST   | `/api/exam-sessions/:id/preview`                      | 미리보기 Vite 서버 시작 → `{ baseUrl, defaultPath }`                                                                                          |
-| DELETE | `/api/exam-sessions/:id/preview`                      | 미리보기 서버 종료                                                                                                                            |
-| GET    | `/api/exam-sessions/:id/reflection`                   | 마무리 질문 `{ status('generating'\|'ready'\|'completed'), submittedAt, questions: [{ position, kind, question, answer }] }` (최종 제출 후만) |
-| PUT    | `/api/exam-sessions/:id/reflection/answers/:position` | body `{ answer }` (3000자) 답 자동 저장 → 204. 완료 전까지만                                                                                  |
-| POST   | `/api/exam-sessions/:id/reflection/complete`          | 답 잠금(빈 답도 허용, 이미 완료면 그대로 200) → 마무리 질문 응답                                                                              |
+| 메서드 | 경로                                                  | 내용                                                                                                                                           |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/exams`                                          | 과제 목록 `{id,title,kind,timeLimitMin,stageTwoTimeLimitMin,availability}`                                                                     |
+| GET    | `/api/exams/:id/readme`                               | `{ readme }` (준비 중 과제도 미리보기)                                                                                                         |
+| POST   | `/api/exams/:id/sessions`                             | body `{ candidateId }` 응시 시작(작업 공간 생성) → 세션 + `accessToken`(이때 한 번만)                                                          |
+| GET    | `/api/exams/:id/sessions/latest?candidateId=`         | 헤더 `X-Exam-Session-Token` 필수. 그 토큰으로 열리는 이 과제·응시자의 세션 / 401 / 404                                                         |
+| GET    | `/api/exam-sessions/:id`                              | 세션(README·받은 자료·질문·2단계)                                                                                                              |
+| POST   | `/api/exam-sessions/:id/materials`                    | body `{ materialId }` 자료 요청                                                                                                                |
+| POST   | `/api/exam-sessions/:id/questions`                    | body `{ question }` 진행자 질문                                                                                                                |
+| GET    | `/api/exam-sessions/:id/files`                        | 작업 공간 파일 목록                                                                                                                            |
+| GET    | `/api/exam-sessions/:id/file?path=`                   | 파일 읽기                                                                                                                                      |
+| PUT    | `/api/exam-sessions/:id/file`                         | body `{ path, content }` 저장 (src/ 만)                                                                                                        |
+| POST   | `/api/exam-sessions/:id/test-runs`                    | 응시 이미지에서 tsc + vitest, 케이스별 ms                                                                                                      |
+| POST   | `/api/exam-sessions/:id/public-checks`                | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)                                                                                           |
+| POST   | `/api/exam-sessions/:id/submissions`                  | body `{ stage, final }` 즉시 접수 → `{ stage, final, submittedAt, finishedAt }`. 채점(공개+숨은)은 백그라운드로 `exam_submissions` 에만        |
+| GET    | `/api/exam-sessions/:id/assistant`                    | AI 대화 기록(DB) — 다시 들어올 때 복원                                                                                                         |
+| POST   | `/api/exam-sessions/:id/assistant`                    | AI 도우미(Gemini) 대화                                                                                                                         |
+| POST   | `/api/exam-sessions/:id/files/create`                 | body `{ path }` 빈 파일 생성 → 204. 이미 있는 경로면 409 `workspace_path_exists` (src/ 만)                                                     |
+| POST   | `/api/exam-sessions/:id/hints`                        | body `{ section }` 힌트 1회 사용 → 그 절에서 아직 모르는 항목 1개 공개 `{ answer, revealedUnitIds, hints }`. 세션당 3회, 다 쓰면 400           |
+| POST   | `/api/exam-sessions/:id/files/reset`                  | 작업 공간을 시작 코드로 초기화                                                                                                                 |
+| POST   | `/api/exam-sessions/:id/files/delete`                 | body `{ path }` 파일·폴더 삭제 (src/ 만)                                                                                                       |
+| POST   | `/api/exam-sessions/:id/files/move`                   | body `{ from, to }` 이동·이름 바꾸기                                                                                                           |
+| POST   | `/api/exam-sessions/:id/files/copy`                   | body `{ from, to }` 복사                                                                                                                       |
+| POST   | `/api/exam-sessions/:id/terminal`                     | body `{ command }` 허용 목록 명령 실행. 서버 실행 명령(`./gradlew bootRun`·`java -jar …`·`npm run dev`)은 미리보기 서버 시작 → `serverStarted` |
+| POST   | `/api/exam-sessions/:id/preview`                      | 미리보기 서버 시작(프론트 Vite·백엔드 Spring) → `{ baseUrl, defaultPath, api }`                                                                |
+| DELETE | `/api/exam-sessions/:id/preview`                      | 미리보기 서버 종료                                                                                                                             |
+| POST   | `/api/exam-sessions/:id/preview/requests`             | body `{ method, path, body?, contentType? }` 백엔드 과제 서버로 HTTP 중계 → `{ status, contentType, body, durationMs }`                        |
+| GET    | `/api/exam-sessions/:id/reflection`                   | 마무리 질문 `{ status('generating'\|'ready'\|'completed'), submittedAt, questions: [{ position, kind, question, answer }] }` (최종 제출 후만)  |
+| PUT    | `/api/exam-sessions/:id/reflection/answers/:position` | body `{ answer }` (3000자) 답 자동 저장 → 204. 완료 전까지만                                                                                   |
+| POST   | `/api/exam-sessions/:id/reflection/complete`          | 답 잠금(빈 답도 허용, 이미 완료면 그대로 200) → 마무리 질문 응답                                                                               |
 
 ## DB
 
