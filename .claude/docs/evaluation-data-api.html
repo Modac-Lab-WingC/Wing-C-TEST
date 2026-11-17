@@ -630,15 +630,18 @@
                   <td><code>problemQuestions[]</code></td>
                   <td>
                     문제정의 에이전트에게 한 질문. <code>questionId, question, answer</code>(마크다운),
-                    <code>topicId, askedAt, revealedUnitIds</code>(이 질문으로 새로 알아낸 요구사항 조각)
+                    <code>topicId, askedAt, revealedUnitIds</code>(이 질문으로 새로 알아낸 요구사항 조각).
+                    <code>topicId</code> 는 답한 항목
+                    id(<code>f1</code>·<code>c1</code>·<code>req-2</code>·<code>env-1</code>) 또는
+                    <code>hint</code>·<code>trap</code>·<code>blocked</code>·null
                   </td>
                 </tr>
                 <tr>
                   <td><code>revealedUnits[]</code></td>
                   <td>
                     지원자가 알아낸 문제 정의 조각. <code>unitId</code>(<code>req-N</code> 요구 사항 ·
-                    <code>acc-N</code> 공개 수용 기준 · <code>api-N</code> 화면·API 계약), <code>section</code>,
-                    <code>questionId</code>, <code>revealedAt</code>
+                    <code>env-N</code> 입력 환경. 이전 응시에는 <code>acc-N</code>·<code>api-N</code> 도 있음),
+                    <code>section</code>, <code>questionId</code>, <code>revealedAt</code>
                   </td>
                 </tr>
                 <tr>

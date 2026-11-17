@@ -420,3 +420,11 @@ DB 를 직접 읽지 말고 이 API 를 쓴다. 테이블 구조는 바뀔 수 �
 ## 조기 종료 (2026-11-15)
 
 1단계 제출이 숨은 케이스를 모두 통과하면 2단계 없이 끝난다. 이때 `session.stageTwoStartedAt` 은 null, `session.finishedAt` 은 채점이 끝난 시각이고, 1단계 제출 하나가 `isFinal: true`(`stage: 'stage1'`)다. 그래서 `finishedOnly=true` 에 포함된다. 마무리 질문은 1~3번(`diagnosis`·`design`·`ai_collaboration`, 1번 진단은 1단계 구현 기준)에 4번 `prevention` 이 더 붙는다. 문제정의 질문 기록의 `topicId` 는 `hint`(힌트 사용)·`trap`(함정 질문, 순진한 답)·`blocked`(우회·역할 부여·역분석 차단)일 수 있다.
+
+2026-11-17 변경 (양식·필드는 그대로, 값의 뜻만 바뀜):
+
+- 문제정의 답은 Task API facilitator(`stage1.facts`·`clarifications`)와 README 잠금 항목에서 나온다. `answer` 는 데이터 문장 그대로(마크다운 절 머리 없음), `topicId` 는 답한 항목 id(`f1`·`c1`·`req-2`·`env-1`)이거나 `hint`·`trap`·`blocked`·null.
+- `revealedUnits.unitId` 는 `req-N`(요구 사항)·`env-N`(입력 환경, `section: '입력 환경'`)만 생긴다. 공개 수용 기준·API 계약은 처음부터 보이므로 `acc-N`·`api-N` 은 새로 생기지 않는다. 구체 답을 받을 때만 기록되고, 힌트는 항목을 열지 않는다.
+- 힌트 기록은 `question = "힌트: <facts 주제>"`, `answer` = 그 항목의 `answer_hint`.
+- 항목 번호(`f1`·`c2`·`r1` …)로 물은 질문은 `topicId = blocked`, 코딩 에이전트 쪽은 `payload.response.blockReason = 'item_reference'`.
+- 코딩 에이전트 `toolCalls[]` 에 `write_file rejected <경로>: …` 줄이 생길 수 있다 — 지원자가 아직 확인하지 않은 조건·숨은 요구를 구현하려던 쓰기를 가드레일이 막은 기록(그 파일은 쓰이지 않음).
