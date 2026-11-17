@@ -26,6 +26,7 @@ import { SubmissionGrading } from '#application/service/exam/submission-grading.
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
 import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
+import { ScoringLlmRequester } from '#application/service/scoring/scoring-llm-requester.js';
 import { ScoringSourceReader } from '#application/service/scoring/scoring-source-reader.js';
 import { LLM_CLIENT } from '#domain/repository/assistant/llm-client.repository.js';
 import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
@@ -169,6 +170,7 @@ function selectExamPackageRepository(
     ScoringExamContextLoader,
     ScoringSourceReader,
     ScoringInputCollector,
+    ScoringLlmRequester,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
