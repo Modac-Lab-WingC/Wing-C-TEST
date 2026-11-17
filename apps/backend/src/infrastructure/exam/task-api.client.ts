@@ -55,6 +55,14 @@ export class TaskApiClient {
     return this.get(`/builds/${encodeURIComponent(buildId)}/facilitator`);
   }
 
+  async build(buildId: string): Promise<unknown> {
+    return this.get(`/builds/${encodeURIComponent(buildId)}`);
+  }
+
+  async posting(postingId: string): Promise<unknown> {
+    return this.get(`/postings/${encodeURIComponent(postingId)}`);
+  }
+
   private get(path: string): Promise<unknown> {
     const next = this.queue.then(() => this.request(path));
     this.queue = next.catch(() => null);
