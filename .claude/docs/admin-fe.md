@@ -39,7 +39,8 @@
 ### report feature — 현재 상태
 
 - `api/get-reports.ts` 의 `getReportSummaries`·`getReport(sessionId)` 가 backend `GET /api/admin/reports`·`GET /api/admin/reports/:sessionId` 를 부른다. 404 면 `null` → 화면은 not found. 서버가 꺼져 있거나 다른 오류면 `components/report-load-error.tsx`("다시 시도")를 보여 준다.
-- backend 는 아직 샘플 응시 기록(C-01~C-03)을 돌려주고 점수·면접 질문은 빈 값이다. 그래서 지금 화면의 점수 칸은 모두 "채점 전"이다. 목록의 최종 점수(확정 점수가 있으면 확정 점수, 아니면 AI 점수)는 채점이 붙을 때 backend 가 계산해서 보낸다.
+- 과정 평가 점수는 backend 가 `process_scorings` 의 최신 채점을 읽어 보낸다(후속 질문 완료 시 자동 채점). 상세의 "② 과정 평가" 위에 총점(n/100)·판정 보류 개수·AI 소통 배지(`components/process-score-summary.tsx`)를, 머리에 채점 버전·모델(실패면 "AI 채점 실패")을 보여 준다. 타임라인 요약 탭은 AI 한 줄 요약(`summary`)이 있으면 그것을 쓴다. 결과 평가 점수는 아직 빈 값이다.
+- 리포트 상세는 [리포트]·[문제 정보] 탭으로 나뉜다. 문제 정보 탭(`components/problem-info-tab.tsx`)은 열 때 `GET /api/admin/reports/:sessionId/problem` 을 부른다(`hooks/use-report-problem.ts`): 공고(회사·포지션·역량, 과제 서버 `GET /builds/{id}` → `GET /postings/{posting_id}`), 과제 문서(처음부터 보이는 절), 지원자가 알아내야 하는 항목(`req-N`·`env-N`), 2단계 장애 상황·자료·제출물, 함정(평가자 전용). 마크다운은 `shared/ui/markdown-view.tsx`(react-markdown + remark-gfm, `~` 한 개는 취소선으로 보지 않음).
 - 데이터 양식은 코딩 테스트 응시 기록(`feat/problem-solve` 브랜치 `exam.md` 의 `exam_sessions`·`exam_assistant_turns`·`exam_submissions`, 세션의 자료 요청·진행자 질문)에 맞췄다. 1단계·2단계, 제출 회차별 공개·숨은 테스트 통과 수, 타임라인 종류(자료 요청·진행자 질문·AI에게 질문·AI 답변·AI 거절·AI 코드 수정·단계 시작·제출·꼬리질문 답).
 - 블라인드: 화면과 주소에는 응시자 ID(이메일·응시 코드·이름이 올 수 있음) 대신 익명 번호(`displayId`, 예: C-01)와 세션 ID 를 쓴다. 응시자 ID 는 리포트 머리의 "응시자 ID 보기"를 누를 때만 보인다. 번호는 backend 가 응시(세션)마다 하나씩 정해 `report_display_numbers` 테이블에 저장하므로, 지원자가 늘어도 이미 받은 번호는 바뀌지 않는다.
 - 점수 확정·다시 채점은 화면 상태만 바꾼다(저장 안 됨).

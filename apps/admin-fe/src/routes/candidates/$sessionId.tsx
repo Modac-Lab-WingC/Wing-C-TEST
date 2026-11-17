@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 
 import { getReport } from '@/features/report/api/get-reports';
 import { InterviewQuestionSection } from '@/features/report/components/interview-question-section';
+import { ProblemInfoTab } from '@/features/report/components/problem-info-tab';
 import { ProcessScoreSummary } from '@/features/report/components/process-score-summary';
 import { ProcessTimeline } from '@/features/report/components/process-timeline';
 import { ReportHeader } from '@/features/report/components/report-header';
@@ -28,23 +30,34 @@ function RouteComponent() {
         ← 지원자 목록
       </Link>
       <ReportHeader report={report} />
-      <SubmissionSection submissions={report.submissions} />
-      <RubricScoreSection
-        title="① 결과 평가"
-        source="기준: 생성팀 · 점수: AI"
-        scores={report.resultScores}
-        timeline={report.timeline}
-      />
-      <RubricScoreSection
-        title="② 과정 평가 (AI 활용)"
-        source="기준: 평가팀 · 점수: AI"
-        scores={report.processScores}
-        timeline={report.timeline}
-        summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
-      />
-      <ScoreConfirmForm report={report} />
-      <InterviewQuestionSection report={report} />
-      <ProcessTimeline timeline={report.timeline} />
+      <Tabs defaultValue="report" className="flex flex-col gap-4">
+        <TabsList>
+          <TabsTrigger value="report">리포트</TabsTrigger>
+          <TabsTrigger value="problem">문제 정보</TabsTrigger>
+        </TabsList>
+        <TabsContent value="report" className="flex flex-col gap-4">
+          <SubmissionSection submissions={report.submissions} />
+          <RubricScoreSection
+            title="① 결과 평가"
+            source="기준: 생성팀 · 점수: AI"
+            scores={report.resultScores}
+            timeline={report.timeline}
+          />
+          <RubricScoreSection
+            title="② 과정 평가 (AI 활용)"
+            source="기준: 평가팀 · 점수: AI"
+            scores={report.processScores}
+            timeline={report.timeline}
+            summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
+          />
+          <ScoreConfirmForm report={report} />
+          <InterviewQuestionSection report={report} />
+          <ProcessTimeline timeline={report.timeline} />
+        </TabsContent>
+        <TabsContent value="problem">
+          <ProblemInfoTab sessionId={report.sessionId} />
+        </TabsContent>
+      </Tabs>
     </main>
   );
 }

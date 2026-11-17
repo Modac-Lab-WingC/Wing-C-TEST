@@ -26,6 +26,7 @@ import { SubmissionArchiver } from '#application/service/exam/submission-archive
 import { StageOneResolution } from '#application/service/exam/stage-one-resolution.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
+import { ReportProblemService } from '#application/service/report/report-problem.service.js';
 import { ProcessScoringRecorder } from '#application/service/scoring/process-scoring-recorder.js';
 import { ProcessScoringService } from '#application/service/scoring/process-scoring.service.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
@@ -45,6 +46,7 @@ import { EXAM_SESSION_REPOSITORY } from '#domain/repository/exam/exam-session.re
 import { SESSION_ACCESS_TOKENS } from '#domain/repository/exam/session-access-token.repository.js';
 import { REFLECTION_QUESTION_REPOSITORY } from '#domain/repository/exam/reflection-question.repository.js';
 import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.repository.js';
+import { REPORT_POSTING_READER } from '#domain/repository/report/report-posting.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
 import { PROCESS_SCORING_REPOSITORY } from '#domain/repository/scoring/process-scoring.repository.js';
 import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
@@ -92,6 +94,7 @@ import { ExamBuildLookup } from '#infrastructure/persistence/report/exam-build-l
 import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/report/typeorm-report-record.repository.js';
 import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/process-scoring.orm-entity.js';
 import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
+import { TaskApiPostingReader } from '#infrastructure/report/task-api-posting.reader.js';
 import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring-level.reader.js';
 import { ConfigScoringModelReader } from '#infrastructure/scoring/config-scoring-model.reader.js';
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
@@ -101,6 +104,7 @@ import { ExamTerminalController } from '#presentation/controller/exam/exam-termi
 import { ExamSessionController } from '#presentation/controller/exam/exam-session.controller.js';
 import { ProblemHintController } from '#presentation/controller/exam/problem-hint.controller.js';
 import { ReflectionController } from '#presentation/controller/exam/reflection.controller.js';
+import { ReportProblemController } from '#presentation/controller/report/report-problem.controller.js';
 import { WorkspaceFileController } from '#presentation/controller/exam/workspace-file.controller.js';
 
 function selectExamPackageRepository(
@@ -136,6 +140,7 @@ function selectExamPackageRepository(
     ExamTerminalController,
     AssistantController,
     ReflectionController,
+    ReportProblemController,
   ],
   providers: [
     ExamRuntimeConfig,
@@ -187,6 +192,8 @@ function selectExamPackageRepository(
     { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
     ProcessScoringRecorder,
     ProcessScoringService,
+    { provide: REPORT_POSTING_READER, useClass: TaskApiPostingReader },
+    ReportProblemService,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,
