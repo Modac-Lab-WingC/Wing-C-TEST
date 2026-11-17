@@ -260,6 +260,24 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 - `eventSummaries` 는 모든 이벤트의 한 줄 요약이다. 리포트 과정 타임라인의 요약 탭에서 `title` 대신 보여 준다.
 - 프롬프트 생성 코드: `application/service/scoring/scoring-prompt.ts` (`process-scoring-prompt-v1`), 평가표 데이터: `domain/model/scoring/process-rubric.ts` (`process-rubric-v1`).
 
+#### 응답 검사 (4단계)
+
+`domain/model/scoring/scoring-result-validator.ts` 의 `validateScoringResult(응답 원문, scoringExpectationOf(채점 입력))` 가 검사한다. 결과는 `{ result, errors, warnings }` 이다. `errors` 가 하나라도 있으면 `result` 는 `null` 이고 저장하지 않는다(채점 실패). `warnings` 는 서버가 고친 내용이며 저장할 때 함께 남긴다.
+
+| 경우                                                             | 처리                                          |
+| ---------------------------------------------------------------- | --------------------------------------------- |
+| 응답이 ` ```json ` 블록에 감싸져 있거나 앞뒤에 설명 글이 있음    | 첫 `{` 부터 마지막 `}` 까지만 읽는다          |
+| JSON 으로 읽을 수 없음                                           | 오류                                          |
+| 적용 역량이 빠졌거나, 두 번 있거나, 적용 대상이 아닌 역량이 있음 | 오류                                          |
+| `aiScore` 가 1~5 정수 또는 `null` 이 아님 (예: 7, 2.5)           | 오류                                          |
+| `reason` 이 비어 있음                                            | 오류                                          |
+| `aiCommunication.pass` 가 `true` / `false` / `null` 이 아님      | 오류                                          |
+| 판정 보류 역량 수보다 면접 질문이 적음                           | 오류                                          |
+| 근거 번호 중 응시 기록에 없는 번호가 있음                        | 그 번호만 빼고 경고                           |
+| 점수(또는 AI 소통 통과·미통과)가 있는데 남은 근거 번호가 없음    | 판정 보류(`null`)로 바꾸고 경고               |
+| 면접 질문이 3~5개를 벗어남 (판정 보류 수 이상이면)               | 경고                                          |
+| 한 줄 요약이 빠진 기록이 있거나 40자를 넘음                      | 경고. 빠진 기록은 리포트에서 기록 제목을 쓴다 |
+
 ### 2) 리포트 API 응답 (서버 → admin-fe)
 
 `GET /api/admin/reports/{sessionId}` 응답 중 과정 평가 칸만 보인 것이다.
