@@ -1,16 +1,18 @@
 import type {
+  AssistantChannel,
   AssistantTurnRecord,
-  SessionIndexRecord,
+  PendingSubmissionRecord,
+  SubmissionGradeRecord,
   SubmissionRecord,
 } from '#domain/entity/exam/exam-record.entity.js';
 
 export const EXAM_RECORD_REPOSITORY = Symbol('ExamRecordRepository');
 
 export interface ExamRecordRepository {
-  saveSessionIndex(record: SessionIndexRecord): Promise<void>;
-  findLatestSessionId(examId: string, candidateId: string): Promise<string | null>;
-  markSessionFinished(sessionId: string, finishedAt: Date): Promise<void>;
   saveAssistantTurn(record: AssistantTurnRecord): Promise<void>;
   saveSubmission(record: SubmissionRecord): Promise<void>;
-  listAssistantTurns(sessionId: string): Promise<AssistantTurnRecord[]>;
+  openSubmission(record: PendingSubmissionRecord): Promise<string>;
+  recordGrade(submissionId: string, grade: SubmissionGradeRecord): Promise<void>;
+  markFinal(submissionId: string): Promise<void>;
+  listAssistantTurns(sessionId: string, channel: AssistantChannel): Promise<AssistantTurnRecord[]>;
 }

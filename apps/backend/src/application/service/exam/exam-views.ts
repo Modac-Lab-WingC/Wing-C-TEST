@@ -1,10 +1,12 @@
-import type { ExamPackage, MaterialItem } from '#domain/entity/exam/exam-package.entity.js';
+import { hintBudgetOf, type HintBudget } from '#domain/model/exam/problem-hints.js';
+import { HINT_TOPIC_ID } from '#domain/model/exam/question-topics.js';
+import type { ExamPackage, MaterialItem, WorkspaceKind } from '#domain/entity/exam/exam-package.entity.js';
 import type { ExamSession, ExamStage, LastCheckRecord } from '#domain/entity/exam/exam-session.entity.js';
-import {
-  remainingMaterialRequests,
-  remainingQuestions,
-  requestedMaterialIds,
-} from '#domain/model/exam/facilitator-rules.js';
+import { remainingMaterialRequests, requestedMaterialIds } from '#domain/model/exam/facilitator-rules.js';
+import { finishedWithoutStageTwo, isStageOneGrading } from '#domain/model/exam/stage-one-grading.js';
+import { buildTerminalAllowlist, terminalCommandList } from '#domain/model/exam/terminal-commands.js';
+
+import { maskLastCheck, toProblemView, type ProblemView } from './problem-view.js';
 
 export interface MaterialSummary {
   readonly id: string;
@@ -14,22 +16,27 @@ export interface MaterialSummary {
 export interface StageMaterialsView {
   readonly available: readonly MaterialSummary[];
   readonly received: readonly MaterialItem[];
-  readonly remaining: number;
-  readonly limit: number;
+  readonly remaining: number | null;
+  readonly limit: number | null;
+}
+
+export interface WorkspaceView {
+  readonly kind: WorkspaceKind;
+  readonly preview: boolean;
+  readonly terminalCommands: readonly string[];
 }
 
 export interface ExamSessionView {
   readonly id: string;
   readonly examId: string;
   readonly title: string;
-  readonly readme: string;
+  readonly problem: ProblemView;
   readonly stage: ExamStage;
   readonly startedAt: string;
   readonly timeLimitMin: number;
   readonly materials: StageMaterialsView;
-  readonly questions: ReadonlyArray<{ question: string; answer: string }>;
-  readonly remainingQuestions: number;
-  readonly questionLimit: number;
+  readonly questions: ReadonlyArray<{ question: string; answer: string; hint: boolean }>;
+  readonly hints: HintBudget;
   readonly stageTwo: {
     readonly startedAt: string;
     readonly timeLimitMin: number;
@@ -41,14 +48,17 @@ export interface ExamSessionView {
   readonly stageTwoTimeLimitMin: number;
   readonly lastCheck: LastCheckRecord | null;
   readonly finishedAt: string | null;
+  readonly stageOneGrading: boolean;
+  readonly stageTwoSkipped: boolean;
   readonly submittedStages: readonly ExamStage[];
+  readonly workspace: WorkspaceView;
 }
 
 function materialsView(
   session: ExamSession,
   stage: ExamStage,
   items: readonly MaterialItem[],
-  limit: number,
+  limit: number | null,
 ): StageMaterialsView {
   const received = requestedMaterialIds(session, stage);
   return {
@@ -73,25 +83,36 @@ function stageTwoView(session: ExamSession, exam: ExamPackage): ExamSessionView[
   };
 }
 
+function workspaceView(exam: ExamPackage): WorkspaceView {
+  const { kind, preview } = exam.workspace;
+  return { kind, preview, terminalCommands: terminalCommandList(buildTerminalAllowlist(exam.workspace)) };
+}
+
 export function toSessionView(session: ExamSession, exam: ExamPackage): ExamSessionView {
   const script = exam.stageOne;
   return {
     id: session.id,
     examId: exam.id,
     title: exam.title,
-    readme: exam.readme,
+    problem: toProblemView(exam, session),
     stage: session.stage,
     startedAt: session.startedAt,
     timeLimitMin: script.timeLimitMin,
     materials: materialsView(session, 'stage1', script.materials, script.maxMaterialRequests),
-    questions: session.questions.map((record) => ({ question: record.question, answer: record.answer })),
-    remainingQuestions: remainingQuestions(session, script.maxQuestions),
-    questionLimit: script.maxQuestions,
+    questions: session.questions.map((record) => ({
+      question: record.question,
+      answer: record.answer,
+      hint: record.topicId === HINT_TOPIC_ID,
+    })),
+    hints: hintBudgetOf(session, exam.stageOne.facts),
     stageTwo: stageTwoView(session, exam),
     submissions: session.submissions.length,
     stageTwoTimeLimitMin: exam.stageTwo.timeLimitMin,
-    lastCheck: session.lastCheck ?? null,
-    finishedAt: session.finishedAt ?? null,
+    lastCheck: maskLastCheck(exam, session),
+    finishedAt: session.finishedAt,
+    stageOneGrading: isStageOneGrading(session),
+    stageTwoSkipped: finishedWithoutStageTwo(session),
     submittedStages: [...new Set(session.submissions.map((item) => item.stage))],
+    workspace: workspaceView(exam),
   };
 }

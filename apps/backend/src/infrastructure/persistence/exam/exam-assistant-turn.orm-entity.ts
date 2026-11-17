@@ -15,6 +15,9 @@ export class ExamAssistantTurnOrmEntity {
   @Column({ type: 'varchar', length: 10 })
   stage: string;
 
+  @Column({ type: 'varchar', length: 20, default: 'coding' })
+  channel: string;
+
   @Column({ type: 'boolean' })
   blocked: boolean;
 

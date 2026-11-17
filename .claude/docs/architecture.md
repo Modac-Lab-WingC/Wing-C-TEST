@@ -58,45 +58,91 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 
 ## 백엔드 API
 
-| 메서드 | 경로                            | 응답                                                                                          |
-| ------ | ------------------------------- | --------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                   | `{ status: 'ok' \| 'degraded', uptimeSeconds }`                                               |
-| GET    | `/api/users`                    | `UserResponse[]` — `{ id, email, name, createdAt(ISO) }`                                      |
-| GET    | `/api/users/:id`                | `UserResponse` / 404                                                                          |
-| POST   | `/api/users`                    | body `{ email, name }` → `UserResponse` 201 / 400 / 409                                       |
-| GET    | `/api/admin/reports`            | `ReportSummaryResponse[]` — 지원자 목록 (번호 `displayId`, 상태, 직무·과제 제목, 항목별 점수) |
-| GET    | `/api/admin/reports/:sessionId` | `CandidateReportResponse` — 평가 리포트 한 건 / 404                                           |
+| 메서드 | 경로                                     | 응답                                                                                                                       |
+| ------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/health`                            | `{ status: 'ok' \| 'degraded', uptimeSeconds }`                                                                            |
+| GET    | `/api/users`                             | `UserResponse[]` — `{ id, email, name, createdAt(ISO) }`                                                                   |
+| GET    | `/api/users/:id`                         | `UserResponse` / 404                                                                                                       |
+| POST   | `/api/users`                             | body `{ email, name }` → `UserResponse` 201 / 400 / 409                                                                    |
+| GET    | `/api/admin/reports`                     | `ReportSummaryResponse[]` — 지원자 목록 (번호 `displayId`, 상태, 직무·과제 제목, 항목별 점수)                              |
+| GET    | `/api/admin/reports/:sessionId`          | `CandidateReportResponse` — 평가 리포트 한 건 / 404                                                                        |
+| GET    | `/api/admin/evaluations`                 | `?finishedOnly=true&examId=` 평가 넘김 목록 (최종 제출 점수·마무리 질문 상태) → [evaluation-data.md](./evaluation-data.md) |
+| GET    | `/api/admin/evaluations/:sessionId`      | 평가 넘김 묶음(`schemaVersion: 1`) — 로그·공개/숨은 케이스·마무리 질문 답 / 404 `report_session_not_found`                 |
+| GET    | `/api/admin/evaluations/:sessionId/logs` | `?agent=coding\|problem&stage=stage1\|stage2` 에이전트별 로그(같은 항목 모양, 생략 = 둘 다 시간순) / 400 / 404             |
 
 리포트 API 의 응답 양식은 admin-fe `features/report/types/report.ts` 와 같다.
-지금은 응시 기록·과제 정보를 샘플(`infrastructure/report/sample-*`)에서 읽는다. 점수·면접 질문은 아직 빈 값이다.
-응시 기록 테이블(`feat/problem-solve`)이 main 에 합쳐지면 `module/report.module.ts` 의 `useClass` 만 진짜 구현체로 바꾼다.
-아직 권한 검사가 없다 — 지원자가 부를 수 없게 막는 일은 남아 있다.
+응시 기록은 MySQL(`exam_sessions`·`exam_submissions`·`exam_assistant_turns`·`exam_facilitator_questions`·`exam_material_requests`)에서,
+과제 제목·시간·직무(템플릿 종류)는 `exam_task_builds` 에서 읽는다(`infrastructure/persistence/report/`). 점수·면접 질문은 아직 빈 값이다.
+평가 담당 팀원에게 넘기는 원본 데이터는 `/api/admin/evaluations` → [evaluation-data.md](./evaluation-data.md).
+
+### 오류 형식
+
+모든 오류 응답은 파트너 Task API 와 같은 한 가지 모양이다. HTTP 상태 코드는 그대로 두고 본문만 이 모양으로 보낸다.
+
+```json
+{ "error": { "code": "session_not_found", "message": "응시 세션을 찾을 수 없습니다: <id>" } }
+```
+
+- 전역 필터 `presentation/filter/api-exception.filter.ts`(`APP_FILTER`, `app.module.ts`)가 모든 예외를 바꾼다.
+  도메인 에러 → `domain-api-error.ts`, 그 밖의 `HttpException` → 상태별 코드(`http-exception-api-error.ts`),
+  나머지 → 500 `internal_error`(메시지는 `내부 오류`, 실제 에러는 서버 로그).
+- 코드를 직접 정할 땐 `ApiError`(`presentation/filter/api-error.ts`)를 던진다. 요청 파싱 실패는 `validationError(message)`.
+- `message` 에는 ID·상태·이유만 담는다. 사용자가 보낸 값·업로드 내용·인증 정보는 넣지 않는다.
+- 프론트(`shared/api/http-client.ts`)는 `HttpError.code`·`message` 로 읽고, 본문이 없으면 `GET /x 실패 (404)` 같은 기본 문구를 쓴다.
+
+| code                                               | HTTP            | 언제                                                                                       |
+| -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------ |
+| `validation_error`                                 | 400             | 요청 본문·쿼리·경로 값 형식 오류 (DTO 파싱, `users/:id` 정수 아님)                         |
+| `bad_request`                                      | 400             | 그 밖의 400 (깨진 JSON 등)                                                                 |
+| `exam_rule_violation`                              | 400             | 응시 규칙 위반 (자료·질문 횟수, 잠긴 파일, 최종 제출 후 수정 등)                           |
+| `not_found`                                        | 404             | 없는 경로                                                                                  |
+| `exam_not_found`                                   | 404             | 없는 과제 묶음                                                                             |
+| `session_not_found`                                | 404             | 없는 응시 세션, 진행 중인 응시 없음(`sessions/latest`)                                     |
+| `user_not_found`                                   | 404             | 없는 사용자                                                                                |
+| `report_session_not_found`                         | 404             | 리포트 대상 응시 기록 없음                                                                 |
+| `workspace_path_exists`                            | 409             | 새 파일 경로가 이미 있음 (`files/create`)                                                  |
+| `user_email_taken`                                 | 409             | 이미 쓰는 이메일                                                                           |
+| `conflict`                                         | 409             | 그 밖의 409                                                                                |
+| `file_too_large`                                   | 413             | 요청 본문이 너무 큼                                                                        |
+| `unauthorized` · `forbidden` · `too_many_requests` | 401 · 403 · 429 | 해당 상태의 프레임워크 예외. 응시 세션 토큰 없음(401)·불일치 또는 토큰 없는 이전 세션(403) |
+| `exam_run_failed`                                  | 503             | 채점·실행 컨테이너 실패 (상세는 서버 로그)                                                 |
+| `service_unavailable`                              | 503             | 그 밖의 503                                                                                |
+| `internal_error`                                   | 500             | 예상하지 못한 오류                                                                         |
 
 코딩 테스트 응시 API (`/api/exams`, `/api/exam-sessions/:id/...`) → [exam.md](./exam.md)
 
-| 메서드 | 경로                                          | 내용                                                    |
-| ------ | --------------------------------------------- | ------------------------------------------------------- |
-| GET    | `/api/exams`                                  | 과제 묶음 목록                                          |
-| POST   | `/api/exams/:id/sessions`                     | body `{ candidateId }` 응시 시작(작업 공간 생성) → 세션 |
-| GET    | `/api/exams/:id/sessions/latest?candidateId=` | 응시자의 최근 세션(이어서 응시) / 404                   |
-| GET    | `/api/exam-sessions/:id`                      | 세션(README·받은 자료·질문·2단계)                       |
-| POST   | `/api/exam-sessions/:id/materials`            | body `{ materialId }` 자료 요청                         |
-| POST   | `/api/exam-sessions/:id/questions`            | body `{ question }` 진행자 질문                         |
-| GET    | `/api/exam-sessions/:id/files`                | 작업 공간 파일 목록                                     |
-| GET    | `/api/exam-sessions/:id/file?path=`           | 파일 읽기                                               |
-| PUT    | `/api/exam-sessions/:id/file`                 | body `{ path, content }` 저장 (src/ 만)                 |
-| POST   | `/api/exam-sessions/:id/test-runs`            | 응시 이미지에서 tsc + vitest, 케이스별 ms               |
-| POST   | `/api/exam-sessions/:id/public-checks`        | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)    |
-| POST   | `/api/exam-sessions/:id/submissions`          | 채점 이미지 grade, 공개 결과만 응답 · DB 에 전체 저장   |
-| GET    | `/api/exam-sessions/:id/assistant`            | AI 대화 기록(DB) — 다시 들어올 때 복원                  |
-| POST   | `/api/exam-sessions/:id/assistant`            | AI 도우미(Gemini) 대화                                  |
-| POST   | `/api/exam-sessions/:id/files/reset`          | 작업 공간을 시작 코드로 초기화                          |
-| POST   | `/api/exam-sessions/:id/files/delete`         | body `{ path }` 파일·폴더 삭제 (src/ 만)                |
-| POST   | `/api/exam-sessions/:id/files/move`           | body `{ from, to }` 이동·이름 바꾸기                    |
-| POST   | `/api/exam-sessions/:id/files/copy`           | body `{ from, to }` 복사                                |
-| POST   | `/api/exam-sessions/:id/terminal`             | body `{ command }` 허용 목록 명령 실행                  |
-| POST   | `/api/exam-sessions/:id/preview`              | 미리보기 Vite 서버 시작 → `{ baseUrl, defaultPath }`    |
-| DELETE | `/api/exam-sessions/:id/preview`              | 미리보기 서버 종료                                      |
+응시 세션 접근 토큰: `POST /api/exams/:id/sessions` 응답의 `accessToken`(32바이트 base64url, 이때 한 번만)을 `/api/exam-sessions/:id/**` 모든 요청과 `sessions/latest` 에 `X-Exam-Session-Token` 헤더로 보낸다. 서버는 sha256 해시만 `exam_sessions.accessTokenHash` 에 두고 상수 시간으로 비교한다(`presentation/guard/exam/exam-session-token.guard.ts`). 토큰 도입 전에 만든 세션(해시 NULL)은 403 으로 잠긴다.
+
+| 메서드 | 경로                                                  | 내용                                                                                                                                           |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/exams`                                          | 과제 목록 `{id,title,kind,timeLimitMin,stageTwoTimeLimitMin,availability}`                                                                     |
+| GET    | `/api/exams/:id/readme`                               | `{ readme }` (준비 중 과제도 미리보기)                                                                                                         |
+| POST   | `/api/exams/:id/sessions`                             | body `{ candidateId }` 응시 시작(작업 공간 생성) → 세션 + `accessToken`(이때 한 번만)                                                          |
+| GET    | `/api/exams/:id/sessions/latest?candidateId=`         | 헤더 `X-Exam-Session-Token` 필수. 그 토큰으로 열리는 이 과제·응시자의 세션 / 401 / 404                                                         |
+| GET    | `/api/exam-sessions/:id`                              | 세션(README·받은 자료·질문·2단계)                                                                                                              |
+| POST   | `/api/exam-sessions/:id/materials`                    | body `{ materialId }` 자료 요청                                                                                                                |
+| POST   | `/api/exam-sessions/:id/questions`                    | body `{ question }` 진행자 질문                                                                                                                |
+| GET    | `/api/exam-sessions/:id/files`                        | 작업 공간 파일 목록                                                                                                                            |
+| GET    | `/api/exam-sessions/:id/file?path=`                   | 파일 읽기                                                                                                                                      |
+| PUT    | `/api/exam-sessions/:id/file`                         | body `{ path, content }` 저장 (src/ 만)                                                                                                        |
+| POST   | `/api/exam-sessions/:id/test-runs`                    | 응시 이미지에서 tsc + vitest, 케이스별 ms                                                                                                      |
+| POST   | `/api/exam-sessions/:id/public-checks`                | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)                                                                                           |
+| POST   | `/api/exam-sessions/:id/submissions`                  | body `{ stage, final }` 즉시 접수 → `{ stage, final, submittedAt, finishedAt }`. 채점(공개+숨은)은 백그라운드로 `exam_submissions` 에만        |
+| GET    | `/api/exam-sessions/:id/assistant`                    | AI 대화 기록(DB) — 다시 들어올 때 복원                                                                                                         |
+| POST   | `/api/exam-sessions/:id/assistant`                    | AI 도우미(Gemini) 대화                                                                                                                         |
+| POST   | `/api/exam-sessions/:id/files/create`                 | body `{ path }` 빈 파일 생성 → 204. 이미 있는 경로면 409 `workspace_path_exists` (src/ 만)                                                     |
+| POST   | `/api/exam-sessions/:id/hints`                        | body `{ section }` 힌트 1회 사용 → 그 절에서 아직 모르는 항목 1개 공개 `{ answer, revealedUnitIds, hints }`. 세션당 3회, 다 쓰면 400           |
+| POST   | `/api/exam-sessions/:id/files/reset`                  | 작업 공간을 시작 코드로 초기화                                                                                                                 |
+| POST   | `/api/exam-sessions/:id/files/delete`                 | body `{ path }` 파일·폴더 삭제 (src/ 만)                                                                                                       |
+| POST   | `/api/exam-sessions/:id/files/move`                   | body `{ from, to }` 이동·이름 바꾸기                                                                                                           |
+| POST   | `/api/exam-sessions/:id/files/copy`                   | body `{ from, to }` 복사                                                                                                                       |
+| POST   | `/api/exam-sessions/:id/terminal`                     | body `{ command }` 허용 목록 명령 실행. 서버 실행 명령(`./gradlew bootRun`·`java -jar …`·`npm run dev`)은 미리보기 서버 시작 → `serverStarted` |
+| POST   | `/api/exam-sessions/:id/preview`                      | 미리보기 서버 시작(프론트 Vite·백엔드 Spring) → `{ baseUrl, defaultPath, api }`                                                                |
+| DELETE | `/api/exam-sessions/:id/preview`                      | 미리보기 서버 종료                                                                                                                             |
+| POST   | `/api/exam-sessions/:id/preview/requests`             | body `{ method, path, body?, contentType? }` 백엔드 과제 서버로 HTTP 중계 → `{ status, contentType, body, durationMs }`                        |
+| GET    | `/api/exam-sessions/:id/reflection`                   | 마무리 질문 `{ status('generating'\|'ready'\|'completed'), submittedAt, questions: [{ position, kind, question, answer }] }` (최종 제출 후만)  |
+| PUT    | `/api/exam-sessions/:id/reflection/answers/:position` | body `{ answer }` (3000자) 답 자동 저장 → 204. 완료 전까지만                                                                                   |
+| POST   | `/api/exam-sessions/:id/reflection/complete`          | 답 잠금(빈 답도 허용, 이미 완료면 그대로 200) → 마무리 질문 응답                                                                               |
 
 ## DB
 
@@ -104,10 +150,17 @@ MySQL 8.4 (docker compose `mysql`, `localhost:3306`, 사용자 `wing`/`wing`, DB
 TypeORM + 마이그레이션 → [backend.md](./backend.md#db-mysql--typeorm).
 엔드포인트를 추가하면 이 목록도 갱신한다.
 
-| 테이블                   | 기능   | 내용                                                                                                                                                                                      |
-| ------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`                  | user   | 예시 기능                                                                                                                                                                                 |
-| `exam_sessions`          | exam   | 응시 세션 색인. 응시자 ID ↔ 세션, 시작·최종 제출 시각 (이어서 응시)                                                                                                                       |
-| `exam_assistant_turns`   | exam   | AI 도우미 대화 1회 = 1행. `payload`(JSON): 질문(개인정보 가림)·답변·도구 호출·AI가 쓴 코드·차단 사유·유출 원문                                                                            |
-| `exam_submissions`       | exam   | 제출 1회 = 1행. `code`(JSON 전체 src)·`publicChecks`·`gradeResult`(숨은 케이스 포함 원본)                                                                                                 |
-| `report_display_numbers` | report | 블라인드 번호표. 응시(세션)마다 번호 1개(`displayNumber` 자동 증가 → 화면 `C-01`). 리포트 API 가 처음 본 세션에 응시 시작 순서대로 번호를 붙여 저장하고, 이후엔 저장된 번호를 그대로 쓴다 |
+| 테이블                       | 기능   | 내용                                                                                                                                                                                      |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                      | user   | 예시 기능                                                                                                                                                                                 |
+| `exam_sessions`              | exam   | 응시 세션 1개 = 1행. 접근 토큰 sha256(`accessTokenHash`, 이전 세션 NULL)·응시자 ID·과제·단계·2단계 시작·마지막 검사 결과(`lastCheck`)·최종 제출 시각 (이어서 응시)                        |
+| `exam_material_requests`     | exam   | 자료 요청 1회 = 1행 (단계·자료 id·시각)                                                                                                                                                   |
+| `exam_facilitator_questions` | exam   | 문제정의 에이전트 질문 1회 = 1행 (질문·매칭 주제·답·시각)                                                                                                                                 |
+| `exam_problem_reveals`       | exam   | 문제정의 에이전트가 알려 준 README 항목 1개 = 1행 (세션·항목 id `req-1`·`acc-2`·`api-3`·질문 id·시각). 세션 화면의 문제 탭과 공개 기준 문장 공개에 쓴다                                   |
+| `exam_workspace_files`       | exam   | 세션의 작업 코드. (세션, 경로) = 1행, 내용은 `mediumblob`. 실행할 때마다 임시 폴더에 풀어 컨테이너로 `docker cp`                                                                          |
+| `exam_starter_files`         | exam   | 응시 이미지에서 꺼낸 시작 코드 캐시. (이미지, 경로) = 1행. 응시 시작·초기화 때 작업 공간으로 복사                                                                                         |
+| `exam_task_builds`           | exam   | Task API 빌드 캐시 (제목·상태·템플릿·README·facilitator·이미지 해시). 승인된 빌드는 계속, 검토 중 빌드는 목록을 받을 때 갱신                                                              |
+| `exam_assistant_turns`       | exam   | AI 도우미(코딩 에이전트) 대화 1회 = 1행. `channel`(coding), `payload`(JSON): 질문(개인정보 가림)·답변·도구 호출·AI가 쓴 코드·차단 사유·유출 원문                                          |
+| `exam_submissions`           | exam   | 제출 1회 = 1행 (제출 즉시 `setup='grading'` 으로 생기고 채점 뒤 채워짐, 실패 `grade_failed`). `code`(JSON 전체 src)·`publicChecks`·`gradeResult`(숨은 케이스 포함 원본)                   |
+| `exam_reflection_questions`  | exam   | 최종 제출 후 마무리 질문 1개 = 1행 (`position` 1~4 · `kind` · 질문 · 답 · `generatedBy` llm/fallback · `answeredAt` = 답변 제출 시각). (세션, 번호) 유일                                  |
+| `report_display_numbers`     | report | 블라인드 번호표. 응시(세션)마다 번호 1개(`displayNumber` 자동 증가 → 화면 `C-01`). 리포트 API 가 처음 본 세션에 응시 시작 순서대로 번호를 붙여 저장하고, 이후엔 저장된 번호를 그대로 쓴다 |

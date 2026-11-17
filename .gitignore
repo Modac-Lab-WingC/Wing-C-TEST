@@ -29,3 +29,6 @@ pnpm-debug.log*
 
 exam-packages/
 .exam-data/
+
+.compose/sftp-inbox/authorized_keys
+.compose/sftp-inbox/host-keys/

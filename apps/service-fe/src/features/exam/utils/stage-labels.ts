@@ -10,13 +10,27 @@ export function stageName(stage: ExamStage): string {
   return STAGE_NAMES[stage];
 }
 
+export function isStageOneGrading(session: ExamSession): boolean {
+  return session.stageOneGrading && !isFinished(session);
+}
+
+export function isLocked(session: ExamSession): boolean {
+  return isFinished(session) || isStageOneGrading(session);
+}
+
 export function progressLabel(session: ExamSession): string {
-  return isFinished(session) ? '최종 제출 완료' : `${stageName(session.stage)} 진행 중`;
+  if (isFinished(session)) {
+    return '최종 제출 완료';
+  }
+  return isStageOneGrading(session) ? '1단계 채점 중' : `${stageName(session.stage)} 진행 중`;
 }
 
 export function submitLabel(session: ExamSession, stage: ExamStage): string {
   if (isFinished(session)) {
     return '최종 제출 완료';
+  }
+  if (isStageOneGrading(session)) {
+    return '채점 중…';
   }
   if (stage === 'stage2') {
     return '최종 제출';

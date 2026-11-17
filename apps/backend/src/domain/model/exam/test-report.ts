@@ -44,3 +44,12 @@ export interface PublicCheckReport {
   readonly checks: readonly PublicCheck[];
   readonly hiddenTotal: number;
 }
+
+export interface PublicCheckView extends PublicCheck {
+  readonly unitId: string | null;
+  readonly revealed: boolean;
+}
+
+export interface PublicCheckReportView extends Omit<PublicCheckReport, 'checks'> {
+  readonly checks: readonly PublicCheckView[];
+}

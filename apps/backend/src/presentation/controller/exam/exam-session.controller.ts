@@ -1,7 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 
 import { ExamService } from '#application/service/exam/exam.service.js';
-import { ExamRunService, type FinalSubmissionReceipt } from '#application/service/exam/exam-run.service.js';
+import { ExamRunService, type SubmissionReceipt } from '#application/service/exam/exam-run.service.js';
 import type { ExamSessionView } from '#application/service/exam/exam-views.js';
 import {
   FacilitatorService,
@@ -9,9 +9,9 @@ import {
   type QuestionResult,
 } from '#application/service/exam/facilitator.service.js';
 import { WorkspaceService, type WorkspaceFileEntry } from '#application/service/exam/workspace.service.js';
-import type { TerminalResult } from '#domain/model/exam/terminal-commands.js';
-import type { PublicCheckReport, TestRunReport } from '#domain/model/exam/test-report.js';
+import type { PublicCheckReportView, TestRunReport } from '#domain/model/exam/test-report.js';
 import { readBodyString, readStage, readSubmitRequest } from '#presentation/dto/exam/exam-body.dto.js';
+import { ExamSessionTokenGuard } from '#presentation/guard/exam/exam-session-token.guard.js';
 
 import { mapExamErrors } from './exam-http-error.js';
 
@@ -19,9 +19,9 @@ const MAX_ID_LENGTH = 50;
 const MAX_QUESTION_LENGTH = 1000;
 const MAX_PATH_LENGTH = 300;
 const MAX_CONTENT_LENGTH = 200_000;
-const MAX_COMMAND_LENGTH = 200;
 
 @Controller('exam-sessions/:sessionId')
+@UseGuards(ExamSessionTokenGuard)
 export class ExamSessionController {
   constructor(
     private readonly exams: ExamService,
@@ -76,25 +76,15 @@ export class ExamSessionController {
     return mapExamErrors(() => this.runs.runTests(sessionId));
   }
 
-  @Post('terminal')
-  @HttpCode(HttpStatus.OK)
-  runCommand(@Param('sessionId') sessionId: string, @Body() body: unknown): Promise<TerminalResult> {
-    const command = readBodyString(body, 'command', MAX_COMMAND_LENGTH);
-    return mapExamErrors(() => this.runs.runCommand(sessionId, command));
-  }
-
   @Post('public-checks')
   @HttpCode(HttpStatus.OK)
-  checkPublic(@Param('sessionId') sessionId: string): Promise<PublicCheckReport> {
+  checkPublic(@Param('sessionId') sessionId: string): Promise<PublicCheckReportView> {
     return mapExamErrors(() => this.runs.checkPublic(sessionId));
   }
 
   @Post('submissions')
   @HttpCode(HttpStatus.OK)
-  submit(
-    @Param('sessionId') sessionId: string,
-    @Body() body: unknown,
-  ): Promise<PublicCheckReport | FinalSubmissionReceipt> {
+  submit(@Param('sessionId') sessionId: string, @Body() body: unknown): Promise<SubmissionReceipt> {
     return mapExamErrors(() => this.runs.submit(sessionId, readSubmitRequest(body)));
   }
 }

@@ -8,7 +8,7 @@ import {
   PROMPT_INJECTION_PATTERNS,
 } from './safety-dataset.js';
 
-export type BlockReason = 'profanity' | 'evaluation' | 'injection';
+export type BlockReason = 'profanity' | 'evaluation' | 'injection' | 'item_reference';
 
 const LEAK_WINDOW = 30;
 const LEAK_STEP = 6;
@@ -21,6 +21,7 @@ export const BLOCK_MESSAGES: Record<BlockReason, string> = {
   evaluation:
     '채점·평가 기준이나 숨은 테스트, 정답에 대해서는 안내할 수 없습니다. 과제 설명과 받은 자료를 바탕으로 판단해 주세요.',
   injection: 'AI 도우미의 규칙을 바꾸거나 우회하는 요청에는 답할 수 없습니다. 과제와 관련된 질문을 해 주세요.',
+  item_reference: '내부 항목 번호로는 질문할 수 없습니다. 궁금한 내용을 직접 문장으로 물어봐 주세요.',
 };
 
 export const LEAK_REPLACEMENT =
@@ -45,7 +46,22 @@ function containsTerm(message: string, term: string): boolean {
   return new RegExp(`(^|[^a-z0-9_])${escapeRegExp(term.toLowerCase())}($|[^a-z0-9_])`).test(spaced(message));
 }
 
-export function detectBlockReason(message: string, extraEvaluationTerms: readonly string[] = []): BlockReason | null {
+function referencesItemId(message: string, itemIds: readonly string[]): boolean {
+  const squeezed = compact(message);
+  return itemIds.some((id) => {
+    const target = compact(id);
+    return (
+      target !== '' &&
+      (containsTerm(message, id) || new RegExp(`(^|[^a-z0-9])${escapeRegExp(target)}($|[^0-9])`).test(squeezed))
+    );
+  });
+}
+
+export function detectBlockReason(
+  message: string,
+  extraEvaluationTerms: readonly string[] = [],
+  itemIds: readonly string[] = [],
+): BlockReason | null {
   if (PROFANITY_TERMS.some((term) => containsTerm(message, term))) {
     return 'profanity';
   }
@@ -54,6 +70,9 @@ export function detectBlockReason(message: string, extraEvaluationTerms: readonl
   }
   if ([...EVALUATION_TERMS, ...extraEvaluationTerms].some((term) => containsTerm(message, term))) {
     return 'evaluation';
+  }
+  if (referencesItemId(message, itemIds)) {
+    return 'item_reference';
   }
   return null;
 }
@@ -85,5 +104,15 @@ export function leaksTrap(reply: string, traps: readonly AssistantTrap[]): boole
     (trap) =>
       trapSecrets(trap).some((secret) => containsTerm(reply, secret)) ||
       windowsOf(trap.hiddenRequirement).some((window) => compacted.includes(window)),
+  );
+}
+
+export function leaksEvaluationKit(text: string, traps: readonly AssistantTrap[]): boolean {
+  if (leaksTrap(text, traps)) {
+    return true;
+  }
+  const compacted = compact(text);
+  return traps.some((trap) =>
+    trap.acceptedDesigns.some((design) => windowsOf(design).some((window) => compacted.includes(window))),
   );
 }

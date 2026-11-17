@@ -13,7 +13,7 @@ import { useState, type ReactNode } from 'react';
 import { InlineNameInput } from '@/features/exam/components/inline-name-input';
 import type { FileOperations } from '@/features/exam/hooks/use-file-operations';
 import type { WorkspaceFileEntry } from '@/features/exam/types/exam';
-import { isInside } from '@/features/exam/utils/file-paths';
+import { isInEditableFolder, isInside } from '@/features/exam/utils/file-paths';
 import { buildFileTree, type FileTreeNode } from '@/features/exam/utils/file-tree';
 
 const INDENT_REM = 0.75;
@@ -32,8 +32,11 @@ interface NodeProps extends Omit<FileTreeProps, 'files'> {
   depth: number;
 }
 
-function isMutable(node: FileTreeNode): boolean {
-  return isInside(node.path, 'src') && node.path !== 'src' && (node.children !== null || node.editable);
+function isMutable(node: FileTreeNode, folders: readonly string[]): boolean {
+  if (node.children === null) {
+    return node.editable;
+  }
+  return isInEditableFolder(node.path, folders) && !folders.includes(node.path);
 }
 
 function NodeMenu({
@@ -47,7 +50,7 @@ function NodeMenu({
   readOnly: boolean;
   children: ReactNode;
 }) {
-  const mutable = isMutable(node);
+  const mutable = isMutable(node, operations.editableFolders);
   if (readOnly) {
     return children;
   }
@@ -121,7 +124,7 @@ function FileRow(props: NodeProps) {
 
 function FolderRow(props: NodeProps) {
   const { node, depth, operations } = props;
-  const [open, setOpen] = useState(isInside(node.path, 'src'));
+  const [open, setOpen] = useState(isInEditableFolder(node.path, operations.editableFolders));
   const prompt = operations.prompt;
   const creating = prompt?.kind === 'create' && isInside(prompt.folder, node.path);
   const expanded = open || creating;
@@ -161,8 +164,12 @@ function TreeNode(props: NodeProps) {
 }
 
 export function FileTree({ files, ...rest }: FileTreeProps) {
+  const prompt = rest.operations.prompt;
   return (
     <>
+      {prompt?.kind === 'create' && prompt.folder === '' && (
+        <InlineNameInput operations={rest.operations} paddingRem={paddingOf(0)} />
+      )}
       {buildFileTree(files).map((node) => (
         <TreeNode key={node.path} {...rest} node={node} depth={0} />
       ))}

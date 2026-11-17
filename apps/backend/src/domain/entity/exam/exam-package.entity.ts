@@ -12,21 +12,23 @@ export interface ClarificationItem {
   readonly matchTerms: readonly string[];
   readonly answer: string;
   readonly answerHint: string | null;
+  readonly askWhen: string | null;
 }
 
 export interface StageOneScript {
   readonly timeLimitMin: number;
-  readonly maxMaterialRequests: number;
+  readonly maxMaterialRequests: number | null;
   readonly materials: readonly MaterialItem[];
-  readonly maxQuestions: number;
   readonly clarifications: readonly ClarificationItem[];
+  readonly facts: readonly ClarificationItem[];
+  readonly answerRule: string;
 }
 
 export interface StageTwoScript {
   readonly timeLimitMin: number;
   readonly scenario: string;
   readonly deliverables: readonly string[];
-  readonly maxMaterialRequests: number;
+  readonly maxMaterialRequests: number | null;
   readonly materials: readonly MaterialItem[];
 }
 
@@ -43,10 +45,27 @@ export interface ContainerImage {
   readonly name: string;
 }
 
+export type WorkspaceKind = 'frontend' | 'backend' | 'other';
+
+export interface WorkspaceCommands {
+  readonly build: string | null;
+  readonly test: string | null;
+  readonly run: string | null;
+  readonly testCompile: string | null;
+}
+
+export interface WorkspaceProfile {
+  readonly kind: WorkspaceKind;
+  readonly templateRef: string;
+  readonly preview: boolean;
+  readonly commands: WorkspaceCommands;
+}
+
 export interface ExamPackage {
   readonly id: string;
   readonly title: string;
   readonly readme: string;
+  readonly discoverableSections: readonly string[];
   readonly candidateImage: ContainerImage;
   readonly graderImage: ContainerImage;
   readonly stageOne: StageOneScript;
@@ -56,4 +75,11 @@ export interface ExamPackage {
   readonly assistantBlockedTerms: readonly string[];
   readonly assistantMode: AssistantMode;
   readonly assistantTraps: readonly AssistantTrap[];
+  readonly evaluationTraps: readonly AssistantTrap[];
+  readonly workspace: WorkspaceProfile;
+}
+
+export interface ExamReadme {
+  readonly markdown: string;
+  readonly discoverableSections: readonly string[];
 }
