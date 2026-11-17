@@ -1,10 +1,12 @@
+import { randomInt } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
   budgetAfterUse,
   hintAnswerText,
   hintQuestionText,
-  selectHintUnit,
+  selectHintFact,
   type HintBudget,
 } from '#domain/model/exam/problem-hints.js';
 import { HINT_TOPIC_ID } from '#domain/model/exam/question-topics.js';
@@ -18,7 +20,6 @@ import {
   type ExamSessionRepository,
 } from '#domain/repository/exam/exam-session.repository.js';
 
-import { problemDocumentOf } from './problem-view.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
 export interface HintResult {
@@ -34,23 +35,17 @@ export class ProblemHintService {
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
   ) {}
 
-  async use(sessionId: string, sectionTitle: string): Promise<HintResult> {
+  async use(sessionId: string): Promise<HintResult> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
     assertSessionOpen(session);
-    const { section, unit, budget } = selectHintUnit(session, problemDocumentOf(exam).discoverable, sectionTitle);
-    const answer = hintAnswerText(unit);
-    const askedAt = nowIso();
-    const questionId = await this.sessions.addQuestion(sessionId, {
-      question: hintQuestionText(section.title),
+    const { fact, budget } = selectHintFact(session, exam.stageOne.facts, (count) => randomInt(Math.max(1, count)));
+    const answer = hintAnswerText(fact);
+    await this.sessions.addQuestion(sessionId, {
+      question: hintQuestionText(fact.topic),
       topicId: HINT_TOPIC_ID,
       answer,
-      askedAt,
+      askedAt: nowIso(),
     });
-    await this.sessions.addProblemReveals(sessionId, [{ unitId: unit.id, revealedAt: askedAt, questionId }]);
-    return {
-      answer,
-      revealedUnitIds: [unit.id],
-      hints: budgetAfterUse(budget),
-    };
+    return { answer, revealedUnitIds: [], hints: budgetAfterUse(budget) };
   }
 }

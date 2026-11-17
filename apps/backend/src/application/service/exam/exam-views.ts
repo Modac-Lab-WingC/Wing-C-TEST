@@ -16,8 +16,8 @@ export interface MaterialSummary {
 export interface StageMaterialsView {
   readonly available: readonly MaterialSummary[];
   readonly received: readonly MaterialItem[];
-  readonly remaining: number;
-  readonly limit: number;
+  readonly remaining: number | null;
+  readonly limit: number | null;
 }
 
 export interface WorkspaceView {
@@ -58,7 +58,7 @@ function materialsView(
   session: ExamSession,
   stage: ExamStage,
   items: readonly MaterialItem[],
-  limit: number,
+  limit: number | null,
 ): StageMaterialsView {
   const received = requestedMaterialIds(session, stage);
   return {
@@ -104,7 +104,7 @@ export function toSessionView(session: ExamSession, exam: ExamPackage): ExamSess
       answer: record.answer,
       hint: record.topicId === HINT_TOPIC_ID,
     })),
-    hints: hintBudgetOf(session),
+    hints: hintBudgetOf(session, exam.stageOne.facts),
     stageTwo: stageTwoView(session, exam),
     submissions: session.submissions.length,
     stageTwoTimeLimitMin: exam.stageTwo.timeLimitMin,

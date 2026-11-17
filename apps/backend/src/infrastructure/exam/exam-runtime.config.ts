@@ -8,7 +8,7 @@ import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
 const DEFAULT_PACKAGES_DIR = '../../exam-packages';
 const DEFAULT_PLATFORM = 'linux/amd64';
 const DEFAULT_LOCKED_FILES = 'src/main.tsx,src/api/contract-types.ts';
-const DEFAULT_DISCOVERABLE_SECTIONS = '요구 사항,공개 수용 기준,화면·API 계약,API 계약';
+const DEFAULT_DISCOVERABLE_SECTIONS = '요구 사항';
 const DEFAULT_IMAGE_LOAD_TIMEOUT_MS = 1_800_000;
 const DEFAULT_IMAGE_WARM_INTERVAL_SECONDS = 3600;
 const MS_PER_SECOND = 1000;
