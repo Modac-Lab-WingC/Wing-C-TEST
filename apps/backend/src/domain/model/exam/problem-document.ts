@@ -23,9 +23,11 @@ export interface ProblemDocument {
   readonly intro: string;
   readonly visibleSections: readonly VisibleSection[];
   readonly discoverable: readonly DiscoverableSection[];
+  readonly hiddenLabels: readonly string[];
 }
 
 export const ACCEPTANCE_SECTION = '공개 수용 기준';
+export const ENVIRONMENT_SECTION = '입력 환경';
 
 const UNIT_PREFIXES: ReadonlyMap<string, string> = new Map([
   [normalizeHeading('요구 사항'), 'req'],
@@ -36,6 +38,19 @@ const UNIT_PREFIXES: ReadonlyMap<string, string> = new Map([
 const BULLET_PATTERN = /^([-*+]|\d+[.)])\s+/;
 const MAX_TITLE_LENGTH = 60;
 const SUBSECTION_LEVEL = 3;
+const ENVIRONMENT_PREFIX = 'env';
+const ENVIRONMENT_LABEL_PATTERN = /^([-*+])\s+`([a-z]+\d+)`\s*/i;
+const ITEM_LABEL = /^\s*([-*+]|\d+[.)])\s+(\*\*|`)?([a-z]+\d+)(\*\*|`)?[.:)]?\s/i;
+
+interface HiddenSplit {
+  readonly lines: readonly string[];
+  readonly units: readonly ProblemUnit[];
+  readonly hiddenLines: readonly string[];
+}
+
+function itemLabels(lines: readonly string[]): string[] {
+  return lines.flatMap((line) => ITEM_LABEL.exec(line)?.[3] ?? []);
+}
 
 function shortTitle(text: string): string {
   const plain = text.replace(BULLET_PATTERN, '').replace(/[`*_]/g, '').trim();
@@ -90,19 +105,63 @@ function sectionUnits(title: string, body: readonly string[], sectionIndex: numb
     }));
 }
 
+function environmentUnit(chunk: readonly string[]): ProblemUnit {
+  const markdown = joinTrimmed(chunk).replace(ENVIRONMENT_LABEL_PATTERN, '$1 ');
+  return { id: '', section: ENVIRONMENT_SECTION, title: shortTitle(markdown), markdown };
+}
+
+function withoutEnvironment(lines: readonly string[]): HiddenSplit {
+  const target = normalizeHeading(ENVIRONMENT_SECTION);
+  const { lead, blocks } = splitByHeading(lines, SUBSECTION_LEVEL);
+  const hidden = blocks.filter((block) => normalizeHeading(block.title) === target);
+  if (hidden.length === 0) {
+    return { lines, units: [], hiddenLines: [] };
+  }
+  const body = hidden.flatMap((block) => block.lines.slice(1));
+  const bullets = (bulletChunks(body) ?? []).filter((chunk) => BULLET_PATTERN.test(chunk[0] ?? ''));
+  return {
+    lines: [...lead, ...blocks.filter((block) => !hidden.includes(block)).flatMap((block) => block.lines)],
+    units: bullets.map(environmentUnit),
+    hiddenLines: body,
+  };
+}
+
+function environmentSection(units: readonly ProblemUnit[]): DiscoverableSection[] {
+  if (units.length === 0) {
+    return [];
+  }
+  return [
+    {
+      title: ENVIRONMENT_SECTION,
+      units: units.map((unit, index) => ({ ...unit, id: `${ENVIRONMENT_PREFIX}-${String(index + 1)}` })),
+    },
+  ];
+}
+
 export function parseProblemDocument(readme: string, discoverableSections: readonly string[]): ProblemDocument {
   const hidden = new Set(discoverableSections.map(normalizeHeading));
   const { lead, blocks } = splitByHeading(toLines(readme), 2);
   const visibleSections: VisibleSection[] = [];
   const discoverable: DiscoverableSection[] = [];
+  const environment: ProblemUnit[] = [];
+  const hiddenLabels: string[] = [];
   blocks.forEach((block, index) => {
+    const split = withoutEnvironment(block.lines);
+    environment.push(...split.units);
+    hiddenLabels.push(...itemLabels(split.hiddenLines));
     if (hidden.has(normalizeHeading(block.title))) {
-      discoverable.push({ title: block.title, units: sectionUnits(block.title, block.lines.slice(1), index) });
+      hiddenLabels.push(...itemLabels(split.lines));
+      discoverable.push({ title: block.title, units: sectionUnits(block.title, split.lines.slice(1), index) });
     } else {
-      visibleSections.push({ title: block.title, markdown: joinTrimmed(withoutQuestionLimit(block.lines)) });
+      visibleSections.push({ title: block.title, markdown: joinTrimmed(withoutQuestionLimit(split.lines)) });
     }
   });
-  return { intro: joinTrimmed(lead), visibleSections, discoverable };
+  return {
+    intro: joinTrimmed(lead),
+    visibleSections,
+    discoverable: [...discoverable, ...environmentSection(environment)],
+    hiddenLabels,
+  };
 }
 
 export function problemUnits(document: ProblemDocument): ProblemUnit[] {

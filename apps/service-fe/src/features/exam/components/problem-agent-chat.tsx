@@ -17,7 +17,10 @@ function Intro() {
   return (
     <li className="space-y-1 text-xs leading-relaxed text-muted-foreground">
       <p>문제·요구사항에 대한 질문에만 답해요. 코드 작성·수정은 윙크 코딩 에이전트 탭에서 요청하세요.</p>
-      <p>요구 사항·수용 기준·API 계약은 물어본 만큼 알려 드리고, 알게 된 내용은 왼쪽 문제 탭에 쌓여요.</p>
+      <p>
+        요구 사항·입력 환경처럼 문제에 적혀 있지 않은 조건은 물어본 항목만 한 가지씩 알려 드리고, 알게 된 내용은 왼쪽
+        문제 정의 탭에 쌓여요.
+      </p>
       <p>자료는 왼쪽 자료 탭에서 요청하세요.</p>
     </li>
   );
@@ -54,10 +57,9 @@ export function ProblemAgentChat({ session, problem, draft, onDraftChange }: Pro
         </ul>
       </div>
       <ProblemHintPicker
-        sections={session.problem.discoverable}
         hints={session.hints}
         disabled={finished || pendingQuestion !== null}
-        onTake={(section) => void takeHint(section)}
+        onTake={() => void takeHint()}
       />
       <ChatComposer
         value={draft}

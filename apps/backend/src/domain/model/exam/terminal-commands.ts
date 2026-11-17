@@ -3,6 +3,7 @@ import type { WorkspaceProfile } from '#domain/entity/exam/exam-package.entity.j
 export interface TerminalCommand {
   readonly argv: readonly string[];
   readonly notice: string | null;
+  readonly serve: boolean;
 }
 
 export interface TerminalResult {
@@ -10,6 +11,7 @@ export interface TerminalResult {
   readonly exitCode: number;
   readonly output: string;
   readonly durationMs: number;
+  readonly serverStarted: boolean;
 }
 
 interface AllowedCommand {
@@ -23,6 +25,8 @@ interface AllowedCommand {
 export interface TerminalAllowlist {
   readonly commands: readonly AllowedCommand[];
   readonly testFile: boolean;
+  readonly serve: readonly string[];
+  readonly jarRun: string | null;
 }
 
 const SAFE_TOKEN = /^[\w@%+=:,./-]+$/;
@@ -32,6 +36,30 @@ const VITEST_ARGV = ['npx', 'vitest', 'run', '--reporter=verbose'];
 const TEST_FILE_PREFIX = 'npx vitest run ';
 const WIDE_CHARS = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/g;
 const TEST_FILE_USAGE = 'npx vitest run <파일>';
+const SERVE_DESCRIPTION = '서버 실행 (미리보기 탭에서 확인)';
+const JAR_RUN_PATTERN = /^java -jar (build\/libs|target)\/[\w.-]+\.jar$/;
+const BACKEND_SERVE: readonly string[] = ['./gradlew bootRun', './gradlew --offline bootRun'];
+const FRONTEND_SERVE: readonly string[] = ['npm run dev', 'npm start', 'npx vite'];
+const SETTINGS_NAME = /rootProject\.name\s*=\s*['"]([\w.-]+)['"]/;
+const BUILD_VERSION = /^\s*version\s*=\s*['"]([\w.-]+)['"]/m;
+
+export function jarRunCommand(settingsGradle: string | null, buildGradle: string | null): string | null {
+  const name = SETTINGS_NAME.exec(settingsGradle ?? '')?.[1];
+  const version = BUILD_VERSION.exec(buildGradle ?? '')?.[1];
+  if (name === undefined) {
+    return null;
+  }
+  return `java -jar build/libs/${name}${version === undefined ? '' : `-${version}`}.jar`;
+}
+
+function serveCommands(profile: WorkspaceProfile): string[] {
+  if (!profile.preview) {
+    return [];
+  }
+  const base = profile.kind === 'backend' ? BACKEND_SERVE : FRONTEND_SERVE;
+  const run = profile.commands.run === null ? [] : [normalize(profile.commands.run)];
+  return [...new Set([...base, ...run])];
+}
 
 function normalize(input: string): string {
   return input.trim().split(/\s+/).join(' ');
@@ -62,7 +90,7 @@ function allowed(
   return argv === null ? [] : [{ input: argv.join(' '), description, isTest, ...shape(argv) }];
 }
 
-export function buildTerminalAllowlist(profile: WorkspaceProfile): TerminalAllowlist {
+export function buildTerminalAllowlist(profile: WorkspaceProfile, jarRun: string | null = null): TerminalAllowlist {
   const vitest = isVitestTest(profile);
   const { build, test, testCompile } = profile.commands;
   const compile = allowed(testCompile, '컴파일·타입 검사', false, (argv) => ({
@@ -73,7 +101,12 @@ export function buildTerminalAllowlist(profile: WorkspaceProfile): TerminalAllow
     vitest ? { argv: VITEST_ARGV, aliases: ['npm test', 'npm run test', 'npx vitest run'] } : { argv, aliases: [] },
   );
   const builds = allowed(build, '빌드', false, (argv) => ({ argv, aliases: [] }));
-  return { commands: [...compile, ...tests, ...builds], testFile: vitest };
+  return {
+    commands: [...compile, ...tests, ...builds],
+    testFile: vitest,
+    serve: serveCommands(profile),
+    jarRun: profile.preview && profile.kind === 'backend' ? jarRun : null,
+  };
 }
 
 function helpRows(allowlist: TerminalAllowlist): Array<[string, string]> {
@@ -84,7 +117,11 @@ function helpRows(allowlist: TerminalAllowlist): Array<[string, string]> {
     [command.input, command.description],
     ...(command.isTest ? testFile : []),
   ]);
-  return [...rows, ['help', '이 도움말'], ['clear', '화면 지우기']];
+  const serve: Array<[string, string]> = [
+    ...allowlist.serve.slice(0, 1),
+    ...(allowlist.jarRun === null ? [] : [allowlist.jarRun]),
+  ].map((command) => [command, SERVE_DESCRIPTION]);
+  return [...rows, ...serve, ['help', '이 도움말'], ['clear', '화면 지우기']];
 }
 
 function displayWidth(text: string): number {
@@ -110,13 +147,23 @@ function parseTestFile(allowlist: TerminalAllowlist, normalized: string): Termin
   if (!allowlist.testFile || !TEST_FILE_PATTERN.test(file) || file.includes('..')) {
     return null;
   }
-  return { argv: [...VITEST_ARGV, file], notice: null };
+  return { argv: [...VITEST_ARGV, file], notice: null, serve: false };
+}
+
+function isServeCommand(allowlist: TerminalAllowlist, normalized: string): boolean {
+  if (allowlist.serve.includes(normalized)) {
+    return true;
+  }
+  return allowlist.jarRun !== null && JAR_RUN_PATTERN.test(normalized);
 }
 
 export function parseTerminalCommand(allowlist: TerminalAllowlist, input: string): TerminalCommand | null {
   const normalized = normalize(input);
+  if (isServeCommand(allowlist, normalized)) {
+    return { argv: [], notice: null, serve: true };
+  }
   const match = allowlist.commands.find(
     (command) => command.input === normalized || command.aliases.includes(normalized),
   );
-  return match === undefined ? parseTestFile(allowlist, normalized) : { argv: match.argv, notice: null };
+  return match === undefined ? parseTestFile(allowlist, normalized) : { argv: match.argv, notice: null, serve: false };
 }

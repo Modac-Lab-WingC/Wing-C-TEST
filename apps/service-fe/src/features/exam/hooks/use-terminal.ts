@@ -28,7 +28,11 @@ function line(kind: TerminalLineKind, text: string): TerminalLine {
   return { id: nextLineId, kind, text };
 }
 
-export function useTerminal(sessionId: string, beforeRun: () => Promise<void>): TerminalState {
+export function useTerminal(
+  sessionId: string,
+  beforeRun: () => Promise<void>,
+  onServerStarted: () => void,
+): TerminalState {
   const [lines, setLines] = useState<TerminalLine[]>(() => [line('info', WELCOME)]);
   const [running, setRunning] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
@@ -52,6 +56,9 @@ export function useTerminal(sessionId: string, beforeRun: () => Promise<void>): 
     try {
       await beforeRun();
       const result = await runTerminalCommand(sessionId, command);
+      if (result.serverStarted) {
+        onServerStarted();
+      }
       const output = result.output.trimEnd();
       append(
         ...(output === '' ? [] : [line('output', output)]),

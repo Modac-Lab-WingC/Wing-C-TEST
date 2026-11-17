@@ -22,7 +22,7 @@ export function useProblemQuestions(session: ExamSession, onSessionChanged: () =
   };
 
   const ask = (question: string) => run(question, () => askFacilitator(session.id, question));
-  const takeHint = (section: string) => run(`힌트: ${section}`, () => requestProblemHint(session.id, section));
+  const takeHint = () => run('힌트', () => requestProblemHint(session.id));
 
   return { pendingQuestion, error, ask, takeHint };
 }
