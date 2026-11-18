@@ -8,7 +8,6 @@ import type {
   ReportTimelineKind,
 } from '#domain/model/report/report-timeline.js';
 import type {
-  ConfirmedScoreResponse,
   FollowUpResponse,
   RubricScoreResponse,
   SummaryScoreResponse,
@@ -62,7 +61,6 @@ export interface CandidateReportResponse extends ProcessScoringResponse {
   task: ReportTask;
   submissions: SubmissionResponse[];
   resultScores: RubricScoreResponse[];
-  confirmedScores: ConfirmedScoreResponse[] | null;
   followUps: FollowUpResponse[];
   timeline: TimelineEventResponse[];
 }
@@ -97,8 +95,8 @@ export function toReportSummaryResponse(view: ReportSummaryView): ReportSummaryR
     jobTitle: view.examInfo.job.title,
     taskTitle: view.examInfo.task.title,
     resultScores: [],
-    processScores: toProcessSummaryScores(view.scoring),
-    processTotal: toProcessTotalScore(view.scoring),
+    processScores: toProcessSummaryScores(view.scoring, view.confirmation),
+    processTotal: toProcessTotalScore(view.scoring, view.confirmation),
   };
 }
 
@@ -113,8 +111,7 @@ export function toCandidateReportResponse(view: CandidateReportView): CandidateR
     task: view.examInfo.task,
     submissions: view.timeline.submissions.map(toSubmissionResponse),
     resultScores: [],
-    ...toProcessScoringResponse(view.scoring),
-    confirmedScores: null,
+    ...toProcessScoringResponse(view.scoring, view.confirmation),
     followUps: [],
     timeline: view.timeline.events.map((event) => toTimelineEventResponse(event, summaries)),
   };

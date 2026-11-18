@@ -57,6 +57,12 @@ export interface RubricScore {
   evidenceIds: string[];
 }
 
+export interface ConfirmationMeta {
+  version: number;
+  scoringVersion: number;
+  confirmedAt: string;
+}
+
 export interface ConfirmedScore {
   criterionId: string;
   score: number | null;
@@ -107,6 +113,8 @@ export interface CandidateReport {
   aiCommunication: AiCommunication | null;
   aiScoring: AiScoringMeta | null;
   confirmedScores: ConfirmedScore[] | null;
+  confirmedTotal: ProcessTotal | null;
+  confirmation: ConfirmationMeta | null;
   followUps: FollowUp[];
   interviewQuestions: InterviewQuestion[];
   timeline: TimelineEvent[];

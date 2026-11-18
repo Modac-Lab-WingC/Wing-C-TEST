@@ -37,6 +37,12 @@ export interface InterviewQuestionResponse {
   evidenceIds: string[];
 }
 
+export interface ConfirmationResponse {
+  version: number;
+  scoringVersion: number;
+  confirmedAt: string;
+}
+
 export interface ProcessTotalResponse {
   score: number | null;
   heldCount: number;

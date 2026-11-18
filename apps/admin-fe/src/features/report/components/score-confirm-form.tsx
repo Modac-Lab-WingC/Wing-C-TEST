@@ -11,7 +11,8 @@ interface ScoreConfirmFormProps {
 }
 
 export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
-  const { criteria, drafts, missingReasonIds, notice, updateDraft, confirm, requestRescore } = useScoreConfirm(report);
+  const { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, confirm, requestRescore } =
+    useScoreConfirm(report);
   if (criteria.length === 0) {
     return (
       <ReportSection title="③ 점수 확정" source="면접관">
@@ -44,8 +45,16 @@ export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
           );
         })}
       </div>
+      {report.confirmation && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          확정 {report.confirmation.version}회차 · {new Date(report.confirmation.confirmedAt).toLocaleString('ko-KR')}
+          {report.confirmedTotal?.score != null && ` · 확정 총점 ${String(report.confirmedTotal.score)} / 100`}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button onClick={confirm}>확정</Button>
+        <Button onClick={confirm} disabled={isSaving}>
+          {isSaving ? '저장 중' : '확정'}
+        </Button>
         <Button variant="outline" onClick={requestRescore}>
           다시 채점
         </Button>
