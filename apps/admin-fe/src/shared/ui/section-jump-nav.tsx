@@ -1,5 +1,7 @@
 import { Button } from '@wing/ui/components/button';
 
+import { scrollToAnchor } from '@/shared/utils/scroll-to-anchor';
+
 export interface JumpItem {
   id: string;
   label: string;
@@ -14,7 +16,7 @@ export function SectionJumpNav({ items, label }: { items: readonly JumpItem[]; l
           variant="ghost"
           size="sm"
           onClick={() => {
-            document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            scrollToAnchor(item.id);
           }}
         >
           {item.label}

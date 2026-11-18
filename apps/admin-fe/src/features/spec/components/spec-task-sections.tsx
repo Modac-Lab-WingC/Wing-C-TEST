@@ -1,10 +1,13 @@
 import { Badge } from '@wing/ui/components/badge';
+import { cn } from '@wing/ui/lib/utils';
 
 import { FeatureTask } from '@/features/spec/components/feature-task';
 import { IncidentTask } from '@/features/spec/components/incident-task';
 import { SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
 import type { SlotAssignment, TaskItem, TaskSpec } from '@/features/spec/types/spec';
+import { claimAnchor, slotAnchor } from '@/features/spec/utils/spec-anchors';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
 
 const NOT_YET = '명세 초안이 나오면 보입니다.';
 
@@ -36,7 +39,10 @@ function slotSummary(slot: TaskItem): string {
 
 function SlotCard({ slot, claimId }: { slot: TaskItem; claimId: string | undefined }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">
+    <div
+      id={slotAnchor(slot.task_id)}
+      className={cn(ANCHOR_CLASS, 'flex flex-col gap-1.5 rounded-lg border p-3 text-sm')}
+    >
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-xs text-muted-foreground">{slot.task_id}</span>
         <h3 className="font-semibold">{slot.title ?? '(서술 없음)'}</h3>
@@ -78,7 +84,10 @@ export function SlotsSection({ spec }: { spec: TaskSpec | null }) {
 function ClaimCard({ assignment }: { assignment: SlotAssignment }) {
   const questions = assignment.follow_up_questions ?? [];
   return (
-    <div className="grid gap-3 rounded-lg border p-3 text-sm md:grid-cols-[14rem_1fr]">
+    <div
+      id={claimAnchor(assignment.claim_id)}
+      className={cn(ANCHOR_CLASS, 'grid gap-3 rounded-lg border p-3 text-sm md:grid-cols-[14rem_1fr]')}
+    >
       <div className="flex flex-col gap-1">
         <span className="font-mono text-xs break-all">{assignment.claim_id}</span>
         <Badge variant={assignment.slot_id ? 'secondary' : 'outline'}>

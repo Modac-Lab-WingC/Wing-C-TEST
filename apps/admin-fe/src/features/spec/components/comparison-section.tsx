@@ -2,13 +2,13 @@ import { Badge } from '@wing/ui/components/badge';
 
 import { ClaimsToVerifyTable, PostingChecksTable } from '@/features/spec/components/posting-checks-table';
 import { CHECK_STATUS_NOTE, RELATEDNESS_LABEL, SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
-import type { ComparisonBrief, RunStatus } from '@/features/spec/types/spec';
+import type { ComparisonBrief, PostingCheck, RunStatus } from '@/features/spec/types/spec';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
 function ChipGroup({ title, labels }: { title: string; labels: string[] }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      <h3 className="text-sm font-medium">{title}</h3>
       {labels.length === 0 ? (
         <span className="text-sm text-muted-foreground">없음</span>
       ) : (
@@ -39,29 +39,69 @@ function CheckStatusNote({ comparison }: { comparison: ComparisonBrief }) {
   ) : null;
 }
 
-function ComparisonChips({ comparison }: { comparison: ComparisonBrief }) {
+const PLACE_ORDER: Record<PostingCheck['status'], number> = { overlap: 0, related: 1, posting_only: 2 };
+
+function MatchedChecks({ comparison }: { comparison: ComparisonBrief }) {
+  const checks = comparison.posting_checks ?? [];
+  if (checks.length === 0) {
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        <ChipGroup title="겹침" labels={comparison.overlap ?? []} />
+        <ChipGroup title="관련 경험" labels={comparison.related ?? []} />
+      </div>
+    );
+  }
+  const matched = checks
+    .filter((check) => check.status !== 'posting_only')
+    .sort((a, b) => PLACE_ORDER[a.status] - PLACE_ORDER[b.status]);
   return (
-    <div className="grid gap-3 md:grid-cols-4">
-      <ChipGroup title="겹침" labels={comparison.overlap ?? []} />
-      <ChipGroup title="관련 경험" labels={comparison.related ?? []} />
-      <ChipGroup title="공고에만" labels={comparison.posting_only ?? []} />
-      <ChipGroup title="지원자에게만" labels={applicantOnlyLabels(comparison)} />
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">지원자와 맞는 공고 역량 {matched.length}개</span>
+      {matched.length > 0 ? (
+        <PostingChecksTable checks={matched} />
+      ) : (
+        <Placeholder>겹침·관련 경험이 없습니다.</Placeholder>
+      )}
     </div>
   );
 }
 
+function PostingOnly({ comparison }: { comparison: ComparisonBrief }) {
+  const labels = comparison.posting_only ?? [];
+  if (labels.length === 0) {
+    return null;
+  }
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer font-medium">공고에만 있는 역량 {labels.length}개</summary>
+      <div className="mt-2 flex flex-wrap gap-1">
+        {labels.map((label) => (
+          <Badge key={label} variant="outline">
+            {label}
+          </Badge>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function ComparisonBody({ comparison }: { comparison: ComparisonBrief }) {
-  const checks = comparison.posting_checks ?? [];
   const claims = comparison.claims_to_verify ?? [];
   return (
     <>
       <CheckStatusNote comparison={comparison} />
-      <ComparisonChips comparison={comparison} />
+      <MatchedChecks comparison={comparison} />
+      <ChipGroup title="지원자에게만 있는 역량" labels={applicantOnlyLabels(comparison)} />
+      <PostingOnly comparison={comparison} />
       {comparison.uncovered_claims > 0 && (
         <Placeholder>역량에 맞지 않은 주장 {comparison.uncovered_claims}건</Placeholder>
       )}
-      {checks.length > 0 && <PostingChecksTable checks={checks} />}
-      {claims.length > 0 && <ClaimsToVerifyTable claims={claims} />}
+      {claims.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">면접에서 확인할 주장 {claims.length}건</span>
+          <ClaimsToVerifyTable claims={claims} />
+        </div>
+      )}
     </>
   );
 }

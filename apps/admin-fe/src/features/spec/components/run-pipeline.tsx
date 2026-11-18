@@ -54,40 +54,51 @@ export function RunPipeline({ progress }: { progress: RunProgressState }) {
     const ms = progress.durations[key];
     return ms === undefined ? null : formatShortDuration(ms);
   };
+  const grid = (
+    <div className="grid gap-4 md:grid-cols-4">
+      {RUN_PHASES.map((phase) => (
+        <div key={phase.no} className="flex flex-col gap-1.5">
+          <div className="text-xs font-medium">
+            {phase.no} {phase.name}
+          </div>
+          {phase.nodes.map((node) => {
+            const state = nodeState(NODE_ORDER.indexOf(node.key), current, status);
+            return (
+              <Fragment key={node.key}>
+                {phase.llmFrom === node.key && (
+                  <div className="border-t border-dashed pt-1 text-[11px] text-muted-foreground">여기부터 외부 LLM</div>
+                )}
+                <NodeRow
+                  node={node}
+                  state={state}
+                  time={nodeTimeLabel(node.key, state, status, durationOf(node.key))}
+                />
+              </Fragment>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+  const summary = `${String(NODE_ORDER.length)}단계 중 ${String(finishedNodeCount(current, status))}단계 끝남`;
+  if (status !== 'running') {
+    return (
+      <details className="rounded-xl border bg-card px-5 py-3 text-card-foreground">
+        <summary className="cursor-pointer text-sm">
+          <span className="font-semibold">진행</span>{' '}
+          <span className="text-muted-foreground">{summary} · 단계 보기</span>
+        </summary>
+        <div className="mt-3">{grid}</div>
+      </details>
+    );
+  }
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
       <div className="flex items-baseline gap-2">
         <h2 className="text-base font-semibold">진행</h2>
-        <span className="text-xs text-muted-foreground">
-          {NODE_ORDER.length}단계 중 {finishedNodeCount(current, status)}단계 끝남
-        </span>
+        <span className="text-xs text-muted-foreground">{summary}</span>
       </div>
-      <div className="grid gap-4 md:grid-cols-4">
-        {RUN_PHASES.map((phase) => (
-          <div key={phase.no} className="flex flex-col gap-1.5">
-            <div className="text-xs font-medium">
-              {phase.no} {phase.name}
-            </div>
-            {phase.nodes.map((node) => {
-              const state = nodeState(NODE_ORDER.indexOf(node.key), current, status);
-              return (
-                <Fragment key={node.key}>
-                  {phase.llmFrom === node.key && (
-                    <div className="border-t border-dashed pt-1 text-[11px] text-muted-foreground">
-                      여기부터 외부 LLM
-                    </div>
-                  )}
-                  <NodeRow
-                    node={node}
-                    state={state}
-                    time={nodeTimeLabel(node.key, state, status, durationOf(node.key))}
-                  />
-                </Fragment>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      {grid}
     </section>
   );
 }
