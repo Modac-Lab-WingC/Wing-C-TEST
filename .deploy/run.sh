@@ -17,6 +17,7 @@ ENGINE_SOCKET="${WING_ENGINE_SOCKET:-/run/user/$(id -u)/podman/podman.sock}"
 PREVIEW_PORTS="${WING_PREVIEW_PORTS:-20000-20019}"
 DEFAULT_PREVIEW_URL_TEMPLATE='https://p{port}.180-80-194-21.sslip.io:8443'
 PREVIEW_URL_TEMPLATE="${WING_PREVIEW_URL_TEMPLATE:-$DEFAULT_PREVIEW_URL_TEMPLATE}"
+TASK_API_PUBLIC_URL="${WING_TASK_API_URL:-https://180.80.194.21}"
 
 wait_healthy() {
   local name="$1" tries="$2"
@@ -61,8 +62,8 @@ fi
 }
 install -d -m 700 "$EXAM_ROOT" "$EXAM_ROOT/exam-packages" "$EXAM_ROOT/exam-data"
 
-podman build -f .deploy/Dockerfile --target backend -t "$BACKEND_IMAGE" .
-podman build -f .deploy/Dockerfile --target web -t "$WEB_IMAGE" .
+podman build -f .deploy/Dockerfile --target backend --build-arg VITE_TASK_API_BASE_URL="$TASK_API_PUBLIC_URL" -t "$BACKEND_IMAGE" .
+podman build -f .deploy/Dockerfile --target web --build-arg VITE_TASK_API_BASE_URL="$TASK_API_PUBLIC_URL" -t "$WEB_IMAGE" .
 
 podman pod exists "$POD" || podman pod create --name "$POD" -p "$BIND:8080" >/dev/null
 podman volume exists wing-mysql-data || podman volume create wing-mysql-data >/dev/null

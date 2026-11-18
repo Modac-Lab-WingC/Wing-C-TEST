@@ -6,6 +6,7 @@ import { APP_NAME } from '@/shared/config/app';
 const NAV_ITEMS = [
   { to: '/', label: '홈' },
   { to: '/candidates', label: '지원자' },
+  { to: '/builds', label: '빌드' },
   { to: '/about', label: '소개' },
 ] as const;
 

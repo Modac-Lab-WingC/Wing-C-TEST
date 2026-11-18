@@ -16,6 +16,7 @@ RUN corepack install
 
 FROM base AS build
 
+ARG VITE_TASK_API_BASE_URL
 COPY . .
 RUN --mount=type=cache,id=wing-pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm build

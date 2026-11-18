@@ -55,6 +55,12 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
   `/api/` 는 같은 pod 의 backend(127.0.0.1:3000), `/admin/` 은 admin-fe 정적 파일, 나머지는 service-fe 정적 파일
   → [tooling.md](./tooling.md#운영-배포-deploy-rootless-podman).
 - 그래서 프론트 코드는 항상 상대 경로 `/api/...` 로만 호출한다. 백엔드 호스트를 하드코딩하지 않는다.
+- **예외 — admin-fe → Task API**: admin-fe 의 빌드 화면(나중에 명세 화면)은 Wing backend 를 거치지 않고 브라우저에서
+  Task API(`VITE_TASK_API_BASE_URL`, 운영·로컬 모두 `https://180.80.194.21`)를 바로 부른다(`shared/api/task-api-client.ts`).
+  다른 출처라 Task API `task-nginx` 의 CORS 허용 목록(그 레포 `docker/nginx/.allow_list`)에 Wing 주소가 있어야 한다:
+  운영 `https://180.80.194.21:8443`, 로컬 `http://localhost:5174`(pnpm dev)·`http://localhost`(docker). 인증은 관리자가 화면에서 넣은
+  Task API 계정(8443 과 같은 htpasswd)을 `Authorization` 헤더로 보낸다. 이력서·공고 원문이 Wing 서버를 지나지 않는다.
+  service-fe 는 Task API 를 부르지 않는다.
 
 ## 백엔드 API
 
