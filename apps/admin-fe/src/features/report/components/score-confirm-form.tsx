@@ -116,9 +116,6 @@ export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
         <Button size="lg" disabled={form.isSaving} onClick={() => form.checkReady() && setDialogOpen(true)}>
           점수 확정
         </Button>
-        <Button variant="outline" onClick={form.requestRescore}>
-          다시 채점
-        </Button>
         <NoticeText notice={form.notice} />
       </div>
       <ScoreConfirmDialog

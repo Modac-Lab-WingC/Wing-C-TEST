@@ -130,6 +130,7 @@ export interface SummaryScore {
 export interface CandidateSummary {
   sessionId: string;
   displayId: string;
+  candidateId: string;
   status: ReportStatus;
   jobTitle: string;
   taskTitle: string;

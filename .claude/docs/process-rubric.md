@@ -258,7 +258,7 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 - `aiCommunication.pass` 는 `true` / `false` / `null`(판정 보류).
 - `interviewQuestions` 는 판정 보류 역량마다 1개 이상, 전체 3~5개.
 - `eventSummaries` 는 모든 이벤트의 한 줄 요약이다. 리포트 과정 타임라인의 요약 탭에서 `title` 대신 보여 준다.
-- 프롬프트 생성 코드: `application/service/scoring/scoring-prompt.ts` (`process-scoring-prompt-v1`), 평가표 데이터: `domain/model/scoring/process-rubric.ts` (`process-rubric-v1`).
+- 프롬프트 생성 코드: `application/service/scoring/scoring-prompt.ts` (`process-scoring-prompt-v2`), 평가표 데이터: `domain/model/scoring/process-rubric.ts` (`process-rubric-v1`).
 
 #### 응답 검사 (4단계)
 
@@ -380,6 +380,13 @@ complete → answeredAt 기록 → 200 응답
 
 `aiScore` 라는 이름은 면접관이 확정한 점수(`confirmedScores`)와 구분하려고 리포트 DTO 가 이미 쓰는 이름이다.
 
+## 다시 채점과 채점 편차
+
+- 다시 채점: `POST /api/admin/reports/{sessionId}/rescore` (`ReportRescoreService` → `ProcessScoringService.start`). 응답 202 `{ status: started | already_running }`, 진행 여부는 `GET .../rescore` → `{ running }`. 결과는 `process_scorings` 에 새 `version` 으로 쌓인다.
+- 프롬프트 v2 (2026-11-18): 지시문에 "reason 에 힌트 사용 자체를 부정적으로 쓰지 않는다" 를 추가했다. v1 에서 "힌트에 의존했다" 같은 이유가 두 번 나왔다.
+- 편차 측정 (팀 키, `gemini-3.8-flash`, 경력 기준, 같은 기록 3회): 테스트 응시 3건 중 2건은 역량 점수·총점이 3회 모두 같았다. 1건은 ③ 이 4/5 로 1점, 총점이 41~50 으로 흔들렸고, AI 소통도 통과/미통과가 갈렸다(1단계는 맥락 없이, 2단계는 맥락을 주고 지시한 응시). "힌트" 부정 표현은 0건이었다.
+
 ## 정해지지 않은 것
 
-지금은 없다. 새로 생기면 여기에 적는다.
+- AI 소통: 지시마다 맥락 유무가 섞인 경우(일부만 맥락을 줌) 통과로 볼지 정해야 한다. 지금은 모델 판단이 갈린다.
+- ④ 협업 구조·⑤ 책임·윤리: 근거를 만드는 단계가 없어 경력자도 대부분 판정 보류가 된다. 경력자용 후속 질문 추가를 협의해야 한다.

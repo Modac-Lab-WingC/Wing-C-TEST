@@ -1,6 +1,4 @@
-import { Button } from '@wing/ui/components/button';
-import { useState } from 'react';
-
+import { RescoreButton } from '@/features/report/components/rescore-button';
 import { STATUS_LABEL } from '@/features/report/constants/report-labels';
 import type { CandidateReport } from '@/features/report/types/report';
 
@@ -17,7 +15,6 @@ interface ReportHeaderProps {
 }
 
 export function ReportHeader({ report }: ReportHeaderProps) {
-  const [isCandidateIdShown, setIsCandidateIdShown] = useState(false);
   const { job, task, aiScoring } = report;
   return (
     <section className="rounded-xl border bg-card p-5 text-card-foreground">
@@ -26,24 +23,21 @@ export function ReportHeader({ report }: ReportHeaderProps) {
         <span className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
           {STATUS_LABEL[report.status]}
         </span>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => {
-            setIsCandidateIdShown((previous) => !previous);
-          }}
-        >
-          {isCandidateIdShown ? '응시자 ID 숨기기' : '응시자 ID 보기'}
-        </Button>
-        {isCandidateIdShown && <span className="text-sm text-muted-foreground">{report.candidateId}</span>}
+        <span className="text-base font-medium break-all">{report.candidateId}</span>
       </div>
+      <p className="mt-1 text-xs break-all text-muted-foreground">세션 ID {report.sessionId}</p>
       <p className="mt-2 text-sm text-muted-foreground">
         {job.company} · {job.title}
       </p>
       <p className="text-sm text-muted-foreground">
         {task.title} · 1단계 {task.stageOneMinutes}분 + 2단계 {task.stageTwoMinutes}분 · AI 도우미 {task.assistantModel}
       </p>
-      <p className="mt-2 text-xs text-muted-foreground">{aiScoringLabel(aiScoring)}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <p className="text-xs text-muted-foreground">{aiScoringLabel(aiScoring)}</p>
+        {report.status !== 'in_progress' && (
+          <RescoreButton sessionId={report.sessionId} hasConfirmation={report.confirmation !== null} />
+        )}
+      </div>
     </section>
   );
 }

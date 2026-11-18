@@ -64,6 +64,7 @@ export function CandidateListTable({ columns, rows, sort, onToggleSort }: Candid
                 >
                   {summary.displayId}
                 </Link>
+                <div className="text-xs font-normal break-all text-muted-foreground">{summary.candidateId}</div>
               </td>
               <td className="px-4 py-3">
                 <div>{summary.jobTitle}</div>
