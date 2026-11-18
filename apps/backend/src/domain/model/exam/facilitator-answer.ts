@@ -28,10 +28,6 @@ export interface FacilitatorAnswer {
 
 export const EMPTY_MATCH: FacilitatorMatch = { answerIds: [], topicIds: [] };
 
-export function isEmptyMatch(match: FacilitatorMatch): boolean {
-  return match.answerIds.length === 0 && match.topicIds.length === 0;
-}
-
 export function facilitatorItems(script: StageOneScript): ClarificationItem[] {
   return [...script.facts, ...script.clarifications];
 }
