@@ -1,0 +1,125 @@
+import { Badge } from '@wing/ui/components/badge';
+import { Button } from '@wing/ui/components/button';
+import { Input } from '@wing/ui/components/input';
+
+import { POSTING_SECTION_LABEL } from '@/features/spec/constants/spec-labels';
+import type { PostingRegister } from '@/features/spec/hooks/use-posting-register';
+import type { PostingSection, SuggestResponse } from '@/features/spec/types/spec';
+import { LabeledField, NativeSelect } from '@/shared/ui/form-parts';
+
+const SUB_CANDIDATE_LIMIT = 5;
+const SCORE_DIGITS = 2;
+const SECTIONS = Object.keys(POSTING_SECTION_LABEL) as PostingSection[];
+
+function sectionCount(suggestion: SuggestResponse, section: PostingSection): number {
+  return suggestion.lines.filter((line) => line.section === section).length;
+}
+
+function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
+  return (
+    <details className="flex flex-col gap-2 text-sm">
+      <summary className="cursor-pointer">
+        나눈 문장 · {suggestion.lines.length}개 · {suggestion.segment_method}
+        {suggestion.llm_used && ' · LLM 사용'}
+      </summary>
+      <div className="mt-2 flex flex-wrap gap-1">
+        {SECTIONS.map((section) => (
+          <Badge key={section} variant="outline">
+            {POSTING_SECTION_LABEL[section]} {sectionCount(suggestion, section)}
+          </Badge>
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-col gap-1">
+        {suggestion.lines.map((line, index) => (
+          <li key={String(index)} className="flex gap-2">
+            <span className="w-16 shrink-0 text-xs text-muted-foreground">{POSTING_SECTION_LABEL[line.section]}</span>
+            <span>{line.text}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function SubCandidates({ register, suggestion }: { register: PostingRegister; suggestion: SuggestResponse }) {
+  const candidates = suggestion.sub_candidates.slice(0, SUB_CANDIDATE_LIMIT);
+  if (candidates.length === 0) {
+    return <p className="text-sm text-destructive">직군 후보가 없습니다. 공고 원문을 확인하세요.</p>;
+  }
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-xs text-muted-foreground">직군</legend>
+      {candidates.map((candidate) => (
+        <label
+          key={candidate.id}
+          title={(candidate.reasons ?? []).join(' · ')}
+          className="flex items-center gap-2 text-sm"
+        >
+          <input
+            type="radio"
+            name="sub"
+            checked={register.choice.sub === candidate.id}
+            onChange={() => {
+              register.changeChoice({ sub: candidate.id });
+            }}
+          />
+          {candidate.label}
+          <span className="font-mono text-xs text-muted-foreground">{candidate.id}</span>
+          <span className="ml-auto text-muted-foreground tabular-nums">{candidate.score.toFixed(SCORE_DIGITS)}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function PostingSuggestion({
+  register,
+  suggestion,
+}: {
+  register: PostingRegister;
+  suggestion: SuggestResponse;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border p-3">
+      <SegmentedLines suggestion={suggestion} />
+      <SubCandidates register={register} suggestion={suggestion} />
+      <LabeledField label="업종">
+        <NativeSelect
+          value={register.choice.industry}
+          onChange={(event) => {
+            register.changeChoice({ industry: event.target.value });
+          }}
+        >
+          {suggestion.industry_candidates.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.label} ({candidate.id}) · {candidate.score.toFixed(SCORE_DIGITS)}
+            </option>
+          ))}
+        </NativeSelect>
+      </LabeledField>
+      <div className="flex flex-wrap items-end gap-2">
+        <LabeledField label="확인자" className="max-w-xs">
+          <Input
+            value={register.choice.confirmer}
+            maxLength={200}
+            onChange={(event) => {
+              register.changeChoice({ confirmer: event.target.value });
+            }}
+          />
+        </LabeledField>
+        <Button type="button" disabled={register.busy !== null} onClick={register.confirm}>
+          {register.busy === 'confirm' ? '확정하는 중…' : '공고 확정'}
+        </Button>
+      </div>
+      {register.confirmed !== null && (
+        <div className="flex flex-wrap gap-2 rounded-lg border border-primary/40 p-2 text-sm">
+          <span className="font-mono">{register.confirmed.posting_id}</span>
+          <span>
+            임시 공고 · 역량 {register.confirmed.competencies}개 · 매칭 안 된 문장 {register.confirmed.unmatched_lines}
+            개
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
