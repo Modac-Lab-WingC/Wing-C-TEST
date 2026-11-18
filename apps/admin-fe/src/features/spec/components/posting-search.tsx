@@ -1,0 +1,129 @@
+import { Button } from '@wing/ui/components/button';
+import { Input } from '@wing/ui/components/input';
+import { cn } from '@wing/ui/lib/utils';
+
+import { POSTING_SEARCH_LIMIT } from '@/features/spec/api/postings';
+import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
+import { usePostingSearch } from '@/features/spec/hooks/use-posting-search';
+import type { PostingHit } from '@/features/spec/types/spec';
+import { postingName } from '@/features/spec/utils/posting-name';
+import { Placeholder } from '@/shared/ui/page-section';
+
+function hitSource(hit: PostingHit): string {
+  if (hit.source === 'provisional') {
+    return '임시 공고';
+  }
+  return hit.in_pilot ? '시범' : '온톨로지';
+}
+
+function toPicked(hit: PostingHit): PickedPosting {
+  return { id: hit.posting_id, label: postingName(hit), meta: [hit.sub, hit.industry_id].filter(Boolean).join(' · ') };
+}
+
+function HitList({
+  hits,
+  picked,
+  onPick,
+}: {
+  hits: PostingHit[];
+  picked: PickedPosting | null;
+  onPick: (posting: PickedPosting) => void;
+}) {
+  return (
+    <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
+      {hits.map((hit) => (
+        <li key={hit.posting_id}>
+          <button
+            type="button"
+            aria-pressed={picked?.id === hit.posting_id}
+            onClick={() => {
+              onPick(toPicked(hit));
+            }}
+            className={cn(
+              'flex w-full flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted/50',
+              picked?.id === hit.posting_id && 'border-primary',
+            )}
+          >
+            <span className="font-medium">{postingName(hit)}</span>
+            <span className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <span>{hitSource(hit)}</span>
+              <span>{[hit.sub, hit.industry_id].filter(Boolean).join(' · ')}</span>
+              <span className="font-mono">{hit.posting_id}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SearchStatus({ hits, loading, error }: { hits: PostingHit[] | null; loading: boolean; error: string | null }) {
+  if (error !== null) {
+    return <p className="text-sm text-destructive">{error}</p>;
+  }
+  if (loading || hits === null) {
+    return <Placeholder>찾는 중…</Placeholder>;
+  }
+  if (hits.length === 0) {
+    return <Placeholder>찾은 공고가 없습니다.</Placeholder>;
+  }
+  return hits.length === POSTING_SEARCH_LIMIT ? (
+    <Placeholder>앞의 {POSTING_SEARCH_LIMIT}건만 보입니다. 검색어를 더 넣어 좁히세요.</Placeholder>
+  ) : null;
+}
+
+interface PostingSearchProps {
+  picked: PickedPosting | null;
+  onPick: (posting: PickedPosting | null) => void;
+}
+
+export function PostingSearch({ picked, onPick }: PostingSearchProps) {
+  const search = usePostingSearch(true);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          className="max-w-sm"
+          value={search.query}
+          maxLength={100}
+          placeholder="예: 네이버 백엔드"
+          onChange={(event) => {
+            search.setQuery(event.target.value);
+          }}
+        />
+        <label className="flex items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={search.pilotOnly}
+            onChange={(event) => {
+              search.setPilotOnly(event.target.checked);
+            }}
+          />
+          시범 공고만
+        </label>
+      </div>
+      {picked !== null && (
+        <div className="flex flex-col gap-0.5 rounded-lg border border-primary/40 p-3 text-sm">
+          <span className="text-xs text-muted-foreground">고른 공고</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <strong>{picked.label}</strong>
+            <Button
+              variant="link"
+              size="xs"
+              onClick={() => {
+                onPick(null);
+              }}
+            >
+              다시 고르기
+            </Button>
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            {[picked.id, picked.meta].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+      )}
+      <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} />
+      {search.hits.data !== null && <HitList hits={search.hits.data} picked={picked} onPick={onPick} />}
+    </div>
+  );
+}

@@ -57,7 +57,7 @@ export function useExamActions(sessionId: string, workspace: WorkspaceState, onS
   const save = () => track('저장 중…', workspace.saveAll, true);
 
   const test = () =>
-    track('공개 수용 기준 검사 중…', async () => {
+    track('공개 케이스 실행 중…', async () => {
       await workspace.saveAll();
       const report = await checkPublicCriteria(sessionId);
       setResult({ kind: 'test', report, finishedAt: new Date().toISOString() });

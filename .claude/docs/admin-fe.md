@@ -27,14 +27,75 @@
 | `/admin/`                      | `src/routes/index.tsx`                 | 관리자 홈 + backend 헬스                                                      |
 | `/admin/candidates`            | `src/routes/candidates/index.tsx`      | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
 | `/admin/candidates/:sessionId` | `src/routes/candidates/$sessionId.tsx` | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/companies`             | `src/routes/companies/index.tsx`       | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
+| `/admin/companies/:companyId`  | `src/routes/companies/$companyId.tsx`  | 한 회사의 명세 실행과 빌드를 함께 (`?company=` 로 받음)                       |
+| `/admin/specs`                 | `src/routes/specs/index.tsx`           | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
+| `/admin/specs/:runId`          | `src/routes/specs/$runId.tsx`          | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
+| `/admin/builds`                | `src/routes/builds/index.tsx`          | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
+| `/admin/builds/:buildId`       | `src/routes/builds/$buildId.tsx`       | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
 | `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
 | (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
 
-| feature        | 내용                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                  |
-| `health-check` | `GET /api/health` 호출·표시                                                                             |
-| `report`       | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다 |
+| feature         | 내용                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `layout`        | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                                       |
+| `health-check`  | `GET /api/health` 호출·표시                                                                                                  |
+| `report`        | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다                      |
+| `build`         | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                               |
+| `company`       | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다 |
+| `spec`          | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                   |
+| `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                                               |
+
+### Task API 화면 (명세·빌드)
+
+Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
+
+- 호출: `shared/api/task-api-client.ts` 의 `taskApiGet`·`taskApiPostJson`·`taskApiPostForm` 이 `VITE_TASK_API_BASE_URL` + 경로를 부른다(Wing `/api` 를 거치지 않음 →
+  [architecture.md](./architecture.md#요청-흐름)). `apps/admin-fe/.env.example` 을 `.env` 로 복사해서 쓴다. 운영 빌드는
+  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(기본 `https://180.80.194.21`, `WING_TASK_API_URL`)로 넣는다.
+- 로그인: 계정이 없거나 틀려 401 이면 라우트 `errorComponent` 자리에 로그인 폼이 뜬다. 맞는지 `GET /builds?limit=1` 로 확인한 뒤
+  `sessionStorage`(`wing.taskApi.credentials`)에 두고 요청마다 `Authorization: Basic` 으로 보낸다(`credentials: 'omit'`). 탭을 닫으면 지워진다.
+- 타입: `shared/types/task-api.gen.ts` 는 Task API OpenAPI 에서 만든 생성물이다(lint·prettier 제외). Task API 가 바뀌면
+  `curl -u <계정> https://180.80.194.21/openapi.json -o /tmp/task-api.json` 후
+  `pnpm --filter admin-fe task-api:types /tmp/task-api.json`. 화면 타입은 `features/{build,spec}/types/*.ts` 에서 이름만 붙여 쓴다.
+- 명세 생성(`/specs`): 공고는 새로 등록(`POST /postings/suggest` → 직군·업종·확인자 → `POST /postings`, 임시 공고)하거나
+  찾아서 고른다(`GET /postings`, 입력 뒤 250ms). 이력서는 파일(pdf·docx·hwpx·txt, 10MB) 또는 텍스트(`resume.txt` 로 보냄) → `POST /runs`.
+  이력서·공고 원문은 브라우저에서 Task API 로 바로 가고 Wing 서버를 지나지 않는다. 화면 상태 외에는 저장하지 않는다.
+- 진행: SSE(`/runs/{id}/events`)는 쓰지 않는다 — `EventSource` 는 `Authorization` 헤더를 실을 수 없다. 실행 중이면 2.5초마다
+  `GET /runs/{id}` 를 읽고(`use-run-progress.ts`), 승인 대기·끝나면 페이지를 다시 읽는다. 노드별 시간은 페이지에서 본 전환만 잰다.
+- 명세 화면 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토할 것 N건·섹션 이동·승인하러 가기), 끝난 실행은 진행을 한 줄로 접고,
+  요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
+  `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
+  공통 과제는 **지원자에게 보이는 것**(README 글·공개 요구(일반 판)·제출물·자료 제목·2단계 상황)과 **숨김 — 승인자·진행자만**(흘림 검토·공식 요구(문제 분석 판)·
+  사실/추가 요구 표·함정 카드·자료 역할·본문·행동 기준) 두 구역으로 나눈다. 함정 카드는 함정마다 숨김 기준·허용 설계·단서 추가 요구를 모은다(`trap-cards.tsx`).
+  r·p·f·c·t·h·d·a ID 는 칩으로 — 마우스를 올리면 내용, 누르면 그 항목으로 이동(`task-ref.tsx`, `utils/task-refs.ts`).
+- 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
+  검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
+  (`POST /common-tasks/{id}/builds`, `features/build/components/build-request-panel.tsx` 를 라우트가 끼운다).
+- 최근 실행: Task API `GET /runs`(limit 없이 전부, 최근 시작 순, 모든 승인자 공용)를 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
+  기본 보기는 회사별이다 — 응답의 `company_id` 로 묶고(Task API 가 공백·법인 표기를 빼고 맞춘 값, 온톨로지에 없는 회사도 id 가 생김) `company` 를 제목으로,
+  `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
+  회사 묶음 안과 회사 화면에서는 공고 이름 앞의 회사 이름을 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
+  목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
+  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
+  (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
+- 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
+- 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고, 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
+  같이 부른다. 명세·빌드 목록의 회사 묶음 제목도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.
+- 빌드 목록: `GET /builds`(limit 없이 전부). 기본 보기는 회사별이고 최근 순으로 바꿀 수 있다. 회사로 묶는 규칙은 실행 목록과 같다
+  (`shared/utils/company-groups.ts`, `company_id` 기준, 회사 정보 없는 빌드는 맨 아래). 상태 필터는 두 보기에 모두 걸린다.
+- 승인자·요청자 이름: 운영 데이터에 `"장윤성"` 처럼 따옴표째 저장된 값이 있어 표시할 때 벗긴다(`shared/utils/display-name.ts`). 보낼 때는 따옴표 없이 보낸다.
+- 빌드 진행 막대 단계는 `contract → build → files → images → package` 다. `verifying` 은 단계가 아니라 상태다(builder 가 files 뒤에 상태만 바꾼다).
+- 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
+- 문제 섹션: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`). 펼칠 때 읽는다.
+- 빌드 상세 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토 표시 N건·섹션 이동·승인하러 가기/다시 요청하러 가기).
+  결과 요약은 "통과 x/y" 와 완료/기대 밖을 따로 보이고 맨 위에 한 줄 요약(모두 맞으면 "n개 대상 생성 완료"), 오버레이 파일·해시는 "세부 정보"로 접는다(`utils/verify-targets.ts` 의 `problems`).
+  테스트 표는 칸마다 통과/실패와 기대대로인지를 나눠 기대 밖 칸만 강조하고, 수용 기준(`h1`·`p1`)은 케이스 줄에 합친다(`utils/case-results.ts`).
+  검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 문제(README·원래 판·진행자 보기)는 화면 안 "문제" 섹션에서 펼쳐 본다.
+  이미지 묶음·전달은 기본으로 접는다. 상태 이름 `review` 는 "검토 대기".
+- 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
+  loader 에 넣으면 링크에 마우스만 올려도 시작되므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
+  실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
 
 ### report feature — 현재 상태
 
