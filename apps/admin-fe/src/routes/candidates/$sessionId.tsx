@@ -55,7 +55,10 @@ function RouteComponent() {
           <ProcessTimeline timeline={report.timeline} />
         </TabsContent>
         <TabsContent value="confirm">
-          <ScoreConfirmForm report={report} />
+          <ScoreConfirmForm
+            key={`${String(report.aiScoring?.version ?? 0)}-${String(report.confirmation?.version ?? 0)}`}
+            report={report}
+          />
         </TabsContent>
         <TabsContent value="problem">
           <ProblemInfoTab sessionId={report.sessionId} />

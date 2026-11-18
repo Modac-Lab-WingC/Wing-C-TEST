@@ -27,6 +27,7 @@ import { StageOneResolution } from '#application/service/exam/stage-one-resoluti
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
 import { ReportProblemService } from '#application/service/report/report-problem.service.js';
+import { ReportRescoreService } from '#application/service/report/report-rescore.service.js';
 import { ProcessScoringRecorder } from '#application/service/scoring/process-scoring-recorder.js';
 import { ProcessScoringService } from '#application/service/scoring/process-scoring.service.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
@@ -105,6 +106,7 @@ import { ExamSessionController } from '#presentation/controller/exam/exam-sessio
 import { ProblemHintController } from '#presentation/controller/exam/problem-hint.controller.js';
 import { ReflectionController } from '#presentation/controller/exam/reflection.controller.js';
 import { ReportProblemController } from '#presentation/controller/report/report-problem.controller.js';
+import { ReportRescoreController } from '#presentation/controller/report/report-rescore.controller.js';
 import { WorkspaceFileController } from '#presentation/controller/exam/workspace-file.controller.js';
 
 function selectExamPackageRepository(
@@ -141,6 +143,7 @@ function selectExamPackageRepository(
     AssistantController,
     ReflectionController,
     ReportProblemController,
+    ReportRescoreController,
   ],
   providers: [
     ExamRuntimeConfig,
@@ -194,6 +197,7 @@ function selectExamPackageRepository(
     ProcessScoringService,
     { provide: REPORT_POSTING_READER, useClass: TaskApiPostingReader },
     ReportProblemService,
+    ReportRescoreService,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,

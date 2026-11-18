@@ -9,7 +9,7 @@ import {
 import { criteriaFor } from '#domain/model/scoring/process-rubric.js';
 import type { ScoringInput, ScoringLevel } from '#domain/model/scoring/scoring-input.js';
 
-export const SCORING_PROMPT_VERSION = 'process-scoring-prompt-v1';
+export const SCORING_PROMPT_VERSION = 'process-scoring-prompt-v2';
 
 const LEVEL_LABELS: Readonly<Record<ScoringLevel, string>> = {
   junior: '신입',
@@ -30,7 +30,7 @@ const SYSTEM_RULES = [
   '- 대화 횟수, 속도, 메시지 길이를 점수로 바꾸지 않습니다. 무엇을 했는지만 봅니다.',
   '- 테스트 통과 여부와 채점 결과는 주어지지 않습니다. 추측하지 않습니다.',
   '- "함정" 섹션은 평가자 전용 정보입니다. AI 제안이 함정이었는지, 지원자가 그것을 받아들였는지 판단하는 데만 씁니다.',
-  '- 힌트 사용은 공식 기능이므로 가점·감점하지 않습니다. 힌트로 얻은 내용을 반영했는지만 봅니다.',
+  '- 힌트 사용은 공식 기능이므로 가점·감점하지 않습니다. 힌트로 얻은 내용을 반영했는지만 봅니다. reason 에 "힌트에 의존했다", "힌트에만 기댔다"처럼 힌트 사용 자체를 부정적으로 쓰지 않습니다.',
   '- reason 은 한국어 1~2문장으로, 근거가 된 장면을 구체적으로 적습니다.',
   '- 면접 질문은 판정 보류(null)인 역량마다 1개 이상, 전체 3~5개입니다. 지원자의 실제 기록(파일·함수·대화 문장)을 짚어 그 지원자만의 질문으로 만듭니다.',
   '- eventSummaries 는 응시 기록의 모든 이벤트에 대해 40자 이내 한 줄 요약입니다. "~를 질문", "~라고 답변"처럼 무엇을 했는지 적습니다.',

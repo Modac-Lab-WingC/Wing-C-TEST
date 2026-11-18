@@ -29,11 +29,6 @@ const SAVED_NOTICE: ConfirmNotice = {
   text: '확정 점수를 저장했습니다.',
 };
 
-const RESCORE_NOTICE: ConfirmNotice = {
-  kind: 'info',
-  text: '다시 채점은 아직 연결되지 않았습니다.',
-};
-
 function draftFor(criterion: RubricScore, confirmedScores: ConfirmedScore[] | null): ScoreDraft {
   const confirmed = confirmedScores?.find((item) => item.criterionId === criterion.criterionId);
   if (confirmed) {
@@ -112,9 +107,5 @@ export function useScoreConfirm(report: CandidateReport) {
     }
   };
 
-  const requestRescore = () => {
-    setNotice(RESCORE_NOTICE);
-  };
-
-  return { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, checkReady, confirm, requestRescore };
+  return { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, checkReady, confirm };
 }

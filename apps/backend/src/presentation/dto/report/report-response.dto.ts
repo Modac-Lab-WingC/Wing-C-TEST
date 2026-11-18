@@ -23,6 +23,7 @@ import {
 export interface ReportSummaryResponse {
   sessionId: string;
   displayId: string;
+  candidateId: string;
   status: ReportStatus;
   jobTitle: string;
   taskTitle: string;
@@ -91,6 +92,7 @@ export function toReportSummaryResponse(view: ReportSummaryView): ReportSummaryR
   return {
     sessionId: view.session.sessionId,
     displayId: view.displayId,
+    candidateId: view.session.candidateId,
     status: view.status,
     jobTitle: view.examInfo.job.title,
     taskTitle: view.examInfo.task.title,

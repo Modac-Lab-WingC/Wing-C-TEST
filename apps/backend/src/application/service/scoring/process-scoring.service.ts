@@ -38,9 +38,13 @@ export class ProcessScoringService {
     private readonly recorder: ProcessScoringRecorder,
   ) {}
 
-  start(sessionId: string): void {
+  isRunning(sessionId: string): boolean {
+    return this.running.has(sessionId);
+  }
+
+  start(sessionId: string): boolean {
     if (this.running.has(sessionId)) {
-      return;
+      return false;
     }
     this.running.add(sessionId);
     void this.score(sessionId)
@@ -53,6 +57,7 @@ export class ProcessScoringService {
       .finally(() => {
         this.running.delete(sessionId);
       });
+    return true;
   }
 
   async score(sessionId: string): Promise<ProcessScoringRecord> {

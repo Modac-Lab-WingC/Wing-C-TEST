@@ -14,6 +14,18 @@ export function confirmScores(sessionId: string, request: ConfirmScoresRequest):
   return postJson(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/confirmations`, request);
 }
 
+export interface RescoreResult {
+  status: 'started' | 'already_running';
+}
+
+export function requestRescore(sessionId: string): Promise<RescoreResult> {
+  return postJson<RescoreResult>(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/rescore`, {});
+}
+
+export function getRescoreState(sessionId: string): Promise<{ running: boolean }> {
+  return getJson<{ running: boolean }>(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/rescore`);
+}
+
 export function getReportProblem(sessionId: string): Promise<ReportProblem> {
   return getJson<ReportProblem>(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/problem`);
 }
