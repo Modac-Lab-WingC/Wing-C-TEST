@@ -220,5 +220,6 @@ function selectExamPackageRepository(
     ImplementationGuardService,
     AssistantService,
   ],
+  exports: [EXAM_PACKAGE_REPOSITORY],
 })
 export class ExamModule {}
