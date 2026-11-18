@@ -32,7 +32,7 @@
 | `/admin/specs`                 | `src/routes/specs/index.tsx`           | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
 | `/admin/specs/:runId`          | `src/routes/specs/$runId.tsx`          | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
 | `/admin/builds`                | `src/routes/builds/index.tsx`          | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
-| `/admin/builds/:buildId`       | `src/routes/builds/$buildId.tsx`       | 빌드 상세 (진행, 검증, 테스트, 검토 표시, 승인/다시 요청, 묶음, 전달)         |
+| `/admin/builds/:buildId`       | `src/routes/builds/$buildId.tsx`       | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
 | `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
 | (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
 
@@ -86,7 +86,12 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 승인자·요청자 이름: 운영 데이터에 `"장윤성"` 처럼 따옴표째 저장된 값이 있어 표시할 때 벗긴다(`shared/utils/display-name.ts`). 보낼 때는 따옴표 없이 보낸다.
 - 빌드 진행 막대 단계는 `contract → build → files → images → package` 다. `verifying` 은 단계가 아니라 상태다(builder 가 files 뒤에 상태만 바꾼다).
 - 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
-- 문제 보기 창: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`).
+- 문제 섹션: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`). 펼칠 때 읽는다.
+- 빌드 상세 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토 표시 N건·섹션 이동·승인하러 가기/다시 요청하러 가기).
+  결과 요약은 "통과 x/y" 와 기대대로/기대 밖을 따로 보이고 맨 위에 한 줄 요약, 오버레이 파일·해시는 "세부 정보"로 접는다(`utils/verify-targets.ts` 의 `problems`).
+  테스트 표는 칸마다 통과/실패와 기대대로인지를 나눠 기대 밖 칸만 강조하고, 수용 기준(`h1`·`p1`)은 케이스 줄에 합친다(`utils/case-results.ts`).
+  검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 문제(README·원래 판·진행자 보기)는 화면 안 "문제" 섹션에서 펼쳐 본다.
+  이미지 묶음·전달은 기본으로 접는다. 상태 이름 `review` 는 "검토 대기".
 - 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
   loader 에 넣으면 링크에 마우스만 올려도 시작되므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.

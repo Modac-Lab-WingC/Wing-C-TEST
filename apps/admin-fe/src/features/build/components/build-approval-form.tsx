@@ -65,6 +65,14 @@ function AwaitingApprovalForm({ buildId, view }: { buildId: string; view: BuildA
   return (
     <div className="flex flex-col gap-3">
       {view.error && <p className="text-sm text-destructive">{view.error}</p>}
+      {flags.length > 0 && (
+        <span className="text-sm font-medium">
+          검토 표시 판단 {flags.filter((flag) => form.inputOf(flag.flag_id).verdict !== '').length}/{flags.length}
+          <span className="ml-2 text-xs font-normal text-muted-foreground">
+            승인하려면 표시마다 확인 · 고침 · 알고 받아들임 중 하나를 고릅니다
+          </span>
+        </span>
+      )}
       {flags.length === 0 ? (
         <Placeholder>검토 표시가 없습니다 — 테스트 절을 보고 승인하세요.</Placeholder>
       ) : (

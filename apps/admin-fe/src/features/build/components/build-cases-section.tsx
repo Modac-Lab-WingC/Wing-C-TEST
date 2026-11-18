@@ -1,83 +1,81 @@
 import { BuildCasesTable } from '@/features/build/components/build-cases-table';
-import { PageSection, Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
-import type { BuildCases } from '@/features/build/types/build';
-import { hasCaseResults } from '@/features/build/utils/case-results';
+import type { AcceptanceView, BuildCases, DesignView } from '@/features/build/types/build';
+import { hasCaseResults, looseAcceptance, unexpectedCount } from '@/features/build/utils/case-results';
+import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
-interface CriterionItem {
-  id: string;
-  tag: string;
-  text: string;
-  note?: string;
-}
-
-function CriterionList({ items }: { items: CriterionItem[] }) {
+function LooseAcceptance({ items }: { items: AcceptanceView[] }) {
   if (items.length === 0) {
-    return <Placeholder>없음</Placeholder>;
+    return null;
   }
   return (
-    <ul className="flex flex-col gap-2 text-sm">
-      {items.map((item) => (
-        <li key={item.id} className="rounded-lg border p-3">
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="font-mono">{item.id}</span>
-            <span className="text-muted-foreground">{item.tag}</span>
-          </div>
-          <p className="mt-1">{item.text}</p>
-          {item.note && <p className="mt-0.5 text-xs text-muted-foreground">{item.note}</p>}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-medium">케이스와 연결되지 않은 수용 기준</span>
+      <ul className="flex flex-col gap-1 text-sm">
+        {items.map((item) => (
+          <li key={item.ac_id} className="flex gap-2">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.ac_id}</span>
+            <span>{item.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-function acceptanceItems(cases: BuildCases): CriterionItem[] {
-  const tagged = [
-    ...cases.acceptance_hidden.map((item) => ({ item, kind: '숨김' })),
-    ...cases.acceptance_public.map((item) => ({ item, kind: '공개' })),
-  ];
-  return tagged.map(({ item, kind }) => ({
-    id: item.ac_id,
-    tag: item.trap_id ? `${kind} · ${item.trap_id}` : kind,
-    text: item.text,
-  }));
-}
-
-function designItems(cases: BuildCases): CriterionItem[] {
-  return cases.accepted_designs.map((design) => ({
-    id: design.design_id,
-    tag: design.trap_ids.join(', '),
-    text: design.summary,
-    note: design.conditions,
-  }));
-}
-
-function CasesBody({ cases }: { cases: BuildCases | null }) {
-  if (cases === null) {
-    return <Placeholder>테스트 정보를 읽지 못했습니다.</Placeholder>;
+function Designs({ designs }: { designs: DesignView[] }) {
+  if (designs.length === 0) {
+    return null;
   }
   return (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-medium">통과로 인정하는 설계</span>
+      <ul className="flex flex-col gap-1.5 text-sm">
+        {designs.map((design) => (
+          <li key={design.design_id} className="flex gap-2">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">{design.design_id}</span>
+            <span className="flex flex-col">
+              <span>{design.summary}</span>
+              <span className="text-xs text-muted-foreground">
+                함정 {design.trap_ids.join(', ')} · 조건: {design.conditions}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function CasesBody({ cases }: { cases: BuildCases }) {
+  return (
     <>
+      <p className="text-xs text-muted-foreground">
+        시작 코드·흔한 구현은 숨은 케이스에서 실패해야 정상입니다. 기대와 다른 칸만 빨갛게 표시합니다 (칸에 마우스를
+        올리면 실패 메시지).
+      </p>
       <BuildCasesTable cases={cases} />
       {!hasCaseResults(cases) && (
         <Placeholder>이 빌드는 케이스별 결과를 저장하기 전에 적재돼 결과 칸이 없습니다.</Placeholder>
       )}
-      <Eyebrow>수용 기준</Eyebrow>
-      <CriterionList items={acceptanceItems(cases)} />
-      <Eyebrow>허용 설계 (통과로 인정하는 구현 방향)</Eyebrow>
-      <CriterionList items={designItems(cases)} />
+      <LooseAcceptance items={looseAcceptance(cases)} />
+      <Designs designs={cases.accepted_designs} />
     </>
   );
 }
 
+function asideOf(cases: BuildCases | null): string {
+  if (cases === null || !hasCaseResults(cases)) {
+    return '케이스마다 무엇을 확인하고 누가 통과했나';
+  }
+  const count = unexpectedCount(cases);
+  return count === 0 ? '모든 칸이 기대대로입니다' : `기대와 다른 칸 ${String(count)}개`;
+}
+
 export function BuildCasesSection({ cases }: { cases: BuildCases | null }) {
   return (
-    <PageSection
-      id={BUILD_SECTION_IDS.cases}
-      title="테스트"
-      aside="문제를 쓸지 정할 때 — 케이스마다 무엇을 확인하고 누가 통과했나 (칸에 마우스를 올리면 실패 메시지)"
-    >
-      <CasesBody cases={cases} />
+    <PageSection id={BUILD_SECTION_IDS.cases} title="테스트" aside={asideOf(cases)}>
+      {cases === null ? <Placeholder>테스트 정보를 읽지 못했습니다.</Placeholder> : <CasesBody cases={cases} />}
     </PageSection>
   );
 }

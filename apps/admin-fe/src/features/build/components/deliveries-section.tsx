@@ -61,11 +61,20 @@ function DeliveryTable({ deliveries }: { deliveries: Delivery[] }) {
 
 export function DeliveriesSection({ deliveries, targets }: { deliveries: Delivery[]; targets: DeliveryTarget[] }) {
   return (
-    <PageSection id={BUILD_SECTION_IDS.deliveries} title="전달">
-      <Eyebrow>전달 대상</Eyebrow>
-      <TargetChips targets={targets} />
-      <Eyebrow>전달 기록</Eyebrow>
-      <DeliveryTable deliveries={deliveries} />
+    <PageSection
+      id={BUILD_SECTION_IDS.deliveries}
+      title="전달"
+      aside={`전달 대상 ${String(targets.length)}곳 · 기록 ${String(deliveries.length)}건`}
+    >
+      <details className="flex flex-col gap-2 text-sm">
+        <summary className="cursor-pointer text-muted-foreground">전달 대상·기록 보기</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <Eyebrow>전달 대상</Eyebrow>
+          <TargetChips targets={targets} />
+          <Eyebrow>전달 기록</Eyebrow>
+          <DeliveryTable deliveries={deliveries} />
+        </div>
+      </details>
     </PageSection>
   );
 }
