@@ -2,9 +2,11 @@ import { Badge } from '@wing/ui/components/badge';
 import { useState } from 'react';
 
 import { RecentRunItem } from '@/features/spec/components/recent-run-item';
+import { RunRows } from '@/features/spec/components/run-rows';
 import type { RecentRuns as RecentRunsData } from '@/features/spec/types/spec';
 import { groupRunsByCompany, type RunCompanyGroup, runStatusSummary } from '@/features/spec/utils/run-groups';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
+import { CompanyLink } from '@/shared/ui/company-link';
 import { Placeholder } from '@/shared/ui/page-section';
 
 type RecentView = 'company' | 'recent';
@@ -19,7 +21,7 @@ function CompanyGroupItem({ group, checkedAt }: { group: RunCompanyGroup; checke
     <li>
       <details open className="flex flex-col gap-1">
         <summary className="flex cursor-pointer flex-wrap items-center gap-2 py-1 text-sm">
-          <span className="font-semibold">{group.company}</span>
+          <CompanyLink companyId={group.key} name={group.company} />
           {group.known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
           <span className="text-xs text-muted-foreground">
             {group.items.length}건 · {runStatusSummary(group.items)}
@@ -37,13 +39,7 @@ function CompanyGroupItem({ group, checkedAt }: { group: RunCompanyGroup; checke
 
 function RunList({ data, view }: { data: RecentRunsData; view: RecentView }) {
   if (view === 'recent') {
-    return (
-      <ul className="flex flex-col gap-1">
-        {data.rows.map((row) => (
-          <RecentRunItem key={row.run.run_id} row={row} checkedAt={data.checkedAt} />
-        ))}
-      </ul>
-    );
+    return <RunRows data={data} />;
   }
   return (
     <ul className="flex flex-col gap-2">

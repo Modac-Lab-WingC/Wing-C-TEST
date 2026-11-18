@@ -6,6 +6,7 @@ import { BuildListTable } from '@/features/build/components/build-list-table';
 import { BUILD_STATUS_FILTERS, BUILD_STATUS_LABEL, BUILD_STATUSES } from '@/features/build/constants/build-labels';
 import type { BuildStatus, BuildSummary } from '@/features/build/types/build';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
+import { CompanyLink } from '@/shared/ui/company-link';
 import { countSummary, groupByCompany } from '@/shared/utils/company-groups';
 
 type BuildListView = 'company' | 'recent';
@@ -47,7 +48,9 @@ function CompanyGroups({ rows }: { rows: BuildSummary[] }) {
       {groupByCompany(rows, (build) => build).map((group) => (
         <section key={group.key} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <h2 className="font-semibold">{group.company}</h2>
+            <h2>
+              <CompanyLink companyId={group.key} name={group.company} />
+            </h2>
             {group.known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
             <span className="text-xs text-muted-foreground">
               {group.items.length}건 ·{' '}
