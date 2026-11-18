@@ -1,6 +1,6 @@
 import type { EvaluationScore } from '#domain/entity/evaluation/evaluation-record.entity.js';
 import type { ReportExamInfo } from '#domain/entity/report/report-exam-info.entity.js';
-import type { ReportSessionRecord } from '#domain/entity/report/report-record.entity.js';
+import type { ReportFollowUpRecord, ReportSessionRecord } from '#domain/entity/report/report-record.entity.js';
 import type { ScoreConfirmationRecord } from '#domain/entity/report/score-confirmation.entity.js';
 import type { ProcessScoringRecord } from '#domain/entity/scoring/process-scoring.entity.js';
 import type { AnnotatedSubmission } from '#domain/model/evaluation/case-annotation.js';
@@ -19,5 +19,6 @@ export interface ReportSummaryView {
 
 export interface CandidateReportView extends ReportSummaryView {
   readonly timeline: ReportTimeline;
+  readonly followUps: readonly ReportFollowUpRecord[];
   readonly result: AnnotatedSubmission | null;
 }

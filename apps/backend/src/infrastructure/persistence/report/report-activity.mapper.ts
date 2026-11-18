@@ -8,6 +8,7 @@ import type {
 } from '#domain/entity/report/report-record.entity.js';
 import { asArray, asRecord, asString } from '#domain/model/common/json-value.js';
 import { BLOCKED_TOPIC_ID, HINT_TOPIC_ID, TRAP_TOPIC_ID } from '#domain/model/exam/question-topics.js';
+import { reflectionKindLabel } from '#domain/model/report/reflection-kind-label.js';
 import type { ExamLogRows } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
 import type { ExamAssistantTurnOrmEntity } from '#infrastructure/persistence/exam/exam-assistant-turn.orm-entity.js';
 import type { ExamSessionOrmEntity } from '#infrastructure/persistence/exam/exam-session.orm-entity.js';
@@ -20,13 +21,6 @@ const MARKDOWN_EMPHASIS = /[*`]/gu;
 const FIRST_SENTENCE = /^(?<sentence>.+?[.?!])(?:\s|$)/u;
 const CODING_CHANNEL = 'coding';
 const REFLECTION_STAGE: ReportStage = 'stage2';
-const REFLECTION_KIND_LABELS: Readonly<Partial<Record<string, string>>> = {
-  diagnosis: '원인 진단',
-  design: '설계 이유',
-  ai_collaboration: 'AI 활용',
-  prevention: '장애 예방',
-};
-
 const QUESTION_TAGS: Readonly<Partial<Record<string, ReportEventTag>>> = {
   [HINT_TOPIC_ID]: 'hint',
   [TRAP_TOPIC_ID]: 'trap_answer',
@@ -161,7 +155,7 @@ export function toReportActivities(
 }
 
 function reflectionTitle(record: ReflectionQuestionRecord): string {
-  const heading = `후속 질문 ${String(record.position)} · ${REFLECTION_KIND_LABELS[record.kind] ?? record.kind}`;
+  const heading = `후속 질문 ${String(record.position)} · ${reflectionKindLabel(record.kind)}`;
   const answerLine = summaryLine(record.answer ?? '');
   return answerLine === '' ? heading : `${heading}: ${answerLine}`;
 }

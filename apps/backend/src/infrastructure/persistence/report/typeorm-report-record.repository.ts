@@ -43,6 +43,9 @@ export class TypeOrmReportRecordRepository implements ReportRecordRepository {
         ...toReportActivities(rows, build?.materialTitles ?? new Map()),
         ...toReflectionActivities(reflections),
       ],
+      followUps: [...reflections]
+        .sort((left, right) => left.position - right.position)
+        .map(({ position, kind, question, answer }) => ({ position, kind, question, answer })),
     };
   }
 }
