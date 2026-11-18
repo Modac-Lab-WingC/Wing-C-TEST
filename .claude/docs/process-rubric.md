@@ -10,6 +10,7 @@
 
 - 역량마다 1~5점. 1·3·5점은 아래 행동 기준, 2·4점은 그 사이.
 - 점수마다 근거가 되는 리포트 타임라인 번호(`e-01` …)를 1개 이상 적는다. 근거가 없으면 `aiScore: null`(판정 보류)로 두고 면접 질문을 만든다.
+- 면접 질문은 응시 며칠 뒤 면접을 전제로 만든다. 질문 안에 당시 상황을 한두 문장으로 먼저 알려 주고, 무엇을 판단했고 왜 그렇게 했는지를 묻는다. 함수·변수·파일 이름, 매개변수, 줄 번호, 정확한 수치처럼 기억해야만 답할 수 있는 것은 묻지 않는다. 근거 기록이 없는 질문은 `evidenceIds` 를 빈 배열로 둔다.
 - 횟수·속도·메시지 길이를 점수로 바꾸지 않는다. 무엇을 했는지(행동)로만 본다.
 - 히든 케이스 결과(`hiddenCases`, `hiddenPassed`)는 채점 입력에 넣지 않는다. 결과 점수는 리포트에 따로 나온다. 넣는 것과 빼는 것은 아래 "채점 입력".
 
@@ -258,7 +259,7 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 - `aiCommunication.pass` 는 `true` / `false` / `null`(판정 보류).
 - `interviewQuestions` 는 판정 보류 역량마다 1개 이상, 전체 3~5개.
 - `eventSummaries` 는 모든 이벤트의 한 줄 요약이다. 리포트 과정 타임라인의 요약 탭에서 `title` 대신 보여 준다.
-- 프롬프트 생성 코드: `application/service/scoring/scoring-prompt.ts` (`process-scoring-prompt-v2`), 평가표 데이터: `domain/model/scoring/process-rubric.ts` (`process-rubric-v1`).
+- 프롬프트 생성 코드: `application/service/scoring/scoring-prompt.ts` (`process-scoring-prompt-v3`), 평가표 데이터: `domain/model/scoring/process-rubric.ts` (`process-rubric-v1`).
 
 #### 응답 검사 (4단계)
 
@@ -287,7 +288,7 @@ AI 채점 (Gemini → 서버)  →  서버가 검사·저장  →  리포트 API
 | `sessionId`, `version`                    | 응시 세션과 채점 차수. 둘을 묶어 중복 불가                                                                               |
 | `status`                                  | `scored`(검사 통과) / `failed`(검사 오류 또는 호출 실패)                                                                 |
 | `level`                                   | 채점에 쓴 대상 (`junior` / `experienced`)                                                                                |
-| `model`, `promptVersion`, `rubricVersion` | 채점한 모델(`GEMINI_MODEL`), `process-scoring-prompt-v1`, `process-rubric-v1`                                            |
+| `model`, `promptVersion`, `rubricVersion` | 채점한 모델(`GEMINI_MODEL`), `process-scoring-prompt-v3`, `process-rubric-v1`                                            |
 | `result`                                  | 검사를 통과한 채점 결과 JSON (`aiCommunication`, `processScores`, `interviewQuestions`, `eventSummaries`). 실패면 `null` |
 | `errors`, `warnings`                      | 검사 오류·경고 문장 목록. 호출 실패면 실패 사유                                                                          |
 | `rawResponse`                             | Gemini 응답 원문. 검사 규칙을 바꾼 뒤 다시 검사하거나 문제를 추적할 때 쓴다                                              |
@@ -384,6 +385,7 @@ complete → answeredAt 기록 → 200 응답
 
 - 다시 채점: `POST /api/admin/reports/{sessionId}/rescore` (`ReportRescoreService` → `ProcessScoringService.start`). 응답 202 `{ status: started | already_running }`, 진행 여부는 `GET .../rescore` → `{ running }`. 결과는 `process_scorings` 에 새 `version` 으로 쌓인다.
 - 프롬프트 v2 (2026-11-18): 지시문에 "reason 에 힌트 사용 자체를 부정적으로 쓰지 않는다" 를 추가했다. v1 에서 "힌트에 의존했다" 같은 이유가 두 번 나왔다.
+- 프롬프트 v3 (2026-11-18): 면접 질문 규칙을 바꿨다. v2 질문은 "`contract-types.ts` 의 `afterId` 파라미터의 용도를 검토했나" 처럼 코드 세부를 기억해야 답할 수 있었다. v3 는 질문 앞에 상황을 알려 주고 판단·이유를 묻는다(예: "응시 중 '더 보기' 방식을 AI 에이전트에게 간단히 확인한 뒤 코드는 직접 작성하셨습니다. AI 에 맡길 일과 직접 볼 일을 나누는 기준이 있으신가요?"). 근거 기록이 없는 질문에 관계없는 번호를 붙이지 않도록 했다.
 - 편차 측정 (팀 키, `gemini-3.8-flash`, 경력 기준, 같은 기록 3회): 테스트 응시 3건 중 2건은 역량 점수·총점이 3회 모두 같았다. 1건은 ③ 이 4/5 로 1점, 총점이 41~50 으로 흔들렸고, AI 소통도 통과/미통과가 갈렸다(1단계는 맥락 없이, 2단계는 맥락을 주고 지시한 응시). "힌트" 부정 표현은 0건이었다.
 
 ## 정해지지 않은 것
