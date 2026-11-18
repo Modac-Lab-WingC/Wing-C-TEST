@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@monaco-editor/react": "catalog:",
+    "@shikijs/monaco": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-router-devtools": "catalog:",
     "@wing/ui": "workspace:*",
@@ -23,7 +24,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-markdown": "catalog:",
-    "remark-gfm": "catalog:"
+    "remark-gfm": "catalog:",
+    "shiki": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
