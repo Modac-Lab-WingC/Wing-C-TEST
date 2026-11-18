@@ -13,7 +13,8 @@ export interface paths {
         };
         /**
          * Get Runs
-         * @description 최근에 시작한 실행부터. `status` 를 여러 번 주면 그 상태들만 (예: ?status=running&status=awaiting_approval).
+         * @description 최근에 시작한 실행부터, limit 이 없으면 전부. `status` 를 여러 번 주면 그 상태들만
+         *     (예: ?status=running&status=awaiting_approval). `company` 는 회사 id 또는 표기 — 같은 규칙(공백·법인 표기 빼기)으로 맞춘다.
          */
         get: operations["get_runs_runs_get"];
         put?: never;
@@ -1522,7 +1523,7 @@ export interface components {
         };
         /**
          * RunListItem
-         * @description 실행 목록 한 줄 (GET /runs) — 상태·공고·시각만. 명세 초안·승인 요약은 GET /runs/{id} 로.
+         * @description 실행 목록 한 줄 (GET /runs) — 상태·공고·회사·시각만. 명세 초안·승인 요약은 GET /runs/{id} 로.
          */
         RunListItem: {
             /** Run Id */
@@ -1538,6 +1539,12 @@ export interface components {
             revision?: number | null;
             /** Posting Id */
             posting_id?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Company Known */
+            company_known?: boolean | null;
             /** Started At */
             started_at?: string | null;
             /** Updated At */
@@ -1947,7 +1954,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("running" | "awaiting_approval" | "done" | "rejected" | "failed")[] | null;
-                limit?: number;
+                company?: string | null;
+                limit?: number | null;
             };
             header?: never;
             path?: never;
