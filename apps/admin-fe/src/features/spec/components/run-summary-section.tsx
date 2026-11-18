@@ -1,9 +1,12 @@
+import { Badge } from '@wing/ui/components/badge';
+import { Button } from '@wing/ui/components/button';
 import { cn } from '@wing/ui/lib/utils';
 
-import { SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
+import { REVIEW_CHECKLIST_ID, SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
 import type { NodeError, RunView, TaskSpec } from '@/features/spec/types/spec';
 import { collectFlags, type PlacedFlag, splitErrors } from '@/features/spec/utils/run-flags';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { scrollToAnchor } from '@/shared/utils/scroll-to-anchor';
 
 function Fact({
   value,
@@ -27,28 +30,54 @@ function Fact({
   );
 }
 
-function errorText(error: NodeError): string {
-  const message = error.message ? ` — ${error.message}` : '';
-  const ref = error.ref_id ? ` (${error.ref_id})` : '';
-  return `${error.code}${message}${ref}`;
+function errorCode(error: NodeError): string {
+  return [error.node, error.code, error.ref_id].filter(Boolean).join(' · ');
+}
+
+function FlagRow({ flag }: { flag: PlacedFlag }) {
+  return (
+    <li className="flex items-start gap-3 rounded-lg border px-3 py-2">
+      <Badge variant="outline" className="mt-0.5 shrink-0">
+        {flag.where}
+      </Badge>
+      <span className="max-w-prose flex-1">{flag.text}</span>
+      {flag.target !== null && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="ml-auto shrink-0"
+          onClick={() => {
+            if (flag.target !== null) {
+              scrollToAnchor(flag.target);
+            }
+          }}
+        >
+          보러 가기
+        </Button>
+      )}
+    </li>
+  );
 }
 
 function AttentionList({ failed, flags }: { failed: NodeError[]; flags: PlacedFlag[] }) {
   return (
-    <ul className="flex flex-col gap-1.5 text-sm">
-      {failed.map((error, index) => (
-        <li key={`error-${String(index)}`} className="flex gap-2 text-destructive">
-          <span className="shrink-0 font-mono text-xs">{error.node}</span>
-          <span>{errorText(error)}</span>
-        </li>
-      ))}
-      {flags.map((flag, index) => (
-        <li key={`flag-${String(index)}`} className="flex gap-2">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">{flag.where}</span>
-          <span>{flag.text}</span>
-        </li>
-      ))}
-    </ul>
+    <div id={REVIEW_CHECKLIST_ID} className="flex flex-col gap-2">
+      <span className="text-sm font-medium">검토할 것 {failed.length + flags.length}건</span>
+      <ul className="flex flex-col gap-1.5 text-sm">
+        {failed.map((error, index) => (
+          <li
+            key={`error-${String(index)}`}
+            className="flex flex-col gap-0.5 rounded-lg border border-destructive/50 px-3 py-2 text-destructive"
+          >
+            <span>{error.message || error.code}</span>
+            <span className="font-mono text-xs opacity-80">{errorCode(error)}</span>
+          </li>
+        ))}
+        {flags.map((flag, index) => (
+          <FlagRow key={`flag-${String(index)}`} flag={flag} />
+        ))}
+      </ul>
+    </div>
   );
 }
 

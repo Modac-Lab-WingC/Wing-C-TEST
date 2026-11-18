@@ -11,16 +11,18 @@ export interface AnalysisFlag {
   items: string[];
 }
 
+export function isAnalysisFlag(flag: string): boolean {
+  return flag.startsWith(ANALYSIS_FLAG);
+}
+
 export function analysisFlags(task: TaskItem): AnalysisFlag[] {
-  return (task.review_flags ?? [])
-    .filter((flag) => flag.startsWith(ANALYSIS_FLAG))
-    .map((flag) => {
-      const body = flag.replace(ANALYSIS_FLAG_PREFIX, '');
-      const index = body.indexOf(HEAD_SEPARATOR);
-      return index < 0
-        ? { head: body, items: [] }
-        : { head: body.slice(0, index), items: body.slice(index + HEAD_SEPARATOR.length).split(ITEM_SEPARATOR) };
-    });
+  return (task.review_flags ?? []).filter(isAnalysisFlag).map((flag) => {
+    const body = flag.replace(ANALYSIS_FLAG_PREFIX, '');
+    const index = body.indexOf(HEAD_SEPARATOR);
+    return index < 0
+      ? { head: body, items: [] }
+      : { head: body.slice(0, index), items: body.slice(index + HEAD_SEPARATOR.length).split(ITEM_SEPARATOR) };
+  });
 }
 
 export function flagMarks(flags: AnalysisFlag[]): Record<string, string[]> {

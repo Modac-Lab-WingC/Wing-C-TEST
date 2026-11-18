@@ -63,6 +63,12 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   이력서·공고 원문은 브라우저에서 Task API 로 바로 가고 Wing 서버를 지나지 않는다. 화면 상태 외에는 저장하지 않는다.
 - 진행: SSE(`/runs/{id}/events`)는 쓰지 않는다 — `EventSource` 는 `Authorization` 헤더를 실을 수 없다. 실행 중이면 2.5초마다
   `GET /runs/{id}` 를 읽고(`use-run-progress.ts`), 승인 대기·끝나면 페이지를 다시 읽는다. 노드별 시간은 페이지에서 본 전환만 잰다.
+- 명세 화면 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토할 것 N건·섹션 이동·승인하러 가기), 끝난 실행은 진행을 한 줄로 접고,
+  요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
+  `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
+  공통 과제는 **지원자에게 보이는 것**(README 글·공개 요구(일반 판)·제출물·자료 제목·2단계 상황)과 **숨김 — 승인자·진행자만**(흘림 검토·공식 요구(문제 분석 판)·
+  사실/추가 요구 표·함정 카드·자료 역할·본문·행동 기준) 두 구역으로 나눈다. 함정 카드는 함정마다 숨김 기준·허용 설계·단서 추가 요구를 모은다(`trap-cards.tsx`).
+  r·p·f·c·t·h·d·a ID 는 칩으로 — 마우스를 올리면 내용, 누르면 그 항목으로 이동(`task-ref.tsx`, `utils/task-refs.ts`).
 - 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
   검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
   (`POST /common-tasks/{id}/builds`, `features/build/components/build-request-panel.tsx` 를 라우트가 끼운다).

@@ -90,5 +90,7 @@ export const SPEC_SECTION_IDS = {
   decision: 'spec-decision',
 } as const;
 
+export const REVIEW_CHECKLIST_ID = 'spec-review-checklist';
+
 export const DOCUMENT_ACCEPT = '.pdf,.docx,.hwpx,.txt';
 export const UPLOAD_MAX_BYTES = 10_485_760;

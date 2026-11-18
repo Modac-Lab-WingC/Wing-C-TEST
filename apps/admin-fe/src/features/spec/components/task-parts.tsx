@@ -1,14 +1,16 @@
 import { Badge } from '@wing/ui/components/badge';
+import { cn } from '@wing/ui/lib/utils';
 import type { ReactNode } from 'react';
 
 import { ARTIFACT_ROLE_LABEL, TASK_KIND_LABEL } from '@/features/spec/constants/spec-labels';
 import type { BehavioralAnchors, TargetCompetency, TaskArtifact, TaskItem } from '@/features/spec/types/spec';
+import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
 
 export function BlockHead({ title, note }: { title: string; note?: string }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className="text-xs font-medium text-muted-foreground">{title}</span>
-      {note && <span className="text-[11px] text-muted-foreground italic">{note}</span>}
+      <span className="text-sm font-medium">{title}</span>
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </div>
   );
 }
@@ -64,14 +66,31 @@ export function TaskHeading({ task }: { task: TaskItem }) {
   );
 }
 
-export function TaskArtifactList({ artifacts, empty = '자료 없음' }: { artifacts: TaskArtifact[]; empty?: string }) {
+interface TaskArtifactListProps {
+  artifacts: TaskArtifact[];
+  empty?: string;
+  expanded?: boolean;
+  anchorOf?: (artifactId: string) => string;
+}
+
+export function TaskArtifactList({
+  artifacts,
+  empty = '자료 없음',
+  expanded = false,
+  anchorOf,
+}: TaskArtifactListProps) {
   if (artifacts.length === 0) {
     return <span className="text-sm text-muted-foreground">{empty}</span>;
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className="grid gap-1 md:grid-cols-2">
       {artifacts.map((artifact) => (
-        <details key={artifact.artifact_id} className="rounded-lg border px-3 py-2 text-sm">
+        <details
+          key={`${artifact.artifact_id}-${String(expanded)}`}
+          id={anchorOf?.(artifact.artifact_id)}
+          open={expanded}
+          className={cn('rounded-lg border bg-background px-3 py-2 text-sm', anchorOf && ANCHOR_CLASS)}
+        >
           <summary className="flex cursor-pointer flex-wrap items-center gap-2">
             <span className="font-mono text-xs">{artifact.artifact_id}</span>
             <Badge variant="outline">{ARTIFACT_ROLE_LABEL[artifact.role]}</Badge>
@@ -86,16 +105,40 @@ export function TaskArtifactList({ artifacts, empty = '자료 없음' }: { artif
   );
 }
 
+export function MaterialTitles({ artifacts, maxRequests }: { artifacts: TaskArtifact[]; maxRequests?: number | null }) {
+  if (artifacts.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-muted-foreground">
+        제목만 보입니다. 요청하면 본문을 받습니다{maxRequests ? ` (최대 ${String(maxRequests)}개)` : ''}.
+      </span>
+      <ul className="flex flex-wrap gap-1">
+        {artifacts.map((artifact) => (
+          <li key={artifact.artifact_id}>
+            <Badge variant="outline">
+              <span className="font-mono text-muted-foreground">{artifact.artifact_id}</span>
+              {artifact.title}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export interface IdItem {
   id: string;
   content: ReactNode;
+  anchorId?: string;
 }
 
 export function IdList({ items }: { items: IdItem[] }) {
   return (
     <ul className="flex flex-col gap-1.5 text-sm">
       {items.map((item) => (
-        <li key={item.id} className="flex gap-2">
+        <li key={item.id} id={item.anchorId} className={cn('flex gap-2 rounded-md', item.anchorId && ANCHOR_CLASS)}>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.id}</span>
           <div className="min-w-0 flex-1">{item.content}</div>
         </li>
