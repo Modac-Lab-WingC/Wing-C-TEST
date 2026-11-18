@@ -11,7 +11,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get Runs
+         * @description 최근에 시작한 실행부터. `status` 를 여러 번 주면 그 상태들만 (예: ?status=running&status=awaiting_approval).
+         */
+        get: operations["get_runs_runs_get"];
         put?: never;
         /** Create Run */
         post: operations["create_run_runs_post"];
@@ -1517,6 +1521,29 @@ export interface components {
             ignored: string[];
         };
         /**
+         * RunListItem
+         * @description 실행 목록 한 줄 (GET /runs) — 상태·공고·시각만. 명세 초안·승인 요약은 GET /runs/{id} 로.
+         */
+        RunListItem: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "awaiting_approval" | "done" | "rejected" | "failed";
+            /** Current Node */
+            current_node?: string | null;
+            /** Revision */
+            revision?: number | null;
+            /** Posting Id */
+            posting_id?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
          * RunView
          * @description 체크포인터 스냅샷에서 계산한 실행 상태.
          */
@@ -1916,6 +1943,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_runs_runs_get: {
+        parameters: {
+            query?: {
+                status?: ("running" | "awaiting_approval" | "done" | "rejected" | "failed")[] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_run_runs_post: {
         parameters: {
             query?: never;

@@ -1,7 +1,7 @@
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
 import type { RunPage, RunView } from '@/features/spec/types/spec';
 import { postingKindLabel, postingName } from '@/features/spec/utils/posting-name';
-import { postingLabelOf } from '@/features/spec/utils/recent-runs';
+import { postingLabelOf } from '@/features/spec/utils/posting-labels';
 
 const RUN_ID_PREVIEW_LENGTH = 8;
 

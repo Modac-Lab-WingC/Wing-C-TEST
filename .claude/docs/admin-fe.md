@@ -63,8 +63,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
   검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
   (`POST /common-tasks/{id}/builds`, `features/build/components/build-request-panel.tsx` 를 라우트가 끼운다).
-- 최근 실행: Task API 에 실행 목록 API 가 없어 이 브라우저 `localStorage`(`wing.taskApi.recentRuns` 10건, 공고 이름 `wing.taskApi.postingLabels`)에만 둔다.
-  다른 PC·다른 승인자에게는 안 보인다. Task API 에 `GET /runs` 가 생기면 `features/spec/api/runs.ts` 의 `getRecentRunRows` 만 바꾼다.
+- 최근 실행: Task API `GET /runs?limit=50`(최근 시작 순, 모든 승인자 공용)을 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
+  목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
+  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
+  (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
 - 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
 - 문제 보기 창: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`).
