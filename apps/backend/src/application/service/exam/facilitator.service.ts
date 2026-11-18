@@ -8,6 +8,7 @@ import {
   composeFacilitatorAnswer,
   EMPTY_MATCH,
   type FacilitatorMatch,
+  isEmptyMatch,
   matchByTerms,
   matcherPrompt,
   parseMatcherReply,
@@ -26,7 +27,7 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 import { assertSessionOpen, assertStageUnlocked } from '#domain/model/exam/session-rules.js';
 
-import { answerableItemsOf, blockedItemIdsOf, discoverableSectionsOf } from './problem-view.js';
+import { answerableItemsOf, blockedItemIdsOf, lockableUnitIdsOf } from './problem-view.js';
 import { ProblemUnitPicker } from './problem-unit-picker.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
@@ -95,19 +96,14 @@ export class FacilitatorService {
     if (blockReason !== null) {
       return this.record(session, { question, topicId: BLOCKED_TOPIC_ID, answer: BLOCK_MESSAGES[blockReason] }, []);
     }
-    if (await this.picker.touchesTrap(exam.assistantTraps, question)) {
+    const items = answerableItemsOf(exam);
+    const match = await this.match(items, answerRuleOf(exam.stageOne), question);
+    if (isEmptyMatch(match) && (await this.picker.touchesTrap(exam.assistantTraps, question))) {
       const answer = await this.picker.naiveTrapAnswer(exam.assistantTraps, question);
       return this.record(session, { question, topicId: TRAP_TOPIC_ID, answer }, []);
     }
-    const items = answerableItemsOf(exam);
-    const match = await this.match(items, answerRuleOf(exam.stageOne), question);
     const { answer, topicId, revealedIds } = composeFacilitatorAnswer(items, match);
-    const lockable = new Set(discoverableSectionsOf(exam).flatMap((section) => section.units.map((unit) => unit.id)));
-    return this.record(
-      session,
-      { question, topicId, answer },
-      revealedIds.filter((id) => lockable.has(id)),
-    );
+    return this.record(session, { question, topicId, answer }, lockableUnitIdsOf(exam, revealedIds));
   }
 
   private async record(
