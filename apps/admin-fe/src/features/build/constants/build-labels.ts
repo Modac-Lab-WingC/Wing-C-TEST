@@ -50,6 +50,7 @@ export const BUILD_SECTION_IDS = {
   verify: 'build-verify',
   cases: 'build-cases',
   flags: 'build-flags',
+  decision: 'build-decision',
   artifacts: 'build-artifacts',
   deliveries: 'build-deliveries',
 } as const;

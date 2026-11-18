@@ -60,11 +60,22 @@ function isAbortError(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === 'AbortError';
 }
 
-async function send(path: string, credentials: TaskApiCredentials, signal?: AbortSignal): Promise<Response> {
+interface SendOptions {
+  method?: 'GET' | 'POST';
+  body?: BodyInit;
+  contentType?: string;
+  signal?: AbortSignal;
+}
+
+async function send(path: string, credentials: TaskApiCredentials, options: SendOptions = {}): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json', Authorization: basicAuthorization(credentials) });
+  if (options.contentType !== undefined) {
+    headers.set('Content-Type', options.contentType);
+  }
   const url = `${baseUrl()}${path}`;
+  const init: RequestInit = { method: options.method ?? 'GET', headers, body: options.body, credentials: 'omit' };
   try {
-    return await fetch(url, { headers, credentials: 'omit', signal });
+    return await fetch(url, { ...init, signal: options.signal });
   } catch (reason) {
     if (isAbortError(reason)) {
       throw reason;
@@ -81,12 +92,28 @@ function requireCredentials(): TaskApiCredentials {
   return credentials;
 }
 
-export async function taskApiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await send(path, requireCredentials(), signal);
+export function requireTaskApiLogin(): void {
+  requireCredentials();
+}
+
+async function request<T>(path: string, options: SendOptions): Promise<T> {
+  const response = await send(path, requireCredentials(), options);
   if (!response.ok) {
     throw await toTaskApiError(response);
   }
   return (await response.json()) as T;
+}
+
+export function taskApiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { signal });
+}
+
+export function taskApiPostJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'POST', body: JSON.stringify(body), contentType: 'application/json' });
+}
+
+export function taskApiPostForm<T>(path: string, form: FormData): Promise<T> {
+  return request<T>(path, { method: 'POST', body: form });
 }
 
 export async function verifyTaskApiCredentials(credentials: TaskApiCredentials): Promise<void> {

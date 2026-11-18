@@ -1,4 +1,4 @@
-import { Eyebrow, Placeholder } from '@/features/build/components/build-section';
+import { Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import type { ClarificationAnswer, FactAnswer, MaterialSet } from '@/features/build/types/build';
 
 interface AnswerItemProps {

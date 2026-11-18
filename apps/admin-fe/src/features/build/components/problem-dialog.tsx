@@ -4,7 +4,7 @@ import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { type ReactNode, useState } from 'react';
 
 import { getBuildFacilitator, getBuildReadme } from '@/features/build/api/get-builds';
-import { Placeholder } from '@/features/build/components/build-section';
+import { Placeholder } from '@/shared/ui/page-section';
 import { FacilitatorViewBlock } from '@/features/build/components/facilitator-view';
 import type { ReadmeView } from '@/features/build/types/build';
 import { type AsyncResource, useAsyncResource } from '@/shared/hooks/use-async-resource';

@@ -25,6 +25,15 @@ export type FacilitatorStage2 = Schemas['Stage2'];
 export type MaterialSet = Schemas['MaterialSet'];
 export type ClarificationAnswer = Schemas['Answer'];
 export type FactAnswer = Schemas['FactAnswer'];
+export type BuildApprovalView = Schemas['BuildApprovalView'];
+export type BuildApprovalDecision = Schemas['BuildApprovalDecision'];
+export type ReviewDecision = Schemas['ReviewDecision'];
+export type BuildRequestOut = Schemas['BuildRequestOut'];
+
+export interface BuildTaskRef {
+  commonId: string;
+  title: string;
+}
 
 export interface BuildPage {
   build: BuildDetail;

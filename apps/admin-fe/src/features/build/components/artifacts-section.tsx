@@ -1,4 +1,4 @@
-import { BuildSection, Placeholder } from '@/features/build/components/build-section';
+import { PageSection, Placeholder } from '@/shared/ui/page-section';
 import { ARTIFACT_ROLE_LABEL, BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { ArtifactView } from '@/features/build/types/build';
 import { formatBytes, formatDateTime, shortHash } from '@/features/build/utils/build-format';
@@ -50,7 +50,7 @@ function ArtifactCard({ artifact }: { artifact: ArtifactView }) {
 
 export function ArtifactsSection({ artifacts }: { artifacts: ArtifactView[] }) {
   return (
-    <BuildSection
+    <PageSection
       id={BUILD_SECTION_IDS.artifacts}
       title="이미지 묶음"
       aside="받는 곳별 폴더 — 응시용은 응시 환경, 채점용은 채점 서버로만"
@@ -60,6 +60,6 @@ export function ArtifactsSection({ artifacts }: { artifacts: ArtifactView[] }) {
       ) : (
         artifacts.map((artifact) => <ArtifactCard key={artifact.role} artifact={artifact} />)
       )}
-    </BuildSection>
+    </PageSection>
   );
 }

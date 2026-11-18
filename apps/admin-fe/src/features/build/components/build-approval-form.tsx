@@ -1,0 +1,136 @@
+import { Button } from '@wing/ui/components/button';
+import { Input } from '@wing/ui/components/input';
+import { Textarea } from '@wing/ui/components/textarea';
+import { useRouter } from '@tanstack/react-router';
+
+import { getBuildApproval } from '@/features/build/api/build-actions';
+import { FLAG_VERDICT_LABEL } from '@/features/build/constants/build-labels';
+import { useBuildApprovalForm } from '@/features/build/hooks/use-build-approval-form';
+import type { BuildApprovalView, FlagVerdict } from '@/features/build/types/build';
+import type { FlagInput } from '@/features/build/utils/build-approval';
+import { useAsyncResource } from '@/shared/hooks/use-async-resource';
+import { FormMessage, LabeledField, NativeSelect } from '@/shared/ui/form-parts';
+import { Placeholder } from '@/shared/ui/page-section';
+
+const VERDICTS = Object.keys(FLAG_VERDICT_LABEL) as FlagVerdict[];
+
+function isVerdict(value: string): value is FlagVerdict {
+  return (VERDICTS as string[]).includes(value);
+}
+
+interface FlagVerdictRowProps {
+  text: string;
+  input: FlagInput;
+  onChange: (change: Partial<FlagInput>) => void;
+}
+
+function FlagVerdictRow({ text, input, onChange }: FlagVerdictRowProps) {
+  return (
+    <li className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      <p>{text}</p>
+      <div className="flex flex-wrap gap-2">
+        <NativeSelect
+          aria-label="판단"
+          value={input.verdict}
+          onChange={(event) => {
+            onChange({ verdict: isVerdict(event.target.value) ? event.target.value : '' });
+          }}
+        >
+          <option value="">판단 선택</option>
+          {VERDICTS.map((verdict) => (
+            <option key={verdict} value={verdict}>
+              {FLAG_VERDICT_LABEL[verdict]}
+            </option>
+          ))}
+        </NativeSelect>
+        <Input
+          className="h-8 max-w-sm"
+          placeholder="메모 (선택)"
+          value={input.note}
+          onChange={(event) => {
+            onChange({ note: event.target.value });
+          }}
+        />
+      </div>
+    </li>
+  );
+}
+
+function AwaitingApprovalForm({ buildId, view }: { buildId: string; view: BuildApprovalView }) {
+  const router = useRouter();
+  const flags = view.flags ?? [];
+  const form = useBuildApprovalForm(buildId, flags, () => {
+    void router.invalidate();
+  });
+  return (
+    <div className="flex flex-col gap-3">
+      {view.error && <p className="text-sm text-destructive">{view.error}</p>}
+      {flags.length === 0 ? (
+        <Placeholder>검토 표시가 없습니다 — 테스트 절을 보고 승인하세요.</Placeholder>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {flags.map((flag) => (
+            <FlagVerdictRow
+              key={flag.flag_id}
+              text={flag.text}
+              input={form.inputOf(flag.flag_id)}
+              onChange={(change) => {
+                form.changeInput(flag.flag_id, change);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      <LabeledField label="승인자" className="max-w-xs">
+        <Input
+          value={form.reviewer}
+          autoComplete="name"
+          onChange={(event) => {
+            form.setReviewer(event.target.value);
+          }}
+        />
+      </LabeledField>
+      <Textarea
+        placeholder="메모 — 반려할 때는 사유가 필요합니다"
+        value={form.comment}
+        onChange={(event) => {
+          form.setComment(event.target.value);
+        }}
+      />
+      <div className="flex gap-2">
+        <Button
+          disabled={form.submitting}
+          onClick={() => {
+            form.submit('approved');
+          }}
+        >
+          승인
+        </Button>
+        <Button
+          variant="outline"
+          disabled={form.submitting}
+          onClick={() => {
+            form.submit('rejected');
+          }}
+        >
+          반려
+        </Button>
+      </div>
+      <FormMessage message={form.message} />
+    </div>
+  );
+}
+
+export function BuildApprovalForm({ buildId }: { buildId: string }) {
+  const approval = useAsyncResource(`approval:${buildId}`, (signal) => getBuildApproval(buildId, signal));
+  if (approval.error !== null) {
+    return <p className="text-sm text-destructive">{approval.error}</p>;
+  }
+  if (approval.data === null) {
+    return <Placeholder>읽는 중…</Placeholder>;
+  }
+  if (approval.data.state !== 'awaiting') {
+    return <Placeholder>승인 대기가 아닙니다 ({approval.data.state}).</Placeholder>;
+  }
+  return <AwaitingApprovalForm buildId={buildId} view={approval.data} />;
+}
