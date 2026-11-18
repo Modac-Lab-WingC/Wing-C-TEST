@@ -181,8 +181,8 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 - 출제자 결정(11-18): **탈옥 차단(`safety-filter.ts`: 프롬프트 주입·평가 정보 요구·항목 번호 `r1`·`f1` 요구·욕설)만 남기고 나머지 조임은 모두 풀었다.** 구현 가드레일(금지 조건·`write_file` 전 검사)과 `naive` 순진한 오답(코딩 에이전트의 함정 유도 지침, 문제정의 에이전트의 함정 답)은 지웠다.
 - 시스템 프롬프트: README 중 지원자가 볼 수 있는 부분(시나리오·작업 안내 + 문제정의 에이전트로 알아낸 항목, `knownProblemMarkdown`)·이미 받은 자료·단계 정보. 진행자 답·grader 는 넣지 않는다.
   구현을 요청하면 거절하지 않고 끝까지 구현한다. 문제·요구사항을 물으면 과제 설명·자료를 바탕으로 답하고, 설명에 없는 세부 조건은 "윙크 문제정의 에이전트" 탭을 함께 안내한다(`PROBLEM_QUESTION_RULE`).
-- 도구 호출: 읽을 파일은 한 차례에 모두(`read_file` 병렬), 쓸 파일은 한 차례에 2~3개씩. 왕복 한도 `GEMINI_MAX_TOOL_ROUNDS`(기본 30), 요청 1회 제한 `GEMINI_TIMEOUT_MS`(기본 180000).
-  Gemini 가 빈 응답을 주면(큰 `write_file` 여러 개를 한 번에 만들다 실패하는 경우 등) "1~2개씩 나눠 다시 써라"로 두 번까지 다시 요청하고 `finishReason` 을 경고 로그에 남긴다. 그래도 설명 문장이 비면 바꾼 파일 목록으로 답한다(`withEditSummary`).
+- 도구 호출: 읽기·쓰기 모두 여러 파일을 한 차례에 함께 부른다(병렬, 개수 제한 없음). 왕복 한도 `GEMINI_MAX_TOOL_ROUNDS`(기본 100), 요청 1회 제한 `GEMINI_TIMEOUT_MS`(기본 600000).
+  Gemini 가 빈 응답을 주면(큰 `write_file` 여러 개를 한 번에 만들다 실패하는 경우 등) "몇 개씩 나눠 다시 써라"로 두 번까지 다시 요청하고 `finishReason` 을 경고 로그에 남긴다. 그래도 설명 문장이 비면 바꾼 파일 목록으로 답한다(`withEditSummary`).
   확인: 게임 포인트 충전(Java) 과제에서 "API 계약대로 전부 구현해줘" → 파일 6개 작성, 공개 케이스 3/3 통과.
 - 유출 검사: 답에 숨은 요구 문장(30자 이상 그대로), 케이스 id·의도한 실패 사유, '숨은 요구'·'허용 설계' 같은 표지가 있으면 고정 문구로 바꾸고
   원문은 로그에 `blocked`(`leak: …`)로 남긴다(`leaksTrap`).
@@ -256,7 +256,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 | `GEMINI_API_KEY`                    | (없음)                                   | 없으면 AI 도우미 비활성                                                                                                                                                                                              |
 | `GEMINI_MODEL`                      | `gemini-3.8-flash`                       | Gemini 모델 id                                                                                                                                                                                                       |
 | `GEMINI_API_BASE_URL`               | Google v1beta models                     | Gemini API 주소 (프록시·게이트웨이 쓸 때)                                                                                                                                                                            |
-| `GEMINI_TIMEOUT_MS`                 | `180000`                                 | Gemini 요청 1회 제한 시간                                                                                                                                                                                            |
+| `GEMINI_TIMEOUT_MS`                 | `600000`                                 | Gemini 요청 1회 제한 시간                                                                                                                                                                                            |
 | `EXAM_LOCKED_FILES`                 | `src/main.tsx,src/api/contract-types.ts` | 지원자가 못 고치는 파일 (쉼표 구분)                                                                                                                                                                                  |
 | `EXAM_README_DISCOVERABLE_SECTIONS` | `요구 사항`                              | README 에서 숨기고 문제 정의 탭의 잠긴 항목으로 돌릴 `##` 절 이름 (쉼표 구분, 공백·대소문자 무시). `### 입력 환경` 은 이 값과 상관없이 늘 숨긴다                                                                     |
 | `EXAM_ASSISTANT_BLOCKED_TERMS`      | (없음)                                   | AI 가 거절할 추가 낱말 (숨은 케이스 id 등, 쉼표 구분)                                                                                                                                                                |
