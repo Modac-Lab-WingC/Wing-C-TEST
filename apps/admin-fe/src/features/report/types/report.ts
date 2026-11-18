@@ -52,6 +52,7 @@ export interface SubmissionResult {
 export interface RubricScore {
   criterionId: string;
   label: string;
+  weight?: number;
   aiScore: number | null;
   reason: string;
   evidenceIds: string[];

@@ -14,7 +14,7 @@ export interface WeightedScore {
   readonly score: number | null;
 }
 
-function weightOf(criterionId: string): number {
+export function weightOf(criterionId: string): number {
   return PROCESS_RUBRIC.find((criterion) => criterion.id === criterionId)?.weight ?? 0;
 }
 
