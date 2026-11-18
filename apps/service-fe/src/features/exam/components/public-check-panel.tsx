@@ -55,15 +55,10 @@ function Summary({ result }: { result: CheckResult }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs">
       <Badge variant={passed === report.checks.length && report.setup === 'ok' ? 'default' : 'destructive'}>
-        공개 수용 기준 {passed}/{report.checks.length}
+        공개 케이스 {passed}/{report.checks.length}
       </Badge>
       <span className="text-muted-foreground">{result.kind === 'submit' ? '제출 채점' : '테스트 실행'}</span>
       {report.setup !== 'ok' && <span className="text-destructive">실행 환경 오류: {report.setup}</span>}
-      {result.kind === 'submit' && (
-        <span className="text-muted-foreground">
-          추가 채점 케이스 {report.hiddenTotal}개는 결과를 공개하지 않습니다.
-        </span>
-      )}
       <span className="ml-auto font-mono text-muted-foreground">
         {new Date(result.finishedAt).toLocaleTimeString()} · {report.seconds}초
       </span>
@@ -91,8 +86,8 @@ export function PublicCheckPanel({ result, running, finished, problem }: PublicC
   if (result === null) {
     return (
       <p className="p-3 text-xs text-muted-foreground">
-        헤더의 &apos;테스트 실행&apos;을 누르면 과제의 공개 수용 기준을 화면에서 검사해 기준별 통과 여부와 시간(ms)을
-        보여 줍니다.
+        헤더의 &apos;테스트 실행&apos;을 누르면 공개 케이스를 실행해 케이스별 통과 여부·시간(ms)과 실패한 케이스의 에러
+        로그를 보여 줍니다.
       </p>
     );
   }

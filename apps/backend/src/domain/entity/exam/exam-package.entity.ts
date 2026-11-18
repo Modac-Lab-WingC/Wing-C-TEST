@@ -40,6 +40,11 @@ export interface AssistantTrap {
   readonly acceptedDesigns: readonly string[];
 }
 
+export interface AcceptanceCoverage {
+  readonly checkNumber: number;
+  readonly factIds: readonly string[];
+}
+
 export interface ContainerImage {
   readonly archivePath: string;
   readonly name: string;
@@ -76,6 +81,7 @@ export interface ExamPackage {
   readonly assistantMode: AssistantMode;
   readonly assistantTraps: readonly AssistantTrap[];
   readonly evaluationTraps: readonly AssistantTrap[];
+  readonly acceptanceCoverage: readonly AcceptanceCoverage[];
   readonly workspace: WorkspaceProfile;
 }
 
