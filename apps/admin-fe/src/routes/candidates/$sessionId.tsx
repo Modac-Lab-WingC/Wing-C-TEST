@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/ta
 import { useState } from 'react';
 
 import { getReport } from '@/features/report/api/get-reports';
+import { FinalScoreSection } from '@/features/report/components/final-score-section';
 import { InterviewQuestionSection } from '@/features/report/components/interview-question-section';
 import { ProblemInfoTab } from '@/features/report/components/problem-info-tab';
 import { ProcessScoreSummary } from '@/features/report/components/process-score-summary';
@@ -12,6 +13,7 @@ import { ReportLoadError } from '@/features/report/components/report-load-error'
 import { ResultEvaluationSection } from '@/features/report/components/result-evaluation-section';
 import { RubricScoreSection } from '@/features/report/components/rubric-score-section';
 import { ScoreConfirmForm } from '@/features/report/components/score-confirm-form';
+import { ScoreEditSection } from '@/features/report/components/score-edit-section';
 import { SubmissionSection } from '@/features/report/components/submission-section';
 import type { CandidateReport } from '@/features/report/types/report';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
@@ -53,6 +55,7 @@ function ReportPage({ report }: { report: CandidateReport }) {
           <TabsTrigger value="problem">문제 정보</TabsTrigger>
         </TabsList>
         <TabsContent value="report" className="flex flex-col gap-4">
+          <FinalScoreSection report={report} />
           <ResultEvaluationSection result={report.resultEvaluation} />
           <RubricScoreSection
             title="② 과정 평가 (AI 활용)"
@@ -61,6 +64,7 @@ function ReportPage({ report }: { report: CandidateReport }) {
             timeline={report.timeline}
             summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
           />
+          <ScoreEditSection report={report} />
           <InterviewQuestionSection report={report} />
           <SubmissionSection submissions={report.submissions} />
           <ProcessTimeline timeline={report.timeline} />

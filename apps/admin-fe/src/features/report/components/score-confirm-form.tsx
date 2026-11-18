@@ -73,7 +73,7 @@ export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   if (form.criteria.length === 0) {
     return (
-      <ReportSection title="점수 확정" source="면접관">
+      <ReportSection title="점수 확정" source="평가자">
         <p className="text-sm text-muted-foreground">AI 채점이 끝나면 점수를 확정할 수 있습니다.</p>
       </ReportSection>
     );
@@ -88,7 +88,7 @@ export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
     (criterion) => form.drafts[criterion.criterionId]?.score !== criterion.aiScore,
   ).length;
   return (
-    <ReportSection title="점수 확정" source="면접관">
+    <ReportSection title="점수 확정" source="평가자">
       <div className="mb-4 flex flex-wrap gap-3">
         <TotalCard title="AI 총점" total={report.processTotal} />
         <TotalCard title="확정 총점 (지금 고른 점수 기준)" total={draftTotal} emphasis />
