@@ -4,6 +4,7 @@ import { PageSection, Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import { ARTIFACT_ROLE_LABEL, BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { Delivery, DeliveryTarget } from '@/features/build/types/build';
 import { formatDateTime } from '@/features/build/utils/build-format';
+import { displayName } from '@/shared/utils/display-name';
 
 function TargetChips({ targets }: { targets: DeliveryTarget[] }) {
   if (targets.length === 0) {
@@ -46,7 +47,7 @@ function DeliveryTable({ deliveries }: { deliveries: Delivery[] }) {
                 {delivery.error && <div className="text-xs text-destructive">{delivery.error}</div>}
               </td>
               <td className="px-3 py-2">
-                {delivery.requested_by}
+                {displayName(delivery.requested_by)}
                 <div className="text-xs text-muted-foreground">{formatDateTime(delivery.requested_at)}</div>
               </td>
               <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(delivery.sent_at)}</td>

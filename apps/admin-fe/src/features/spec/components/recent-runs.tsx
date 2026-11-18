@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { RecentRunItem } from '@/features/spec/components/recent-run-item';
 import type { RecentRuns as RecentRunsData } from '@/features/spec/types/spec';
-import { type CompanyGroup, groupByCompany, statusSummary } from '@/features/spec/utils/run-groups';
+import { groupRunsByCompany, type RunCompanyGroup, runStatusSummary } from '@/features/spec/utils/run-groups';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { Placeholder } from '@/shared/ui/page-section';
 
@@ -14,7 +14,7 @@ const VIEW_CHOICES = [
   { value: 'recent', label: '최근 순' },
 ] as const;
 
-function CompanyGroupItem({ group, checkedAt }: { group: CompanyGroup; checkedAt: number }) {
+function CompanyGroupItem({ group, checkedAt }: { group: RunCompanyGroup; checkedAt: number }) {
   return (
     <li>
       <details open className="flex flex-col gap-1">
@@ -22,11 +22,11 @@ function CompanyGroupItem({ group, checkedAt }: { group: CompanyGroup; checkedAt
           <span className="font-semibold">{group.company}</span>
           {group.known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
           <span className="text-xs text-muted-foreground">
-            {group.rows.length}건 · {statusSummary(group.rows)}
+            {group.items.length}건 · {runStatusSummary(group.items)}
           </span>
         </summary>
         <ul className="mt-1 flex flex-col gap-1">
-          {group.rows.map((row) => (
+          {group.items.map((row) => (
             <RecentRunItem key={row.run.run_id} row={row} checkedAt={checkedAt} />
           ))}
         </ul>
@@ -47,7 +47,7 @@ function RunList({ data, view }: { data: RecentRunsData; view: RecentView }) {
   }
   return (
     <ul className="flex flex-col gap-2">
-      {groupByCompany(data.rows).map((group) => (
+      {groupRunsByCompany(data.rows).map((group) => (
         <CompanyGroupItem key={group.key} group={group} checkedAt={data.checkedAt} />
       ))}
     </ul>

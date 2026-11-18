@@ -1,6 +1,7 @@
 import { SUPERSEDED_ERROR, SUPERSEDED_MESSAGE } from '@/features/build/constants/build-labels';
 import type { BuildSummary } from '@/features/build/types/build';
 import { formatCost, formatDateTime } from '@/features/build/utils/build-format';
+import { displayName } from '@/shared/utils/display-name';
 
 const QUEUE_COST_DIGITS = 2;
 
@@ -32,7 +33,7 @@ function packageParts(build: BuildSummary): string[] {
 
 function queueParts(build: BuildSummary): string[] {
   return [
-    `요청 ${build.requested_by ?? ''} · ${formatDateTime(build.requested_at)}`,
+    `요청 ${displayName(build.requested_by ?? '')} · ${formatDateTime(build.requested_at)}`,
     ...progressParts(build),
     ...(build.finished_at ? [`끝 ${formatDateTime(build.finished_at)}`] : []),
     ...packageParts(build),

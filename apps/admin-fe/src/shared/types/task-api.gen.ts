@@ -165,7 +165,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Builds */
+        /**
+         * List Builds
+         * @description 최근 빌드부터, limit 이 없으면 전부. `company` 는 회사 id 또는 표기 (GET /runs 와 같은 규칙).
+         */
         get: operations["list_builds_builds_get"];
         put?: never;
         post?: never;
@@ -727,6 +730,12 @@ export interface components {
             title?: string | null;
             /** Posting Id */
             posting_id?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Company Known */
+            company_known?: boolean | null;
             /** Requested By */
             requested_by?: string | null;
             /** Requested At */
@@ -814,6 +823,12 @@ export interface components {
             title?: string | null;
             /** Posting Id */
             posting_id?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Company Known */
+            company_known?: boolean | null;
             /** Requested By */
             requested_by?: string | null;
             /** Requested At */
@@ -2359,7 +2374,8 @@ export interface operations {
         parameters: {
             query?: {
                 common_id?: string | null;
-                limit?: number;
+                company?: string | null;
+                limit?: number | null;
             };
             header?: never;
             path?: never;

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { RunApprovalForm } from '@/features/spec/components/run-approval-form';
 import { SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
 import type { RunView, TaskSpec } from '@/features/spec/types/spec';
+import { displayName } from '@/shared/utils/display-name';
 import { downloadJson } from '@/shared/utils/download-json';
 import { Notice } from '@/shared/ui/notice';
 import { PageSection } from '@/shared/ui/page-section';
@@ -13,7 +14,9 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium',
 function ApprovedPanel({ spec, buildRequests }: { spec: TaskSpec; buildRequests: ReactNode }) {
   const approval = spec.approval;
   const detail = approval
-    ? [approval.reviewer, DATE_TIME_FORMAT.format(new Date(approval.at)), approval.comment].filter(Boolean).join(' · ')
+    ? [displayName(approval.reviewer), DATE_TIME_FORMAT.format(new Date(approval.at)), approval.comment]
+        .filter(Boolean)
+        .join(' · ')
     : '';
   return (
     <>

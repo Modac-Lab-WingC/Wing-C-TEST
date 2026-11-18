@@ -70,6 +70,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
   (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
+- 빌드 목록: `GET /builds`(limit 없이 전부). 기본 보기는 회사별이고 최근 순으로 바꿀 수 있다. 회사로 묶는 규칙은 실행 목록과 같다
+  (`shared/utils/company-groups.ts`, `company_id` 기준, 회사 정보 없는 빌드는 맨 아래). 상태 필터는 두 보기에 모두 걸린다.
+- 승인자·요청자 이름: 운영 데이터에 `"장윤성"` 처럼 따옴표째 저장된 값이 있어 표시할 때 벗긴다(`shared/utils/display-name.ts`). 보낼 때는 따옴표 없이 보낸다.
+- 빌드 진행 막대 단계는 `contract → build → files → images → package` 다. `verifying` 은 단계가 아니라 상태다(builder 가 files 뒤에 상태만 바꾼다).
 - 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
 - 문제 보기 창: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`).
 - 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
