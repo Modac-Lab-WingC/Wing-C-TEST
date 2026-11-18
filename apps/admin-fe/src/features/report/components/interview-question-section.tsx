@@ -8,7 +8,7 @@ interface InterviewQuestionSectionProps {
 
 export function InterviewQuestionSection({ report }: InterviewQuestionSectionProps) {
   return (
-    <ReportSection title="④ 면접 질문" source="평가팀 AI">
+    <ReportSection title="③ 면접 질문" source="평가팀 AI">
       <h3 className="mb-2 text-sm font-medium">꼬리질문과 답</h3>
       {report.followUps.length === 0 && <p className="text-sm text-muted-foreground">아직 없습니다.</p>}
       <ol className="flex flex-col gap-4">

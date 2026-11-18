@@ -7,6 +7,7 @@ export interface SummaryScoreResponse {
 export interface RubricScoreResponse {
   criterionId: string;
   label: string;
+  weight: number;
   aiScore: number | null;
   reason: string;
   evidenceIds: string[];

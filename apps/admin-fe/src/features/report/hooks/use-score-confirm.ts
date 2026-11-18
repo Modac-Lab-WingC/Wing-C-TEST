@@ -90,25 +90,31 @@ export function useScoreConfirm(report: CandidateReport) {
     }
   };
 
-  const confirm = () => {
+  const checkReady = (): boolean => {
     const missing = criteria
       .filter((criterion) => needsReason(criterion, drafts[criterion.criterionId]))
       .map((criterion) => criterion.criterionId);
     setMissingReasonIds(missing);
     if (missing.length > 0) {
       setNotice(MISSING_REASON_NOTICE);
-      return;
+      return false;
     }
     if (report.aiScoring?.status !== 'scored') {
       setNotice(NOT_SCORED_NOTICE);
-      return;
+      return false;
     }
-    void save(report.aiScoring.version);
+    return true;
+  };
+
+  const confirm = async () => {
+    if (report.aiScoring?.status === 'scored') {
+      await save(report.aiScoring.version);
+    }
   };
 
   const requestRescore = () => {
     setNotice(RESCORE_NOTICE);
   };
 
-  return { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, confirm, requestRescore };
+  return { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, checkReady, confirm, requestRescore };
 }

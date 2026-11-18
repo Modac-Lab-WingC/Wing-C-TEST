@@ -33,6 +33,7 @@ function RouteComponent() {
       <Tabs defaultValue="report" className="flex flex-col gap-4">
         <TabsList>
           <TabsTrigger value="report">리포트</TabsTrigger>
+          <TabsTrigger value="confirm">점수 확정</TabsTrigger>
           <TabsTrigger value="problem">문제 정보</TabsTrigger>
         </TabsList>
         <TabsContent value="report" className="flex flex-col gap-4">
@@ -50,9 +51,11 @@ function RouteComponent() {
             timeline={report.timeline}
             summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
           />
-          <ScoreConfirmForm report={report} />
           <InterviewQuestionSection report={report} />
           <ProcessTimeline timeline={report.timeline} />
+        </TabsContent>
+        <TabsContent value="confirm">
+          <ScoreConfirmForm report={report} />
         </TabsContent>
         <TabsContent value="problem">
           <ProblemInfoTab sessionId={report.sessionId} />

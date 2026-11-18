@@ -1,6 +1,6 @@
 import type { ScoreConfirmationRecord } from '#domain/entity/report/score-confirmation.entity.js';
 import type { ProcessScoringRecord } from '#domain/entity/scoring/process-scoring.entity.js';
-import { criterionLabel, processTotal, type WeightedScore } from '#domain/model/scoring/process-total.js';
+import { criterionLabel, processTotal, type WeightedScore, weightOf } from '#domain/model/scoring/process-total.js';
 import type { ScoringResult } from '#domain/model/scoring/scoring-result.js';
 import type {
   AiCommunicationResponse,
@@ -63,6 +63,7 @@ export function toProcessScoringResponse(
     processScores: (result?.processScores ?? []).map((score) => ({
       criterionId: score.criterionId,
       label: criterionLabel(score.criterionId),
+      weight: weightOf(score.criterionId),
       aiScore: score.aiScore,
       reason: score.reason,
       evidenceIds: [...score.evidenceIds],
