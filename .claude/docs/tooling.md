@@ -70,6 +70,46 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - Dockerfile·`.compose/` 를 바꿨을 때만 `pnpm docker:up` 을 다시 실행한다(이미지 재빌드). 새 workspace 패키지를 만들면
   `docker-compose.yml` 의 익명 볼륨 목록에 `/app/packages/<새패키지>/node_modules` 를 추가한다.
 
+## 운영 배포 (`.deploy/`, rootless podman)
+
+- 서버에서 `.deploy/run.sh` 한 번이면 이미지 빌드부터 교체까지 끝난다. 이미지 태그는 `git rev-parse --short HEAD`.
+- `.deploy/Dockerfile` 멀티 스테이지: `build`(전체 `pnpm build`) → `backend`(prod 의존성 + `dist` + `docker-cli`, `node dist/main.js`)
+  / `web`(nginx 1.27 + 두 SPA 의 `dist`, 설정 `.deploy/nginx/default.conf`).
+- podman pod `wing` 하나에 `wing-mysql`(8.4, 볼륨 `wing-mysql-data`) · `wing-backend`(:3000) · `wing-web`(:8080) 이 같은
+  네트워크 네임스페이스로 뜬다. 그래서 web → backend, backend → mysql 은 모두 `127.0.0.1`. 외부로는 pod 가
+  `127.0.0.1:8080` 만 연다(`WING_BIND`). 호스트에 이미 mysqld(3306) 가 있어도 충돌하지 않는다.
+- 비밀번호는 첫 실행 때 `~/.config/wing/{mysql,backend}.env`(권한 600) 에 생성된다(`WING_STATE`). 레포에 두지 않는다.
+- 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
+- `--restart always` 라 재부팅 후에는 사용자 `podman-restart.service` 가 다시 띄운다.
+- 외부 공개는 서버의 공용 nginx 컨테이너 `task-nginx`(다른 레포 `p1-task-spec/docker/nginx/nginx.conf`) 가 맡는다:
+  `https://<서버 IP>:8443` → TLS(task-spec 과 같은 IP 인증서) + Basic 인증(같은 htpasswd) → `127.0.0.1:8080`.
+  http 로 8443 에 들어오면 https 로 301. 외부 접속에는 ufw 의 `8443/tcp` 허용이 필요하다.
+- `task-nginx` 는 `nginx.conf` 파일 하나를 바인드 마운트한다. 파일을 새 파일로 바꾸는 편집(git checkout 등)은
+  컨테이너에 보이지 않으므로, 그때는 그 레포의 `docker/nginx/run.sh` 로 컨테이너를 다시 만든다.
+- 코딩 테스트(→ [exam.md](./exam.md)): backend 는 `docker` CLI 를 **rootless podman 소켓**에 붙여 응시·채점 컨테이너를 띄운다
+  (`DOCKER_HOST=unix:///run/podman.sock` ← 호스트 `/run/user/<uid>/podman/podman.sock`, `systemctl --user enable --now podman.socket`).
+  호스트 docker.sock 은 쓰지 않는다(인터넷에 열린 앱에 root 권한을 주지 않기 위해). 소켓 접근 때문에 backend 는 컨테이너 root 로
+  돈다 — rootless 라 호스트에서는 배포 사용자 권한이다.
+- 과제 묶음·응시 데이터는 호스트 `~/.local/share/wing/{exam-packages,exam-data}`(`WING_EXAM_ROOT`) 를 backend 에 **같은 경로**로
+  마운트한다. 그래서 `EXAM_DOCKER_HOST_DATA_DIR` 는 비워 둔다. 새 묶음은
+  `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
+- `GEMINI_API_KEY` 등 비밀 값은 `~/.config/wing/backend.env` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
+- admin-fe 가 브라우저에서 부를 Task API 주소는 빌드 때 들어간다: `run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`
+  (기본 `https://<운영 서버 IP>`, 바꾸려면 `WING_TASK_API_URL`)을 넘긴다. 이 주소의 CORS 허용 목록에 `https://<서버 IP>:8443` 이 있어야 한다.
+- 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 8443 의 `proxy_read_timeout` 은 1300s 다.
+- 미리보기: 응시자 앱은 루트(`/`)·절대 경로 `/api/v1`·루트 범위 MSW service worker 를 전제로 하고 그 파일들이 잠겨 있어,
+  경로 prefix 로는 못 붙인다(Wing 과 같은 출처가 되면 Wing API·화면까지 건드린다). 그래서 **미리보기마다 별도 호스트명**을 쓴다.
+  backend 가 `EXAM_PREVIEW_PORTS=20000-20019` 에서 빈 포트를 골라 `127.0.0.1:<포트>` 에 붙이고
+  `https://p<포트>.<서버 IP 대시 표기>.sslip.io:8443` 를 돌려준다(`WING_PREVIEW_PORTS`, `WING_PREVIEW_URL_TEMPLATE`).
+  `task-nginx` 의 8443 미리보기 server 블록이 `server_name` 정규식으로 그 범위 포트만 넘긴다(범위 밖 로컬 포트 접근 차단),
+  Host 는 `localhost` 로 바꾸고(Vite 호스트 검사) WebSocket(HMR) 을 통과시킨다. Basic 인증은 걸지 않는다(iframe).
+- 미리보기 인증서: certbot(root, snap) `--cert-name wing-preview`, 호스트명 20개, webroot `/etc/task-spec/acme`.
+  갱신 훅 `/etc/letsencrypt/renewal-hooks/deploy/wing-preview.sh`(= `.deploy/certbot-deploy-hook.sh` 를 root 소유로 복사) 가
+  `/etc/task-spec/certs/wing-preview/` 로 복사하고 reload 한다. 훅 디렉터리 스크립트는 모든 인증서 갱신에 돌므로
+  각 훅은 `RENEWED_LINEAGE` 이름이 자기 것일 때만 동작한다(task-spec 훅도 같은 검사를 한다).
+- `wing-web` 의 `/admin` 403 차단은 없다. Vite dev/preview 서버에만 있는 기능이고, 운영에서는 nginx 의
+  `location /admin/` 이 admin-fe 를 서빙한다.
+
 ## CI (`.github/workflows/ci.yml`)
 
 앱별 job 으로 나뉘고, **바뀐 앱만** 돈다(`dorny/paths-filter`). 공통 설치는 `.github/actions/setup`(composite action).

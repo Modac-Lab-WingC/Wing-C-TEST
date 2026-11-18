@@ -105,4 +105,5 @@ function RouteComponent() {
 - effect 안에서 동기 `setState` ❌(react-hooks v7). 비동기 결과는 콜백에서 setState, 재시도는 key/state 증가로.
 - switch 는 union 을 빠짐없이 처리(`switch-exhaustiveness-check`).
 - 스타일: Tailwind 유틸리티 + `cn()`. 색은 테마 토큰(`bg-background`, `text-muted-foreground`, `border` …)만 — hex 금지.
-- API 는 `shared/api/http-client.ts` 를 거쳐 `/api/...` 상대 경로로 호출.
+- API 는 `shared/api/http-client.ts` 를 거쳐 `/api/...` 상대 경로로 호출. 예외: admin-fe 의 Task API 화면은
+  `shared/api/task-api-client.ts` 로 Task API 를 바로 부른다 → [admin-fe.md](./admin-fe.md#task-api-화면-빌드).
