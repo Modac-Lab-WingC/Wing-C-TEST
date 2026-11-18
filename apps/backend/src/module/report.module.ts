@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { ReportConfirmService } from '#application/service/report/report-confirm.service.js';
+import { ReportResultReader } from '#application/service/report/report-result-reader.js';
 import { ReportScoreReader } from '#application/service/report/report-score-reader.js';
 import { ReportService } from '#application/service/report/report.service.js';
 import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
@@ -25,8 +26,11 @@ import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/pro
 import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
 import { ReportController } from '#presentation/controller/report/report.controller.js';
 
+import { EvaluationModule } from '#module/evaluation.module.js';
+
 @Module({
   imports: [
+    EvaluationModule,
     TypeOrmModule.forFeature([
       ReportDisplayNumberOrmEntity,
       ExamTaskBuildOrmEntity,
@@ -45,6 +49,7 @@ import { ReportController } from '#presentation/controller/report/report.control
     { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
     { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
     { provide: SCORE_CONFIRMATION_REPOSITORY, useClass: TypeOrmScoreConfirmationRepository },
+    ReportResultReader,
     ReportScoreReader,
     ReportConfirmService,
     ReportService,

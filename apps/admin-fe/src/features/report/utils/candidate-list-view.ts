@@ -67,6 +67,9 @@ function sortValue(summary: CandidateSummary, key: SortKey): string | number | n
   if (key === 'status') {
     return REPORT_STATUSES.indexOf(summary.status);
   }
+  if (key === 'resultTotal' || key === 'processTotal') {
+    return summary[key];
+  }
   return findScore(summary, key.slice(CRITERION_SORT_PREFIX.length))?.score ?? null;
 }
 

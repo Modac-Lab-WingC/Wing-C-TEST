@@ -13,6 +13,11 @@ import type {
   SummaryScoreResponse,
 } from '#presentation/dto/report/report-score-response.dto.js';
 import {
+  type ResultEvaluationResponse,
+  resultScoreOf,
+  toResultEvaluation,
+} from '#presentation/dto/report/report-result-response.dto.js';
+import {
   eventSummariesOf,
   type ProcessScoringResponse,
   toProcessScoringResponse,
@@ -30,6 +35,7 @@ export interface ReportSummaryResponse {
   resultScores: SummaryScoreResponse[];
   processScores: SummaryScoreResponse[];
   processTotal: number | null;
+  resultTotal: number | null;
 }
 
 export interface TimelineEventResponse {
@@ -64,6 +70,7 @@ export interface CandidateReportResponse extends ProcessScoringResponse {
   resultScores: RubricScoreResponse[];
   followUps: FollowUpResponse[];
   timeline: TimelineEventResponse[];
+  resultEvaluation: ResultEvaluationResponse | null;
 }
 
 function toTimelineEventResponse(
@@ -99,6 +106,7 @@ export function toReportSummaryResponse(view: ReportSummaryView): ReportSummaryR
     resultScores: [],
     processScores: toProcessSummaryScores(view.scoring, view.confirmation),
     processTotal: toProcessTotalScore(view.scoring, view.confirmation),
+    resultTotal: resultScoreOf(view.finalScore),
   };
 }
 
@@ -116,5 +124,6 @@ export function toCandidateReportResponse(view: CandidateReportView): CandidateR
     ...toProcessScoringResponse(view.scoring, view.confirmation),
     followUps: [],
     timeline: view.timeline.events.map((event) => toTimelineEventResponse(event, summaries)),
+    resultEvaluation: toResultEvaluation(view.result),
   };
 }

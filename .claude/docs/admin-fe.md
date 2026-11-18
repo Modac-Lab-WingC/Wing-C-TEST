@@ -47,7 +47,7 @@
 - 리포트 머리의 "AI 다시 채점"(`components/rescore-button.tsx`, `hooks/use-rescore.ts`)은 확인 창 뒤 `POST /api/admin/reports/:sessionId/rescore` 로 뒤에서 채점을 시작하고, `GET .../rescore`(`{ running }`)를 5초마다 확인해 끝나면 리포트를 다시 읽는다. 응시를 마친 세션만 가능하다(아니면 400). 새 채점 버전이 생기면 이전 확정은 새 채점 기준으로 다시 확정해야 한다.
 - 지원자 목록은 평균을 내지 않고 루브릭 항목별 점수를 그대로 보여 준다(확정된 지원자는 확정 점수, 아니면 AI 점수). 항목 열은 데이터에 들어 있는 항목으로 만들고, 짧은 이름은 `constants/report-labels.ts` 의 `CRITERION_SHORT_LABEL`(없으면 원래 이름).
 - 필터(검색·상태·항목 점수 하한·보류 있는 지원자만)와 정렬은 화면 상태(`hooks/use-candidate-list-view.ts`)로만 갖는다. 계산은 `utils/candidate-list-view.ts`. 정렬은 머리글(지원자·상태·각 항목)을 누를 때마다 오름차순 → 내림차순 → 원래 순서이고, 보류·채점 전인 지원자는 방향과 상관없이 맨 아래다.
-- 결과 평가(생성팀 `target_competencies` 별 1~5점)와 과정 평가(`ai_axes` 4축)는 팀 확정 전 가정이다. 화면에 "가정 · 팀 확인 필요" 표시가 붙어 있다.
+- 결과 평가: 리포트 탭 "① 결과 평가"(`components/result-evaluation-section.tsx`)는 최종 제출(없으면 마지막 제출)의 공개·히든 케이스 결과를 보여 준다. 결과 점수 = (공개 통과 + 히든 통과) ÷ (공개 전체 + 히든 전체) × 100, 공개·히든 통과율은 따로 표시한다. 케이스마다 통과·실패·실행 오류와 실패 이유, 히든 케이스는 함정에 빠졌는지(`fellIntoTrap`)를 보여 준다. 데이터는 backend 가 평가 데이터 API 와 같은 `EvaluationService.getBundle` 로 만든다(`resultEvaluation`). 목록에는 결과 점수·과정 총점 열이 있고 정렬된다. 생성팀 역량 기준의 AI 결과 채점은 아직 없다. 과정 평가(평가팀 평가표)는 "가정 · 팀 확인 필요" 표시가 붙어 있다.
 
 화면·feature 를 추가하면 이 표를 갱신한다.
 
