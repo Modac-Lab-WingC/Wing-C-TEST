@@ -317,7 +317,7 @@ complete → answeredAt 기록 → 200 응답
 
 한계: 채점 중 서버가 꺼지면 그 채점은 사라진다. 다시 채점하는 API(예정)로 보완한다.
 
-#### 면접관 확정 점수: `score_confirmations` 테이블
+#### 평가자 확정 점수: `score_confirmations` 테이블
 
 `POST /api/admin/reports/{sessionId}/confirmations` 가 확정할 때마다 한 줄을 추가한다(이전 확정은 지우지 않고 `version` 을 올린다).
 
@@ -378,7 +378,7 @@ complete → answeredAt 기록 → 200 응답
 - 목록 API(`GET /api/admin/reports`)는 `processScores`(역량별 1~5점)와 `processTotal`(n/100 숫자)만 보낸다.
 - 상태(`status`)는 최신 채점이 `scored` 면 `scored`(채점 완료), 아니면 제출 여부에 따라 `submitted`/`in_progress`.
 
-`aiScore` 라는 이름은 면접관이 확정한 점수(`confirmedScores`)와 구분하려고 리포트 DTO 가 이미 쓰는 이름이다.
+`aiScore` 라는 이름은 평가자가 확정한 점수(`confirmedScores`)와 구분하려고 리포트 DTO 가 이미 쓰는 이름이다.
 
 ## 다시 채점과 채점 편차
 
