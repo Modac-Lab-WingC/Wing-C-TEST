@@ -19,7 +19,6 @@ import {
 } from '@/shared/api/task-api-client';
 import { mapInBatches } from '@/shared/utils/map-in-batches';
 
-const RECENT_RUN_LIMIT = 50;
 const POSTING_LOOKUP_BATCH = 4;
 
 function runPath(runId: string, resource = ''): string {
@@ -88,7 +87,7 @@ async function postingLabels(runs: RunListItem[]): Promise<Map<string, string>> 
 }
 
 export async function getRecentRuns(): Promise<RecentRuns> {
-  const runs = await taskApiGet<RunListItem[]>(`/runs?limit=${String(RECENT_RUN_LIMIT)}`);
+  const runs = await taskApiGet<RunListItem[]>('/runs');
   const labels = await postingLabels(runs);
   const rows = runs.map((run) => ({
     run,

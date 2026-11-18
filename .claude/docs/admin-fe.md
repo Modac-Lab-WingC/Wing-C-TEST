@@ -63,7 +63,9 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
   검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
   (`POST /common-tasks/{id}/builds`, `features/build/components/build-request-panel.tsx` 를 라우트가 끼운다).
-- 최근 실행: Task API `GET /runs?limit=50`(최근 시작 순, 모든 승인자 공용)을 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
+- 최근 실행: Task API `GET /runs`(limit 없이 전부, 최근 시작 순, 모든 승인자 공용)를 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
+  기본 보기는 회사별이다 — 응답의 `company_id` 로 묶고(Task API 가 공백·법인 표기를 빼고 맞춘 값, 온톨로지에 없는 회사도 id 가 생김) `company` 를 제목으로,
+  `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
   (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
