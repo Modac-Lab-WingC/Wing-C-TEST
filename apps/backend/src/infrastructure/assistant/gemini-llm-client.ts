@@ -8,11 +8,11 @@ import { type JsonObject } from '#domain/model/common/json-value.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const DEFAULT_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MAX_TOOL_ROUNDS = 30;
-const DEFAULT_TIMEOUT_MS = 180_000;
+const DEFAULT_MAX_TOOL_ROUNDS = 100;
+const DEFAULT_TIMEOUT_MS = 600_000;
 const EMPTY_REPLY_RETRIES = 2;
 const EMPTY_REPLY_NUDGE =
-  '방금 응답이 비어 있었다. 쓸 파일을 한 번에 1~2개씩 나눠 write_file 로 다시 호출하고, 모두 쓴 뒤 바꾼 점을 짧게 설명하라.';
+  '방금 응답이 비어 있었다. 쓸 파일을 몇 개씩 나눠 write_file 로 다시 호출하고, 모두 쓴 뒤 바꾼 점을 짧게 설명하라.';
 const MAX_ERROR_BODY_LENGTH = 500;
 
 @Injectable()
