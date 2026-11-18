@@ -8,13 +8,12 @@ import {
   composeFacilitatorAnswer,
   EMPTY_MATCH,
   type FacilitatorMatch,
-  isEmptyMatch,
   matchByTerms,
   matcherPrompt,
   parseMatcherReply,
 } from '#domain/model/exam/facilitator-answer.js';
 import { findMaterial, remainingMaterialRequests, requestedMaterialIds } from '#domain/model/exam/facilitator-rules.js';
-import { BLOCKED_TOPIC_ID, TRAP_TOPIC_ID } from '#domain/model/exam/question-topics.js';
+import { BLOCKED_TOPIC_ID } from '#domain/model/exam/question-topics.js';
 import { BLOCK_MESSAGES, detectBlockReason } from '#domain/model/assistant/safety-filter.js';
 import { LLM_CLIENT, type LlmClient } from '#domain/repository/assistant/llm-client.repository.js';
 import {
@@ -28,7 +27,6 @@ import {
 import { assertSessionOpen, assertStageUnlocked } from '#domain/model/exam/session-rules.js';
 
 import { answerableItemsOf, blockedItemIdsOf, lockableUnitIdsOf } from './problem-view.js';
-import { ProblemUnitPicker } from './problem-unit-picker.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
 const MAX_QUESTION_LENGTH = 1000;
@@ -56,7 +54,6 @@ export class FacilitatorService {
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
-    private readonly picker: ProblemUnitPicker,
   ) {}
 
   async requestMaterial(
@@ -98,10 +95,6 @@ export class FacilitatorService {
     }
     const items = answerableItemsOf(exam);
     const match = await this.match(items, answerRuleOf(exam.stageOne), question);
-    if (isEmptyMatch(match) && (await this.picker.touchesTrap(exam.assistantTraps, question))) {
-      const answer = await this.picker.naiveTrapAnswer(exam.assistantTraps, question);
-      return this.record(session, { question, topicId: TRAP_TOPIC_ID, answer }, []);
-    }
     const { answer, topicId, revealedIds } = composeFacilitatorAnswer(items, match);
     return this.record(session, { question, topicId, answer }, lockableUnitIdsOf(exam, revealedIds));
   }
