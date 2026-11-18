@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { createRun } from '@/features/spec/api/runs';
 import { UPLOAD_MAX_BYTES } from '@/features/spec/constants/spec-labels';
 import { usePostingRegister } from '@/features/spec/hooks/use-posting-register';
-import { rememberPostingLabel, rememberRun } from '@/features/spec/utils/recent-runs';
+import { rememberPostingLabel } from '@/features/spec/utils/posting-labels';
 import type { FormMessageValue } from '@/shared/ui/form-parts';
 import { messageOf } from '@/shared/utils/error-message';
 
@@ -72,7 +72,6 @@ export function useNewRun() {
     setMessage(null);
     createRun(postingId, file).then(
       (accepted) => {
-        rememberRun(accepted.run_id, postingId, new Date().toISOString());
         void navigate({ to: '/specs/$runId', params: { runId: accepted.run_id } });
       },
       (reason: unknown) => {

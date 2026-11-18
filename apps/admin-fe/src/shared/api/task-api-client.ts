@@ -92,10 +92,6 @@ function requireCredentials(): TaskApiCredentials {
   return credentials;
 }
 
-export function requireTaskApiLogin(): void {
-  requireCredentials();
-}
-
 async function request<T>(path: string, options: SendOptions): Promise<T> {
   const response = await send(path, requireCredentials(), options);
   if (!response.ok) {

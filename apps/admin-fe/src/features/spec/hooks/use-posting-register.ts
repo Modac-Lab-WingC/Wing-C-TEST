@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { confirmPosting, type SuggestInput, suggestPosting } from '@/features/spec/api/postings';
 import { UPLOAD_MAX_BYTES } from '@/features/spec/constants/spec-labels';
 import type { ConfirmRequest, ConfirmResponse, SuggestResponse } from '@/features/spec/types/spec';
-import { rememberPostingLabel } from '@/features/spec/utils/recent-runs';
+import { rememberPostingLabel } from '@/features/spec/utils/posting-labels';
 import type { FormMessageValue } from '@/shared/ui/form-parts';
 import { messageOf } from '@/shared/utils/error-message';
 import { CONFIRMER_NAME_KEY, loadRememberedName, rememberName } from '@/shared/utils/remembered-name';

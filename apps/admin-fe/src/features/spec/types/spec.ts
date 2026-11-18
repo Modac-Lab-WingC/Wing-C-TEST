@@ -37,8 +37,14 @@ export interface RunPage {
   loadedAt: number;
 }
 
-export interface RecentRun {
-  runId: string;
-  postingId: string;
-  at: string;
+export type RunListItem = Schemas['RunListItem'];
+
+export interface RecentRunRow {
+  run: RunListItem;
+  postingLabel: string;
+}
+
+export interface RecentRuns {
+  rows: RecentRunRow[];
+  checkedAt: number;
 }

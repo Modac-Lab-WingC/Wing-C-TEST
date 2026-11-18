@@ -1,22 +1,26 @@
 import type {
   ApprovalDecision,
   PostingProfile,
+  RecentRuns,
   RunAccepted,
+  RunListItem,
   RunPage,
-  RunStatus,
   RunView,
   TaskSpec,
 } from '@/features/spec/types/spec';
+import { knownPostingLabel, postingLabelOf, rememberPostingLabel } from '@/features/spec/utils/posting-labels';
 import { postingName } from '@/features/spec/utils/posting-name';
-import { loadRecentRuns, postingLabelOf, rememberPostingLabel } from '@/features/spec/utils/recent-runs';
 import {
   isTaskApiNotFound,
   isTaskApiUnauthorized,
-  requireTaskApiLogin,
   taskApiGet,
   taskApiPostForm,
   taskApiPostJson,
 } from '@/shared/api/task-api-client';
+import { mapInBatches } from '@/shared/utils/map-in-batches';
+
+const RECENT_RUN_LIMIT = 50;
+const POSTING_LOOKUP_BATCH = 4;
 
 function runPath(runId: string, resource = ''): string {
   return `/runs/${encodeURIComponent(runId)}${resource}`;
@@ -58,34 +62,39 @@ export function approveRun(runId: string, decision: ApprovalDecision): Promise<R
   return taskApiPostJson<RunAccepted>(runPath(runId, '/approve'), decision);
 }
 
-export interface RecentRunRow {
-  runId: string;
-  label: string;
-  at: string;
-  status: RunStatus | null;
-}
-
-async function statusOf(runId: string): Promise<RunStatus | null> {
+async function postingNameOf(postingId: string): Promise<string> {
   try {
-    return (await getRun(runId)).status;
+    const name = postingName(await getPosting(postingId));
+    rememberPostingLabel(postingId, name);
+    return name;
   } catch (error) {
     if (isTaskApiUnauthorized(error)) {
       throw error;
     }
-    return null;
+    return postingId;
   }
 }
 
-export function getRecentRunRows(): Promise<RecentRunRow[]> {
-  requireTaskApiLogin();
-  return Promise.all(
-    loadRecentRuns().map(async (run) => ({
-      runId: run.runId,
-      label: postingLabelOf(run.postingId),
-      at: run.at,
-      status: await statusOf(run.runId),
-    })),
+async function postingLabels(runs: RunListItem[]): Promise<Map<string, string>> {
+  const ids = [...new Set(runs.flatMap((run) => (run.posting_id ? [run.posting_id] : [])))];
+  const unknown = ids.filter((id) => knownPostingLabel(id) === null);
+  const fetched = await mapInBatches(
+    unknown,
+    POSTING_LOOKUP_BATCH,
+    async (id) => [id, await postingNameOf(id)] as const,
   );
+  const labels = new Map(fetched);
+  return new Map(ids.map((id) => [id, labels.get(id) ?? postingLabelOf(id)]));
+}
+
+export async function getRecentRuns(): Promise<RecentRuns> {
+  const runs = await taskApiGet<RunListItem[]>(`/runs?limit=${String(RECENT_RUN_LIMIT)}`);
+  const labels = await postingLabels(runs);
+  const rows = runs.map((run) => ({
+    run,
+    postingLabel: run.posting_id ? (labels.get(run.posting_id) ?? run.posting_id) : '공고 정보 없음',
+  }));
+  return { rows, checkedAt: Date.now() };
 }
 
 export function createRun(postingId: string, resume: File): Promise<RunAccepted> {
