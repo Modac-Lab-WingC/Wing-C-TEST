@@ -1,9 +1,18 @@
 import type { CandidateReport, CandidateSummary } from '@/features/report/types/report';
 import type { ReportProblem } from '@/features/report/types/report-problem';
-import { getJson, HttpError } from '@/shared/api/http-client';
+import { getJson, HttpError, postJson } from '@/shared/api/http-client';
 
 const REPORTS_PATH = '/admin/reports';
 const NOT_FOUND_STATUS = 404;
+
+export interface ConfirmScoresRequest {
+  scoringVersion: number;
+  scores: Array<{ criterionId: string; score: number | null; editReason: string }>;
+}
+
+export function confirmScores(sessionId: string, request: ConfirmScoresRequest): Promise<unknown> {
+  return postJson(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/confirmations`, request);
+}
 
 export function getReportProblem(sessionId: string): Promise<ReportProblem> {
   return getJson<ReportProblem>(`${REPORTS_PATH}/${encodeURIComponent(sessionId)}/problem`);

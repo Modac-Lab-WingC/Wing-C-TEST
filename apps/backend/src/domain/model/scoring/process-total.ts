@@ -1,5 +1,4 @@
 import { PROCESS_RUBRIC } from '#domain/model/scoring/process-rubric.js';
-import type { CriterionScore } from '#domain/model/scoring/scoring-result.js';
 
 const MIN_SCORE = 1;
 const SCORE_SPAN = 4;
@@ -10,15 +9,20 @@ export interface ProcessTotal {
   readonly heldCount: number;
 }
 
+export interface WeightedScore {
+  readonly criterionId: string;
+  readonly score: number | null;
+}
+
 function weightOf(criterionId: string): number {
   return PROCESS_RUBRIC.find((criterion) => criterion.id === criterionId)?.weight ?? 0;
 }
 
-export function processTotal(scores: readonly CriterionScore[]): ProcessTotal {
-  const scored = scores.filter((score) => score.aiScore !== null);
+export function processTotal(scores: readonly WeightedScore[]): ProcessTotal {
+  const scored = scores.filter((score) => score.score !== null);
   const weightSum = scored.reduce((sum, score) => sum + weightOf(score.criterionId), 0);
   const earned = scored.reduce(
-    (sum, score) => sum + (((score.aiScore ?? MIN_SCORE) - MIN_SCORE) / SCORE_SPAN) * weightOf(score.criterionId),
+    (sum, score) => sum + (((score.score ?? MIN_SCORE) - MIN_SCORE) / SCORE_SPAN) * weightOf(score.criterionId),
     0,
   );
   return {

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { ReportScoreReader, type ReportScores } from '#application/service/report/report-score-reader.js';
 import type { CandidateReportView, ReportSummaryView } from '#application/service/report/report-views.js';
 import { createUnknownExamInfo } from '#domain/entity/report/report-exam-info.entity.js';
 import type { ReportSessionRecord } from '#domain/entity/report/report-record.entity.js';
 import { ReportSessionNotFoundError } from '#domain/entity/report/report-session-not-found.error.js';
-import type { ProcessScoringRecord } from '#domain/entity/scoring/process-scoring.entity.js';
 import { formatDisplayId, orderSessionIdsByStart } from '#domain/model/report/display-id.js';
 import { decideReportStatus } from '#domain/model/report/report-status.js';
 import { buildReportTimeline } from '#domain/model/report/report-timeline.js';
@@ -20,14 +20,10 @@ import {
   REPORT_RECORD_REPOSITORY,
   type ReportRecordRepository,
 } from '#domain/repository/report/report-record.repository.js';
-import {
-  PROCESS_SCORING_REPOSITORY,
-  type ProcessScoringRepository,
-} from '#domain/repository/scoring/process-scoring.repository.js';
 
 interface SummaryContext {
   readonly displayIds: ReadonlyMap<string, string>;
-  readonly scorings: ReadonlyMap<string, ProcessScoringRecord>;
+  readonly scores: ReadonlyMap<string, ReportScores>;
 }
 
 @Injectable()
@@ -36,14 +32,14 @@ export class ReportService {
     @Inject(REPORT_RECORD_REPOSITORY) private readonly records: ReportRecordRepository,
     @Inject(REPORT_EXAM_INFO_REPOSITORY) private readonly examInfos: ReportExamInfoRepository,
     @Inject(REPORT_DISPLAY_NUMBER_REPOSITORY) private readonly displayNumbers: ReportDisplayNumberRepository,
-    @Inject(PROCESS_SCORING_REPOSITORY) private readonly scorings: ProcessScoringRepository,
+    private readonly scoreReader: ReportScoreReader,
   ) {}
 
   async listSummaries(): Promise<ReportSummaryView[]> {
     const sessions = await this.records.listSessions();
     const context: SummaryContext = {
       displayIds: await this.loadDisplayIds(sessions),
-      scorings: await this.scorings.latestBySession(sessions.map((session) => session.sessionId)),
+      scores: await this.scoreReader.load(sessions.map((session) => session.sessionId)),
     };
     return Promise.all(sessions.map((session) => this.toSummary(session, context)));
   }
@@ -55,7 +51,7 @@ export class ReportService {
     }
     const context: SummaryContext = {
       displayIds: await this.loadDisplayIds(await this.records.listSessions()),
-      scorings: await this.scorings.latestBySession([sessionId]),
+      scores: await this.scoreReader.load([sessionId]),
     };
     const summary = await this.toSummary(records.session, context);
     return { ...summary, timeline: buildReportTimeline(records) };
@@ -68,13 +64,14 @@ export class ReportService {
 
   private async toSummary(session: ReportSessionRecord, context: SummaryContext): Promise<ReportSummaryView> {
     const examInfo = await this.examInfos.findByExamId(session.examId);
-    const scoring = context.scorings.get(session.sessionId) ?? null;
+    const { scoring, confirmation } = context.scores.get(session.sessionId) ?? ReportScoreReader.empty();
     return {
       session,
       displayId: context.displayIds.get(session.sessionId) ?? session.sessionId,
-      status: decideReportStatus(session, scoring?.status === 'scored'),
+      status: decideReportStatus(session, scoring?.status === 'scored', confirmation !== null),
       examInfo: examInfo ?? createUnknownExamInfo(session.examId),
       scoring,
+      confirmation,
     };
   }
 }

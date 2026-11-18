@@ -317,6 +317,25 @@ complete → answeredAt 기록 → 200 응답
 
 한계: 채점 중 서버가 꺼지면 그 채점은 사라진다. 다시 채점하는 API(예정)로 보완한다.
 
+#### 면접관 확정 점수: `score_confirmations` 테이블
+
+`POST /api/admin/reports/{sessionId}/confirmations` 가 확정할 때마다 한 줄을 추가한다(이전 확정은 지우지 않고 `version` 을 올린다).
+
+| 칸                     | 내용                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `sessionId`, `version` | 응시 세션과 확정 차수. 둘을 묶어 중복 불가                                        |
+| `scoringVersion`       | 어느 AI 채점(`process_scorings.version`)을 보고 확정했는지                        |
+| `scores`               | `[{ criterionId, score, aiScore, editReason }]`. `score` 는 1~5 또는 `null`(보류) |
+| `confirmedAt`          | 확정 시각                                                                         |
+
+규칙 (`domain/model/report/score-confirmation-rules.ts`, `application/service/report/report-confirm.service.ts`):
+
+- 최신 AI 채점이 `scored` 가 아니면 409(확정할 채점 없음).
+- 요청의 `scoringVersion` 이 최신 AI 채점 버전과 다르면 409(그 사이 다시 채점됨).
+- 그 채점의 역량을 빠짐없이, 한 번씩 보내야 한다. 다른 역량이 섞이면 400.
+- AI 점수와 다르게 확정하면 수정 사유가 필요하다(500자 이하). 없으면 400.
+- 리포트는 최신 AI 채점 버전과 같은 `scoringVersion` 의 최신 확정만 쓴다. 상태는 `confirmed`, 목록 점수·총점은 확정 점수로 보여 준다. 상세는 `confirmedScores`, `confirmedTotal`, `confirmation({ version, scoringVersion, confirmedAt })` 을 추가로 보낸다.
+
 ### 2) 리포트 API 응답 (서버 → admin-fe)
 
 `GET /api/admin/reports/{sessionId}` 응답 중 과정 평가 칸만 보인 것이다.
