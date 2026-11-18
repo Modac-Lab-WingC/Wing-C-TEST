@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
 import type { RecentRunRow, RunListItem } from '@/features/spec/types/spec';
+import { withoutCompany } from '@/features/spec/utils/posting-name';
 
 const RUN_ID_PREVIEW_LENGTH = 8;
 const STALE_RUNNING_MS = 1_800_000;
@@ -26,8 +27,15 @@ function runMeta(run: RunListItem): string {
     .join(' · ');
 }
 
-export function RecentRunItem({ row, checkedAt }: { row: RecentRunRow; checkedAt: number }) {
+interface RecentRunItemProps {
+  row: RecentRunRow;
+  checkedAt: number;
+  hideCompany?: boolean;
+}
+
+export function RecentRunItem({ row, checkedAt, hideCompany = false }: RecentRunItemProps) {
   const { run } = row;
+  const label = hideCompany ? withoutCompany(row.postingLabel, run.company) : row.postingLabel;
   return (
     <li>
       <Link
@@ -36,7 +44,7 @@ export function RecentRunItem({ row, checkedAt }: { row: RecentRunRow; checkedAt
         className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted/50"
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{row.postingLabel}</span>
+          <span className="truncate font-medium">{label}</span>
           <span className="truncate text-xs text-muted-foreground">{runMeta(run)}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">

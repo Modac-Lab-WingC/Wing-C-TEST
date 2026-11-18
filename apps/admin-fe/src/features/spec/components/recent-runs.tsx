@@ -29,7 +29,7 @@ function CompanyGroupItem({ group, checkedAt }: { group: RunCompanyGroup; checke
         </summary>
         <ul className="mt-1 flex flex-col gap-1">
           {group.items.map((row) => (
-            <RecentRunItem key={row.run.run_id} row={row} checkedAt={checkedAt} />
+            <RecentRunItem key={row.run.run_id} row={row} checkedAt={checkedAt} hideCompany />
           ))}
         </ul>
       </details>

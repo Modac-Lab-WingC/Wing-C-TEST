@@ -1,3 +1,5 @@
+const COMPANY_SEPARATOR = /^[\s/·|:-]+/;
+
 interface PostingNameSource {
   posting_id: string;
   company?: string | null;
@@ -17,6 +19,15 @@ export function postingName(posting: PostingNameSource): string {
   }
   const parts = [posting.company, posting.title ?? position].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(' · ') : posting.posting_id;
+}
+
+export function withoutCompany(label: string, company: string | null | undefined): string {
+  if (!company || !label.startsWith(company)) {
+    return label;
+  }
+  const rest = label.slice(company.length);
+  const stripped = rest.replace(COMPANY_SEPARATOR, '');
+  return stripped !== rest && stripped !== '' ? stripped : label;
 }
 
 export function postingKindLabel(posting: PostingKindSource): string {
