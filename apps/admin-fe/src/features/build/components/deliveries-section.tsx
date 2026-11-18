@@ -1,6 +1,6 @@
 import { Badge } from '@wing/ui/components/badge';
 
-import { BuildSection, Eyebrow, Placeholder } from '@/features/build/components/build-section';
+import { PageSection, Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import { ARTIFACT_ROLE_LABEL, BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { Delivery, DeliveryTarget } from '@/features/build/types/build';
 import { formatDateTime } from '@/features/build/utils/build-format';
@@ -60,11 +60,11 @@ function DeliveryTable({ deliveries }: { deliveries: Delivery[] }) {
 
 export function DeliveriesSection({ deliveries, targets }: { deliveries: Delivery[]; targets: DeliveryTarget[] }) {
   return (
-    <BuildSection id={BUILD_SECTION_IDS.deliveries} title="전달">
+    <PageSection id={BUILD_SECTION_IDS.deliveries} title="전달">
       <Eyebrow>전달 대상</Eyebrow>
       <TargetChips targets={targets} />
       <Eyebrow>전달 기록</Eyebrow>
       <DeliveryTable deliveries={deliveries} />
-    </BuildSection>
+    </PageSection>
   );
 }

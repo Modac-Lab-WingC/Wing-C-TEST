@@ -1,5 +1,5 @@
 import { BuildCasesTable } from '@/features/build/components/build-cases-table';
-import { BuildSection, Eyebrow, Placeholder } from '@/features/build/components/build-section';
+import { PageSection, Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { BuildCases } from '@/features/build/types/build';
 import { hasCaseResults } from '@/features/build/utils/case-results';
@@ -72,12 +72,12 @@ function CasesBody({ cases }: { cases: BuildCases | null }) {
 
 export function BuildCasesSection({ cases }: { cases: BuildCases | null }) {
   return (
-    <BuildSection
+    <PageSection
       id={BUILD_SECTION_IDS.cases}
       title="테스트"
       aside="문제를 쓸지 정할 때 — 케이스마다 무엇을 확인하고 누가 통과했나 (칸에 마우스를 올리면 실패 메시지)"
     >
       <CasesBody cases={cases} />
-    </BuildSection>
+    </PageSection>
   );
 }

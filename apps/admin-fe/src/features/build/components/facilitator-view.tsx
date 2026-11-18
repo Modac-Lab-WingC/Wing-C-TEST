@@ -1,4 +1,4 @@
-import { Eyebrow, Placeholder } from '@/features/build/components/build-section';
+import { Eyebrow, Placeholder } from '@/shared/ui/page-section';
 import { ClarificationList, FactList, MaterialList } from '@/features/build/components/facilitator-items';
 import type { FacilitatorStage1, FacilitatorStage2, FacilitatorView } from '@/features/build/types/build';
 

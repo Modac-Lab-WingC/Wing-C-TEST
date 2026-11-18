@@ -15,6 +15,8 @@ import { Route as BuildsIndexRouteImport } from './../routes/builds/index';
 import { Route as BuildsBuildIdRouteImport } from './../routes/builds/$buildId';
 import { Route as CandidatesIndexRouteImport } from './../routes/candidates/index';
 import { Route as CandidatesSessionIdRouteImport } from './../routes/candidates/$sessionId';
+import { Route as SpecsIndexRouteImport } from './../routes/specs/index';
+import { Route as SpecsRunIdRouteImport } from './../routes/specs/$runId';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,22 +48,36 @@ const CandidatesSessionIdRoute = CandidatesSessionIdRouteImport.update({
   path: '/candidates/$sessionId',
   getParentRoute: () => rootRouteImport,
 } as any);
+const SpecsIndexRoute = SpecsIndexRouteImport.update({
+  id: '/specs/',
+  path: '/specs/',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SpecsRunIdRoute = SpecsRunIdRouteImport.update({
+  id: '/specs/$runId',
+  path: '/specs/$runId',
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds/': typeof BuildsIndexRoute;
   '/candidates/': typeof CandidatesIndexRoute;
+  '/specs/': typeof SpecsIndexRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds': typeof BuildsIndexRoute;
   '/candidates': typeof CandidatesIndexRoute;
+  '/specs': typeof SpecsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -69,8 +85,10 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
+  '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds/': typeof BuildsIndexRoute;
   '/candidates/': typeof CandidatesIndexRoute;
+  '/specs/': typeof SpecsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -79,24 +97,30 @@ export interface FileRouteTypes {
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
+    | '/specs/$runId'
     | '/builds/'
-    | '/candidates/';
+    | '/candidates/'
+    | '/specs/';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/'
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
+    | '/specs/$runId'
     | '/builds'
-    | '/candidates';
+    | '/candidates'
+    | '/specs';
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
+    | '/specs/$runId'
     | '/builds/'
-    | '/candidates/';
+    | '/candidates/'
+    | '/specs/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -104,8 +128,10 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute;
   BuildsBuildIdRoute: typeof BuildsBuildIdRoute;
   CandidatesSessionIdRoute: typeof CandidatesSessionIdRoute;
+  SpecsRunIdRoute: typeof SpecsRunIdRoute;
   BuildsIndexRoute: typeof BuildsIndexRoute;
   CandidatesIndexRoute: typeof CandidatesIndexRoute;
+  SpecsIndexRoute: typeof SpecsIndexRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CandidatesSessionIdRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/specs/': {
+      id: '/specs/';
+      path: '/specs';
+      fullPath: '/specs/';
+      preLoaderRoute: typeof SpecsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/specs/$runId': {
+      id: '/specs/$runId';
+      path: '/specs/$runId';
+      fullPath: '/specs/$runId';
+      preLoaderRoute: typeof SpecsRunIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -160,8 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   BuildsBuildIdRoute: BuildsBuildIdRoute,
   CandidatesSessionIdRoute: CandidatesSessionIdRoute,
+  SpecsRunIdRoute: SpecsRunIdRoute,
   BuildsIndexRoute: BuildsIndexRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
+  SpecsIndexRoute: SpecsIndexRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 
-interface BuildSectionProps {
+interface PageSectionProps {
   id: string;
   title: string;
   aside?: string;
   children: ReactNode;
 }
 
-export function BuildSection({ id, title, aside, children }: BuildSectionProps) {
+export function PageSection({ id, title, aside, children }: PageSectionProps) {
   return (
     <section id={id} className="scroll-mt-4 rounded-xl border bg-card p-5 text-card-foreground">
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">

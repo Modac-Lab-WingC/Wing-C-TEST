@@ -1,6 +1,6 @@
 import { cn } from '@wing/ui/lib/utils';
 
-import { BuildSection, Placeholder } from '@/features/build/components/build-section';
+import { PageSection, Placeholder } from '@/shared/ui/page-section';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { BuildDetail } from '@/features/build/types/build';
 import { shortHash } from '@/features/build/utils/build-format';
@@ -73,7 +73,7 @@ export function VerificationSection({ build }: { build: BuildDetail }) {
     { label: '온톨로지', value: build.ontology_version, mono: true },
   ];
   return (
-    <BuildSection id={BUILD_SECTION_IDS.verify} title="검증 결과" aside="채점용 이미지로 채점한 구현별 통과 수">
+    <PageSection id={BUILD_SECTION_IDS.verify} title="검증 결과" aside="채점용 이미지로 채점한 구현별 통과 수">
       <VerifyTable rows={verifyRows(build.verification ?? {})} />
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">
         {facts.map(({ label, value, mono }) => (
@@ -83,6 +83,6 @@ export function VerificationSection({ build }: { build: BuildDetail }) {
           </div>
         ))}
       </dl>
-    </BuildSection>
+    </PageSection>
   );
 }
