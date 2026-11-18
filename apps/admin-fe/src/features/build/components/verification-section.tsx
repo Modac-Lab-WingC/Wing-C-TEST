@@ -16,7 +16,7 @@ import { PageSection, Placeholder } from '@/shared/ui/page-section';
 function VerifySummaryLine({ rows }: { rows: VerifyRow[] }) {
   const off = rows.filter((row) => row.problems.length > 0);
   if (off.length === 0) {
-    return <Notice tone="ok" title={`${String(rows.length)}개 대상 모두 기대대로 나왔습니다`} />;
+    return <Notice tone="ok" title={`${String(rows.length)}개 대상 생성 완료`} />;
   }
   return (
     <Notice tone="risk" title={`${String(off.length)}개 대상이 기대와 다릅니다 — 확인이 필요합니다`}>
@@ -42,7 +42,7 @@ function VerifyTableRow({ row }: { row: VerifyRow }) {
       <td className="px-3 py-2 text-xs text-muted-foreground">{TARGET_EXPECTATION[row.kind]}</td>
       <td className="px-3 py-2">
         {asExpected ? (
-          <Badge variant="secondary">기대대로</Badge>
+          <Badge variant="secondary">완료</Badge>
         ) : (
           <div className="flex flex-col gap-0.5">
             <Badge variant="destructive">기대 밖</Badge>
