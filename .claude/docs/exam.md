@@ -32,8 +32,10 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 2. `/exam-sessions/$sessionId` 응시 화면
    - 자료 요청(왼쪽 자료 탭, 횟수 제한 없음 — `max_requests` 는 읽지 않고 남은 요청 배지도 없다), 진행자 질문("윙크 문제정의 에이전트" 탭 → `POST /questions`, 횟수 제한 없음 — `max_questions` 는 막지 않는다).
      답은 Task API `GET /builds/{id}/facilitator` 의 `stage1.facts` + `stage1.clarifications.items` 에서만 나온다(`domain/model/exam/facilitator-answer.ts`). README 항목을 열지 않는다.
-     규칙은 `clarifications.rule`(없으면 같은 뜻의 기본 문장): 질문이 항목의 구체 조건(`ask_when`, 없으면 `match_terms` 예시)에 해당하면 `answer`, 주제(`topic`)만 맞으면 `answer_hint` 를 문장 그대로,
-     구체 조건에 해당하는 항목이 여럿이면 `answer` 를 모두, 주제만 여럿 걸치면 "한 가지씩 물어봐 주세요.", 아무 항목도 아니면 "추가로 드릴 정보가 없습니다.".
+     판별 프롬프트(`matcherPrompt`)에는 항목마다 `topic`·`ask_when`(없으면 `match_terms`)·`answer` 를 넣고, `ask_when` 은 글자 그대로의 조건이 아니라 **항목이 받으려는 질문의 의도**로 다룬다.
+     Gemini 가 질문 의도를 추론해 같은 대상(엔드포인트·필드·처리 순서·값)을 묻고 그 `answer` 가 답이 되거나 도움이 되면 표현이 달라도 `answer` 를 준다. 맥락이 같은 항목이 여럿이면 `answer` 를 모두.
+     대상을 짚지 않은 막연한 질문(예: "요구사항이 뭐예요?")만 주제가 맞는 항목들의 `answer_hint` 를(중복 제거해 모두), 아무 항목과도 닿지 않으면 "추가로 드릴 정보가 없습니다.".
+     이 판정 기준이 `clarifications.rule`(없으면 기본 문장)보다 앞선다. "한 가지씩 물어봐 주세요." 응답은 없앴다.
      판별은 Gemini 가 `ANSWER <id>` / `TOPIC <id>` / `NONE` 으로 하고, 답 문장은 서버가 데이터에서 그대로 만든다. Gemini 가 없으면 `match_terms` 포함 여부로만 `answer`. DB `topicId` = 첫 항목 id.
    - **문제 탭 = README 에서 잠금 항목을 뺀 나머지.** `## 요구 사항`(`r1`…, `EXAM_README_DISCOVERABLE_SECTIONS` 기본값)과 어느 절 안이든 `### 입력 환경`(`f1`…) 소절은 문제 탭·과제 보기 README 에서 빠진다(`problem-document.ts`).
      빠진 글머리표는 잠긴 항목이 된다 — 요구 사항 `req-n`, 입력 환경 `env-n`(원문 라벨은 지운다). 원문 라벨(`r1`·`f1` …)은 `hiddenLabels` 로 모아 번호 질문 차단에 쓴다.
