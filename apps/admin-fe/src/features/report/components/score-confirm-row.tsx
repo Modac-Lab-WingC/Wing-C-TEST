@@ -40,7 +40,8 @@ export function ScoreConfirmRow({ criterion, draft, isMissingReason, onChange }:
         aria-label={`${criterion.label} 확정 점수`}
         value={toSelectValue(draft.score)}
         onChange={(event) => {
-          onChange(criterion.criterionId, { score: fromSelectValue(event.target.value) });
+          const score = fromSelectValue(event.target.value);
+          onChange(criterion.criterionId, score === criterion.aiScore ? { score, editReason: '' } : { score });
         }}
         className={cn(FIELD_CLASS_NAME, isChanged && 'border-primary font-semibold')}
       >
@@ -52,20 +53,27 @@ export function ScoreConfirmRow({ criterion, draft, isMissingReason, onChange }:
         <option value={HELD_VALUE}>{HELD_SCORE_LABEL}</option>
       </select>
       <span className="tabular-nums">{formatPoints(weightedPoints(draft.score, weight), weight)}</span>
-      <div className="col-span-full flex flex-col gap-1">
-        <input
-          type="text"
-          aria-label={`${criterion.label} 수정 사유`}
-          aria-invalid={isMissingReason}
-          value={draft.editReason}
-          placeholder={isChanged ? '수정 사유 (필수): 왜 AI 점수와 다르게 골랐는지' : '수정 사유 (선택)'}
-          onChange={(event) => {
-            onChange(criterion.criterionId, { editReason: event.target.value });
-          }}
-          className={FIELD_CLASS_NAME}
-        />
-        {isMissingReason && <span className="text-xs text-destructive">수정 사유가 필요합니다</span>}
-      </div>
+      {isChanged && (
+        <div className="col-span-full flex flex-col gap-1">
+          <label className="text-xs font-medium" htmlFor={`edit-reason-${criterion.criterionId}`}>
+            수정 사유 <span className="text-destructive">(필수)</span> · AI {formatScore(criterion.aiScore)} →{' '}
+            {formatScore(draft.score)}
+          </label>
+          <input
+            id={`edit-reason-${criterion.criterionId}`}
+            type="text"
+            aria-label={`${criterion.label} 수정 사유`}
+            aria-invalid={isMissingReason}
+            value={draft.editReason}
+            placeholder="왜 AI 점수와 다르게 골랐는지 적어 주세요"
+            onChange={(event) => {
+              onChange(criterion.criterionId, { editReason: event.target.value });
+            }}
+            className={FIELD_CLASS_NAME}
+          />
+          {isMissingReason && <span className="text-xs text-destructive">수정 사유를 적어야 확정할 수 있습니다</span>}
+        </div>
+      )}
     </div>
   );
 }

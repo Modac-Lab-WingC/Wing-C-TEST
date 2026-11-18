@@ -16,7 +16,7 @@ export function ProcessTimeline({ timeline }: ProcessTimelineProps) {
   const [view, setView] = useState<DetailView>('summary');
   return (
     <ReportSection title="④ 과정 타임라인" source="지원자 기록">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <p className="text-xs text-muted-foreground">위의 근거 태그를 누르면 이 목록의 해당 장면으로 이동합니다.</p>
         <Tabs
           value={view}

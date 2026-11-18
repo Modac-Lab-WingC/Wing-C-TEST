@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
+import { useState } from 'react';
 
 import { getReport } from '@/features/report/api/get-reports';
 import { InterviewQuestionSection } from '@/features/report/components/interview-question-section';
@@ -12,6 +13,7 @@ import { ResultEvaluationSection } from '@/features/report/components/result-eva
 import { RubricScoreSection } from '@/features/report/components/rubric-score-section';
 import { ScoreConfirmForm } from '@/features/report/components/score-confirm-form';
 import { SubmissionSection } from '@/features/report/components/submission-section';
+import type { CandidateReport } from '@/features/report/types/report';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
 
 export const Route = createFileRoute('/candidates/$sessionId')({
@@ -25,14 +27,27 @@ function RouteComponent() {
   if (!report) {
     return <RouteNotFound />;
   }
+  return <ReportPage key={report.sessionId} report={report} />;
+}
+
+function ReportPage({ report }: { report: CandidateReport }) {
+  const [tab, setTab] = useState('report');
+  const printReport = () => {
+    setTab('report');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  };
   return (
-    <main key={report.sessionId} className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
-      <Link to="/candidates" className="text-sm text-muted-foreground hover:text-foreground">
+    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-6 print:max-w-none print:p-0">
+      <Link to="/candidates" className="text-sm text-muted-foreground hover:text-foreground print:hidden">
         ← 지원자 목록
       </Link>
-      <ReportHeader report={report} />
-      <Tabs defaultValue="report" className="flex flex-col gap-4">
-        <TabsList>
+      <ReportHeader report={report} onPrint={printReport} />
+      <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-4">
+        <TabsList className="print:hidden">
           <TabsTrigger value="report">리포트</TabsTrigger>
           <TabsTrigger value="confirm">점수 확정</TabsTrigger>
           <TabsTrigger value="problem">문제 정보</TabsTrigger>
