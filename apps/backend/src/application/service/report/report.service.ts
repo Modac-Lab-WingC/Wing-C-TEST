@@ -54,7 +54,8 @@ export class ReportService {
       scores: await this.scoreReader.load([sessionId]),
     };
     const summary = await this.toSummary(records.session, context);
-    return { ...summary, timeline: buildReportTimeline(records) };
+    const result = await this.scoreReader.finalSubmission(sessionId);
+    return { ...summary, timeline: buildReportTimeline(records), result };
   }
 
   private async loadDisplayIds(sessions: readonly ReportSessionRecord[]): Promise<ReadonlyMap<string, string>> {
@@ -64,7 +65,7 @@ export class ReportService {
 
   private async toSummary(session: ReportSessionRecord, context: SummaryContext): Promise<ReportSummaryView> {
     const examInfo = await this.examInfos.findByExamId(session.examId);
-    const { scoring, confirmation } = context.scores.get(session.sessionId) ?? ReportScoreReader.empty();
+    const { scoring, confirmation, finalScore } = context.scores.get(session.sessionId) ?? ReportScoreReader.empty();
     return {
       session,
       displayId: context.displayIds.get(session.sessionId) ?? session.sessionId,
@@ -72,6 +73,7 @@ export class ReportService {
       examInfo: examInfo ?? createUnknownExamInfo(session.examId),
       scoring,
       confirmation,
+      finalScore,
     };
   }
 }

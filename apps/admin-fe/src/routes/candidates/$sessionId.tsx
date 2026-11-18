@@ -8,6 +8,7 @@ import { ProcessScoreSummary } from '@/features/report/components/process-score-
 import { ProcessTimeline } from '@/features/report/components/process-timeline';
 import { ReportHeader } from '@/features/report/components/report-header';
 import { ReportLoadError } from '@/features/report/components/report-load-error';
+import { ResultEvaluationSection } from '@/features/report/components/result-evaluation-section';
 import { RubricScoreSection } from '@/features/report/components/rubric-score-section';
 import { ScoreConfirmForm } from '@/features/report/components/score-confirm-form';
 import { SubmissionSection } from '@/features/report/components/submission-section';
@@ -37,13 +38,7 @@ function RouteComponent() {
           <TabsTrigger value="problem">문제 정보</TabsTrigger>
         </TabsList>
         <TabsContent value="report" className="flex flex-col gap-4">
-          <SubmissionSection submissions={report.submissions} />
-          <RubricScoreSection
-            title="① 결과 평가"
-            source="기준: 생성팀 · 점수: AI"
-            scores={report.resultScores}
-            timeline={report.timeline}
-          />
+          <ResultEvaluationSection result={report.resultEvaluation} />
           <RubricScoreSection
             title="② 과정 평가 (AI 활용)"
             source="기준: 평가팀 · 점수: AI"
@@ -52,6 +47,7 @@ function RouteComponent() {
             summary={<ProcessScoreSummary total={report.processTotal} communication={report.aiCommunication} />}
           />
           <InterviewQuestionSection report={report} />
+          <SubmissionSection submissions={report.submissions} />
           <ProcessTimeline timeline={report.timeline} />
         </TabsContent>
         <TabsContent value="confirm">

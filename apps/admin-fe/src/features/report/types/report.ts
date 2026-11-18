@@ -100,6 +100,44 @@ export interface AiCommunication {
   evidenceIds: string[];
 }
 
+export interface ResultPublicCase {
+  id: string;
+  title: string;
+  acceptanceText: string | null;
+  passed: boolean;
+  outcome: string;
+  message: string | null;
+}
+
+export interface ResultHiddenCase {
+  id: string;
+  title: string | null;
+  scenario: string | null;
+  expect: string | null;
+  passed: boolean;
+  outcome: string;
+  reason: string | null;
+  trapId: string | null;
+  fellIntoTrap: boolean;
+  message: string | null;
+}
+
+export interface ResultEvaluation {
+  stage: string;
+  isFinal: boolean;
+  submittedAt: string;
+  setup: string;
+  publicPassed: number;
+  publicTotal: number;
+  publicRate: number | null;
+  hiddenPassed: number;
+  hiddenTotal: number;
+  hiddenRate: number | null;
+  score: number | null;
+  publicCases: ResultPublicCase[];
+  hiddenCases: ResultHiddenCase[];
+}
+
 export interface CandidateReport {
   sessionId: string;
   displayId: string;
@@ -119,6 +157,7 @@ export interface CandidateReport {
   followUps: FollowUp[];
   interviewQuestions: InterviewQuestion[];
   timeline: TimelineEvent[];
+  resultEvaluation: ResultEvaluation | null;
 }
 
 export interface SummaryScore {
@@ -137,4 +176,5 @@ export interface CandidateSummary {
   resultScores: SummaryScore[];
   processScores: SummaryScore[];
   processTotal: number | null;
+  resultTotal: number | null;
 }

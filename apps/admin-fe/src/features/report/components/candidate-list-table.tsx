@@ -13,7 +13,7 @@ const SCORE_SOURCE_LABEL: Record<ReportStatus, string> = {
   confirmed: '확정',
 };
 
-const FIXED_COLUMN_COUNT = 4;
+const FIXED_COLUMN_COUNT = 6;
 
 function ScoreCell({ summary, criterionId }: { summary: CandidateSummary; criterionId: string }) {
   const found = findScore(summary, criterionId);
@@ -35,6 +35,13 @@ interface CandidateListTableProps {
   rows: CandidateSummary[];
   sort: SortState;
   onToggleSort: (key: SortKey) => void;
+}
+
+function TotalCell({ value }: { value: number | null }) {
+  if (value === null) {
+    return <td className="px-4 py-3 text-muted-foreground">-</td>;
+  }
+  return <td className="px-4 py-3 font-semibold whitespace-nowrap tabular-nums">{value} / 100</td>;
 }
 
 export function CandidateListTable({ columns, rows, sort, onToggleSort }: CandidateListTableProps) {
@@ -73,6 +80,8 @@ export function CandidateListTable({ columns, rows, sort, onToggleSort }: Candid
                 <div className="text-xs text-muted-foreground">{summary.taskTitle}</div>
               </td>
               <td className="px-4 py-3 whitespace-nowrap">{STATUS_LABEL[summary.status]}</td>
+              <TotalCell value={summary.resultTotal} />
+              <TotalCell value={summary.processTotal} />
               {criterionColumns.map((column) => (
                 <ScoreCell key={column.criterionId} summary={summary} criterionId={column.criterionId} />
               ))}
