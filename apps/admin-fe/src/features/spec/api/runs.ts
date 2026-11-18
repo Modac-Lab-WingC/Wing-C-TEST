@@ -86,8 +86,12 @@ async function postingLabels(runs: RunListItem[]): Promise<Map<string, string>> 
   return new Map(ids.map((id) => [id, labels.get(id) ?? postingLabelOf(id)]));
 }
 
-export async function getRecentRuns(): Promise<RecentRuns> {
-  const runs = await taskApiGet<RunListItem[]>('/runs');
+export function getRunItems(company?: string): Promise<RunListItem[]> {
+  return taskApiGet<RunListItem[]>(company === undefined ? '/runs' : `/runs?company=${encodeURIComponent(company)}`);
+}
+
+export async function getRecentRuns(company?: string): Promise<RecentRuns> {
+  const runs = await getRunItems(company);
   const labels = await postingLabels(runs);
   const rows = runs.map((run) => ({
     run,

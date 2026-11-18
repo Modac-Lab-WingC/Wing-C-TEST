@@ -27,6 +27,8 @@
 | `/admin/`                      | `src/routes/index.tsx`                 | 관리자 홈 + backend 헬스                                                      |
 | `/admin/candidates`            | `src/routes/candidates/index.tsx`      | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
 | `/admin/candidates/:sessionId` | `src/routes/candidates/$sessionId.tsx` | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/companies`             | `src/routes/companies/index.tsx`       | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
+| `/admin/companies/:companyId`  | `src/routes/companies/$companyId.tsx`  | 한 회사의 명세 실행과 빌드를 함께 (`?company=` 로 받음)                       |
 | `/admin/specs`                 | `src/routes/specs/index.tsx`           | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
 | `/admin/specs/:runId`          | `src/routes/specs/$runId.tsx`          | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
 | `/admin/builds`                | `src/routes/builds/index.tsx`          | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
@@ -34,14 +36,15 @@
 | `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
 | (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
 
-| feature         | 내용                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| `layout`        | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                  |
-| `health-check`  | `GET /api/health` 호출·표시                                                                             |
-| `report`        | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다 |
-| `build`         | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래          |
-| `spec`          | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                              |
-| `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                          |
+| feature         | 내용                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `layout`        | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                                       |
+| `health-check`  | `GET /api/health` 호출·표시                                                                                                  |
+| `report`        | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다                      |
+| `build`         | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                               |
+| `company`       | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다 |
+| `spec`          | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                   |
+| `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                                               |
 
 ### Task API 화면 (명세·빌드)
 
@@ -70,6 +73,8 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
   (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
+- 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고, 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
+  같이 부른다. 명세·빌드 목록의 회사 묶음 제목도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.
 - 빌드 목록: `GET /builds`(limit 없이 전부). 기본 보기는 회사별이고 최근 순으로 바꿀 수 있다. 회사로 묶는 규칙은 실행 목록과 같다
   (`shared/utils/company-groups.ts`, `company_id` 기준, 회사 정보 없는 빌드는 맨 아래). 상태 필터는 두 보기에 모두 걸린다.
 - 승인자·요청자 이름: 운영 데이터에 `"장윤성"` 처럼 따옴표째 저장된 값이 있어 표시할 때 벗긴다(`shared/utils/display-name.ts`). 보낼 때는 따옴표 없이 보낸다.

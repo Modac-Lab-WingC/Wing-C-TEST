@@ -15,8 +15,10 @@ function buildPath(buildId: string, resource = ''): string {
   return `/builds/${encodeURIComponent(buildId)}${resource}`;
 }
 
-export function getBuilds(): Promise<BuildSummary[]> {
-  return taskApiGet<BuildSummary[]>('/builds');
+export function getBuilds(company?: string): Promise<BuildSummary[]> {
+  return taskApiGet<BuildSummary[]>(
+    company === undefined ? '/builds' : `/builds?company=${encodeURIComponent(company)}`,
+  );
 }
 
 export function getBuild(buildId: string, signal?: AbortSignal): Promise<BuildDetail> {
