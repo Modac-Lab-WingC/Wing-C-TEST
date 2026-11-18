@@ -1,0 +1,50 @@
+import type { components } from '@/shared/types/task-api.gen';
+
+type Schemas = components['schemas'];
+
+export type RunView = Schemas['RunView'];
+export type RunStatus = RunView['status'];
+export type RunAccepted = Schemas['RunAccepted'];
+export type NodeError = Schemas['NodeError'];
+export type TaskSpec = Schemas['TaskSpec'];
+export type TaskItem = Schemas['TaskItem'];
+export type TaskKind = TaskItem['task_kind'];
+export type TaskArtifact = Schemas['Artifact'];
+export type ArtifactRole = TaskArtifact['role'];
+export type TargetCompetency = Schemas['TargetCompetency'];
+export type BehavioralAnchors = Schemas['BehavioralAnchors'];
+export type DebugStage = Schemas['DebugStage'];
+export type Fact = Schemas['Fact'];
+export type TaskClarification = Schemas['TaskClarification'];
+export type HiddenAcceptance = Schemas['HiddenAcceptance'];
+export type SlotAssignment = Schemas['SlotAssignment'];
+export type ComparisonBrief = Schemas['ComparisonBrief'];
+export type PostingCheck = Schemas['PostingCheckBrief'];
+export type ApprovalDecision = Schemas['ApprovalDecision'];
+export type DecisionStatus = ApprovalDecision['status'];
+export type ReviseTarget = NonNullable<ApprovalDecision['revise_target']>;
+export type PostingHit = Schemas['PostingHit'];
+export type PostingProfile = Schemas['PostingProfile'];
+export type SuggestResponse = Schemas['SuggestResponse'];
+export type PostingSection = Schemas['PostingLineIn']['section'];
+export type ConfirmRequest = Schemas['ConfirmRequest'];
+export type ConfirmResponse = Schemas['ConfirmResponse'];
+
+export interface RunPage {
+  view: RunView;
+  spec: TaskSpec | null;
+  posting: PostingProfile | null;
+  loadedAt: number;
+}
+
+export type RunListItem = Schemas['RunListItem'];
+
+export interface RecentRunRow {
+  run: RunListItem;
+  postingLabel: string;
+}
+
+export interface RecentRuns {
+  rows: RecentRunRow[];
+  checkedAt: number;
+}

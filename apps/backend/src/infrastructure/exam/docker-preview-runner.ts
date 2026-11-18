@@ -120,20 +120,31 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
 
   private async launch(exam: ExamPackage, files: readonly WorkspaceFile[], sessionId: string): Promise<void> {
     const name = containerName(sessionId);
-    await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
     const layout = this.layouts.get(sessionId) ?? (await this.runner.sourceLayout(exam));
-    const created = await runDocker(this.createArgs(exam, name, layout), COMMAND_TIMEOUT_MS);
-    if (created.code !== 0) {
-      throw new Error(`미리보기 서버를 만들지 못했습니다: ${created.stderr}`);
-    }
     const sources = sourceFiles(files, layout);
-    await this.sandbox.copyFiles(name, sources, SOURCE_INPUT_DIR);
-    const started = await runDocker(['start', name], COMMAND_TIMEOUT_MS);
-    if (started.code !== 0) {
-      throw new Error(`미리보기 서버를 시작하지 못했습니다: ${started.stderr}`);
+    let lastError = '';
+    for (const hostPort of this.hostPortCandidates(previewServerSpec(exam.workspace.kind))) {
+      await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
+      const created = await runDocker(this.createArgs(exam, name, layout, hostPort), COMMAND_TIMEOUT_MS);
+      if (created.code !== 0) {
+        throw new Error(`미리보기 서버를 만들지 못했습니다: ${created.stderr}`);
+      }
+      await this.sandbox.copyFiles(name, sources, SOURCE_INPUT_DIR);
+      const started = await runDocker(['start', name], COMMAND_TIMEOUT_MS);
+      if (started.code === 0) {
+        this.synced.set(sessionId, toContentMap(sources));
+        this.expiresAt.set(sessionId, new Date(Date.now() + this.preview.ttlSeconds * MS_PER_SECOND).toISOString());
+        return;
+      }
+      lastError = started.stderr;
     }
-    this.synced.set(sessionId, toContentMap(sources));
-    this.expiresAt.set(sessionId, new Date(Date.now() + this.preview.ttlSeconds * MS_PER_SECOND).toISOString());
+    await runDocker(['rm', '-f', name], COMMAND_TIMEOUT_MS);
+    throw new Error(`미리보기 서버를 시작하지 못했습니다: ${lastError}`);
+  }
+
+  private hostPortCandidates(spec: PreviewServerSpec): readonly string[] {
+    const useRange = !this.preview.proxied && !spec.api && this.preview.hostPorts.length > 0;
+    return useRange ? this.preview.hostPorts : [''];
   }
 
   private async resync(sessionId: string, files: readonly WorkspaceFile[]): Promise<void> {
@@ -157,7 +168,7 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
     return listed.stdout.split('\n').filter((line) => line !== '');
   }
 
-  private createArgs(exam: ExamPackage, name: string, layout: SourceLayout): string[] {
+  private createArgs(exam: ExamPackage, name: string, layout: SourceLayout, hostPort: string): string[] {
     return [
       'create',
       '--rm',
@@ -165,7 +176,7 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
       name,
       '--platform',
       this.paths.dockerPlatform,
-      ...this.exposureArgs(previewServerSpec(exam.workspace.kind)),
+      ...this.exposureArgs(previewServerSpec(exam.workspace.kind), hostPort),
       ...this.paths.containerLimitArgs,
       '-e',
       'CHOKIDAR_USEPOLLING=true',
@@ -193,8 +204,10 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
     throw new Error('미리보기 서버가 제한 시간 안에 준비되지 않았습니다.');
   }
 
-  private exposureArgs(spec: PreviewServerSpec): string[] {
-    return this.preview.proxied ? ['--network', this.preview.network] : ['-p', `127.0.0.1::${containerPort(spec)}`];
+  private exposureArgs(spec: PreviewServerSpec, hostPort: string): string[] {
+    return this.preview.proxied
+      ? ['--network', this.preview.network]
+      : ['-p', `127.0.0.1:${hostPort}:${containerPort(spec)}`];
   }
 
   private async joinProxyNetwork(name: string): Promise<void> {
@@ -251,6 +264,6 @@ export class DockerPreviewRunner implements ExamPreviewRunner {
     if (port === null) {
       throw new Error('미리보기 서버 포트를 찾지 못했습니다.');
     }
-    return `http://${host}:${port}`;
+    return this.preview.publicUrl(port);
   }
 }

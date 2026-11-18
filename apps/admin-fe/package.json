@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "routes:generate": "tsr generate",
+    "task-api:types": "openapi-typescript --output src/shared/types/task-api.gen.ts",
     "build": "tsr generate && tsc -b && vite build",
     "preview": "vite preview",
     "lint": "tsr generate && eslint --max-warnings 0",
@@ -33,6 +34,7 @@
     "@wing/eslint-config": "workspace:*",
     "@wing/typescript-config": "workspace:*",
     "eslint": "catalog:",
+    "openapi-typescript": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

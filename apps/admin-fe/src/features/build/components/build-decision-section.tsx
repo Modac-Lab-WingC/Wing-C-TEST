@@ -1,0 +1,31 @@
+import { BuildApprovalForm } from '@/features/build/components/build-approval-form';
+import { BuildRequestAgain } from '@/features/build/components/build-request-again';
+import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
+import type { BuildDetail } from '@/features/build/types/build';
+import { PageSection } from '@/shared/ui/page-section';
+
+export function BuildDecisionSection({ build }: { build: BuildDetail }) {
+  if (build.status === 'review') {
+    return (
+      <PageSection
+        id={BUILD_SECTION_IDS.decision}
+        title="승인"
+        aside="시작 코드·테스트·이미지를 쓸지 정합니다 — 표시마다 판단한 뒤 승인 또는 반려"
+      >
+        <BuildApprovalForm buildId={build.build_id} />
+      </PageSection>
+    );
+  }
+  if (build.status === 'failed') {
+    return (
+      <PageSection
+        id={BUILD_SECTION_IDS.decision}
+        title="다시 요청"
+        aside="실패·반려된 빌드는 같은 공통 과제로 새로 만들 수 있습니다 (LLM 비용 발생)"
+      >
+        <BuildRequestAgain commonId={build.common_id} />
+      </PageSection>
+    );
+  }
+  return null;
+}

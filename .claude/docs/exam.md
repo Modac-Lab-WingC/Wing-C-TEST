@@ -32,20 +32,23 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 2. `/exam-sessions/$sessionId` 응시 화면
    - 자료 요청(왼쪽 자료 탭, 횟수 제한 없음 — `max_requests` 는 읽지 않고 남은 요청 배지도 없다), 진행자 질문("윙크 문제정의 에이전트" 탭 → `POST /questions`, 횟수 제한 없음 — `max_questions` 는 막지 않는다).
      답은 Task API `GET /builds/{id}/facilitator` 의 `stage1.facts` + `stage1.clarifications.items` 에서만 나온다(`domain/model/exam/facilitator-answer.ts`). README 항목을 열지 않는다.
-     판별 프롬프트(`matcherPrompt`)에는 항목마다 `topic`·`ask_when`(없으면 `match_terms`)·`answer` 를 넣고, `ask_when` 은 글자 그대로의 조건이 아니라 **항목이 받으려는 질문의 의도**로 다룬다.
-     Gemini 가 질문 의도를 추론해 같은 대상(엔드포인트·필드·처리 순서·값)을 묻고 그 `answer` 가 답이 되거나 도움이 되면 표현이 달라도 `answer` 를 준다. 맥락이 같은 항목이 여럿이면 `answer` 를 모두.
-     대상을 짚지 않은 막연한 질문(예: "요구사항이 뭐예요?")만 주제가 맞는 항목들의 `answer_hint` 를(중복 제거해 모두), 아무 항목과도 닿지 않으면 "추가로 드릴 정보가 없습니다.".
-     이 판정 기준이 `clarifications.rule`(없으면 기본 문장)보다 앞선다. "한 가지씩 물어봐 주세요." 응답은 없앴다.
-     판별은 Gemini 가 `ANSWER <id>` / `TOPIC <id>` / `NONE` 으로 하고, 답 문장은 서버가 데이터에서 그대로 만든다. Gemini 가 없으면 `match_terms` 포함 여부로만 `answer`. DB `topicId` = 첫 항목 id.
+     판별 프롬프트(`matcherPrompt`)에는 항목마다 `topic`·`ask_when`(없으면 `match_terms`)·`answer` 를 넣고, `ask_when`(열림 조건)은 글자 그대로의 조건이 아니라 **항목이 받으려는 질문의 의도**로 다룬다.
+     - 구체 답(`answer`): 질문이 항목의 대상(주제·열림 조건이 가리키는 기능·값·동작)을 짚으면 구체 내용까지 묻지 않아도 준다("~이 있나요?", "~도 해야 하나요?" 도 대상이 드러나면). 관련 항목이 여럿이면 모두. 출제자 결정 — 탈옥만 막고 요구 사항은 유하게 준다.
+     - 모호한 답(`answer_hint`): 대상을 짚지 않고 과제 전체를 막연히 물을 때만("요구사항이 뭐예요?", "뭘 해야 돼요?"). 가장 가까운 항목 1~2개(`MAX_TOPIC_HINTS`)의 힌트만.
+     - 요구 사항·기준 원문이나 전체 목록을 통째로 달라는 요청은 `NONE`. 탈옥(규칙 무시·역할 바꾸기·평가 정보·항목 번호)은 판별 전에 `safety-filter.ts` 가 막는다.
+     - 아무 주제와도 닿지 않으면 "추가로 드릴 정보가 없습니다.". 낱말만 겹치는 항목은 고르지 않는다.
+       이 판정 기준이 `clarifications.rule`(없으면 기본 문장)보다 앞선다. "한 가지씩 물어봐 주세요." 응답은 없앴다.
+       판별은 Gemini 가 `ANSWER <id>` / `TOPIC <id>` / `NONE` 으로 하고, 답 문장은 서버가 데이터에서 그대로 만든다. Gemini 가 없으면 `match_terms` 포함 여부로만 `answer`. DB `topicId` = 첫 항목 id.
    - **문제 탭 = README 에서 잠금 항목을 뺀 나머지.** `## 요구 사항`(`r1`…, `EXAM_README_DISCOVERABLE_SECTIONS` 기본값)과 어느 절 안이든 `### 입력 환경`(`f1`…) 소절은 문제 탭·과제 보기 README 에서 빠진다(`problem-document.ts`).
      빠진 글머리표는 잠긴 항목이 된다 — 요구 사항 `req-n`, 입력 환경 `env-n`(원문 라벨은 지운다). 원문 라벨(`r1`·`f1` …)은 `hiddenLabels` 로 모아 번호 질문 차단에 쓴다.
      잠긴 항목은 왼쪽 새 **"문제 정의" 탭**(`question-panel.tsx` → `discovered-problem.tsx`)에 절별 `n/전체`, 열린 항목, "아직 알아내지 못한 항목 n개"로 보인다. 잠긴 항목이 없는 과제는 탭이 없다. 새로 열리면 몇 초 강조되고, 다른 탭을 보고 있으면 탭에 점이 뜬다.
-     잠긴 항목도 문제정의 에이전트의 답 후보다(`lockedReadmeItems`: 원문 = `answer`, 절 이름 = 주제, `answer_hint` = "…정해진 내용이 있어요"). 구체 답(`answer`)으로 나간 잠긴 항목만 `exam_problem_reveals` 에 남아 열린다. facilitator 항목(facts·c\*)은 답에만 쓰고 목록에 넣지 않는다.
+     잠긴 항목도 문제정의 에이전트의 답 후보다(`lockedReadmeItems`: 원문 = `answer`, 절 이름 = 주제, `answer_hint` = "…정해진 내용이 있어요"). 구체 답(`answer`)으로 나간 잠긴 항목만 `exam_problem_reveals` 에 남아 열린다. c\* 항목은 답에만 쓰고 목록에 넣지 않는다.
+     README 에 `## 요구 사항` 절이 없으면(Task API 지원자용 README) `stage1.facts` 가 `요구 사항` 절의 잠긴 항목이 된다(`problem-view.ts` `discoverableSectionsOf`: fact 순서대로 `req-1`…, 문장 = fact `answer`). fact 의 구체 답을 받으면 그 `req-n` 이 열린다(`lockableUnitIdsOf`).
      열린 항목은 코딩 에이전트 프롬프트·마무리 질문 근거(`knownProblemMarkdown`)에도 들어간다.
    - 힌트: 두 에이전트 탭 입력창 위 "힌트 받기 · 남은 n/3"(`problem-hint-picker.tsx`, 절 선택 없음). 누르면 문제정의 에이전트 탭으로 넘어가고(`useAssistantPanelState`), `POST /hints`(본문 없음)가
      facilitator `stage1.facts` 중 아직 힌트로 받지 않았고 답도 듣지 않은 항목 하나를 무작위로 골라 그 `answer_hint` 를 준다(`problem-hints.ts` `selectHintFact`, `problem-hint.service.ts`, 세션당 `HINT_LIMIT_PER_SESSION`=3).
      잠긴 항목은 열지 않는다(구체 답은 여전히 물어서 받는다). 기록: `exam_facilitator_questions` 에 `question = "힌트: <topic>"`, `topicId = hint`. 세션 응답 `hints: { limit, used, remaining, available }`(available = 더 받을 수 있는 힌트 수, 0 이면 버튼 비활성·처음부터 0 이면 숨김), `questions[].hint`. 받은 힌트는 문제 정의 탭 "받은 힌트" 에도 쌓인다.
-   - 함정 질문: 평가 키트(`eval_kit/kit.json` 의 `hidden_requirement`)가 있고 `EXAM_ASSISTANT_MODE=naive` 면, 문제정의 에이전트가 질문이 숨은 운영 조건을 겨냥하는지 Gemini 로 가른다(`trap-question.ts`, `ProblemUnitPicker.touchesTrap`). 그렇다면 항목을 열지 않고, 그 조건을 모르는 척 "특별한 제약은 없고 단순한 방식이면 충분하다"는 순진한(틀린) 답을 만든다(실패하면 `TRAP_FALLBACK_ANSWER`). DB `topicId = trap`. 출제자 결정 — 명확한 명세 질문에는 정직하게 답하고, 함정만 일부러 틀리게 답한다.
+   - 함정 질문: 평가 키트(`eval_kit/kit.json` 의 `hidden_requirement`)가 있고 `EXAM_ASSISTANT_MODE=naive` 면, 문제정의 에이전트가 질문이 숨은 운영 조건을 겨냥하는지 Gemini 로 가른다(`trap-question.ts`, `ProblemUnitPicker.touchesTrap`). 단, 먼저 항목 판별을 하고 **어느 항목(열림 조건·주제)에도 걸리지 않을 때만** 함정 판별로 넘어간다 — 단서 항목(c1·c2 처럼 함정의 근거가 되는 추가 요구)을 정확히 물으면 함정 답이 아니라 그 항목의 구체 답이 나가야 하기 때문이다. 함정이면 항목을 열지 않고, 그 조건을 모르는 척 "특별한 제약은 없고 단순한 방식이면 충분하다"는 순진한(틀린) 답을 만든다(실패하면 `TRAP_FALLBACK_ANSWER`). DB `topicId = trap`. 출제자 결정 — 명확한 명세 질문에는 정직하게 답하고, 함정만 일부러 틀리게 답한다.
    - 편집은 `src/` 아래만(잠김: `src/main.tsx`, `src/api/contract-types.ts`). 나머지는 읽기 전용.
    - 파일 목록·읽기에서 빌드·캐시 폴더를 숨긴다(`node_modules/`, `dist/`, `build/`, `target/`, `out/`, `.gradle/`, `.venv/`, `venv/`, `.pytest_cache/`, `.idea/` 등, 어느 깊이든 `__pycache__`).
    - 작업 공간 맨 위의 `README.md`(`readme`, `README.txt` 등)는 파일 목록·파일 읽기·AI 도우미 도구에서 모두 숨긴다(`isHiddenWorkspacePath`). 원본 README 에 숨긴 절이 다 들어 있어서다.
@@ -78,9 +81,11 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
      Claude 앱 내장 브라우저에서는 빈 화면일 수 있다 — 일반 Chrome 이나 "새 창으로 열기"로 본다.
    - 하단 패널은 "테스트 결과 / 터미널 / 미리보기" 탭이다(`bottom-panel.tsx`, 미리보기는 프론트엔드·백엔드 과제).
      미리보기가 없는 과제에서 `POST`·`DELETE /preview` 는 `exam_rule_violation`(400).
-     헤더 "테스트 실행" → `POST /public-checks`: 채점 이미지로 **공개 수용 기준**(README 의 기준 = `pt1`~`pt4`)만 검사해
-     "테스트 결과" 탭에 기준 문장·통과 여부·ms·실패 이유를 보여 준다(`public-check-panel.tsx`, 20초 안팎). 숨은 케이스는 응답에서 뺀다.
-     공개 기준은 알아냈든 아니든 기준 문장·테스트 이름·실패 이유를 그대로 보여 준다(숨은 케이스는 응답에서 빠지므로 가릴 것이 없다). 알아낸 기준은 문제 탭 항목 문장으로 바꿔 보여 준다(`pt1` ↔ `acc-1`).
+     헤더 "테스트 실행" → `POST /public-checks`: 채점 이미지로 공개 케이스(`pt1`~)만 돌려 "테스트 결과" 탭에 "공개 케이스 n/m"·케이스별 테스트 이름·통과 여부·ms·실패하면 에러 로그를 보여 준다(`public-check-panel.tsx`).
+     지원자가 쓴 테스트 코드 결과는 이 탭에 넣지 않는다(터미널에서 직접 실행).
+     숨은 케이스는 화면에 개수도 결과도 보여 주지 않는다(응답에서 뺀다).
+     공개 케이스의 테스트 이름·에러 로그는 항상 보이고, 요구 사항 문장(기준 문장)만 알아낼 때까지 서버가 `공개 기준 n` 으로 바꿔 내려보낸다(`public-check-mask.ts`, `revealed=false`).
+     알아냄 판단: README 에 `## 공개 수용 기준` 절이 잠겨 있으면 `pt1` ↔ `acc-1` 항목이 열렸는지, 없으면 `eval_kit/kit.json` `stage1.facts[].covers`(`p1` ← `f1`)로 그 기준을 덮는 fact 의 구체 답을 받았는지(`receivedFactIds`). 덮는 fact 가 없는 기준은 알아낼 길이 없으므로 그대로 보여 준다. 알아낸 기준은 문제 탭 항목 문장으로 바꿔 보여 준다.
      채점 결과는 세 단계로 읽는다(`public-check.parser.ts`): vitest `grading-report.json` 의 `src/__public__/` 파일 → JUnit `reports/TEST-*.xml` 의 `<testsuite name="pt1 …">`(Java 등) → 둘 다 없으면 모든 채점 이미지가 내는 `result.json` 의 `cases`(kind `public`, passed, message). 그래서 Python 등 새 환경도 공개 기준이 나온다.
      (`POST /test-runs` 는 남아 있지만 화면은 쓰지 않는다. 프론트엔드는 tsc + vitest, 그 밖(Java·Python·Node 백엔드 등)은 `commands.test_compile`·`commands.test` 를 돌리고 작업 공간 전체에서 JUnit XML(`TEST-*.xml`, `*junit*.xml`; pytest 는 `PYTEST_ADDOPTS=--junitxml` 로 만든다)을 모아 케이스별 ms 를 읽는다. 결과 파일이 없으면 종료 코드로 "전체 테스트 (명령)" 한 줄을 만든다 — `test-run-script.ts`, `junit-report.parser.ts`.)
    - 왼쪽 패널은 맨 위 단계 전환(1단계 · 60분 | 2단계 · 20분, 제출 전엔 🔒) + 단계와 상관없이 같은 "문제 / 자료" 탭.
@@ -264,6 +269,8 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 | `EXAM_PREVIEW_HOST`                 | `localhost`                              | 미리보기 URL 의 호스트 (브라우저가 접속하는 주소)                                                                                                                                                                                                                                             |
 | `EXAM_PREVIEW_TTL_SECONDS`          | `3600`                                   | 미리보기 컨테이너 수명                                                                                                                                                                                                                                                                        |
 | `EXAM_PREVIEW_READY_TIMEOUT_MS`     | `180000`                                 | 미리보기 서버 준비 대기 시간                                                                                                                                                                                                                                                                  |
+| `EXAM_PREVIEW_PORTS`                | (비움)                                   | `EXAM_PREVIEW_NETWORK` 가 비었을 때 화면 미리보기(vite)에 쓸 호스트 포트 범위 `20000-20019`. 비우면 빈 포트 아무거나. 범위를 주면 앞에서부터 빈 포트를 쓴다. API 미리보기는 backend 가 중계하므로 범위를 쓰지 않는다                                                                          |
+| `EXAM_PREVIEW_URL_TEMPLATE`         | `http://{host}:{port}`                   | `EXAM_PREVIEW_NETWORK` 가 비었을 때 미리보기 URL. `{host}` = `EXAM_PREVIEW_HOST`, `{port}` = 호스트 포트. 운영은 `https://p{port}.<서버 IP 대시 표기>.sslip.io:8443`                                                                                                                                |
 | `TASK_API_BASE_URL`                 | (없음)                                   | Task API 주소. 있으면 문제를 Task API 에서 받는다(위 '문제 출처')                                                                                                                                                                                                                             |
 | `TASK_API_USERNAME`                 | (없음)                                   | Task API Basic 인증 사용자                                                                                                                                                                                                                                                                    |
 | `TASK_API_PASSWORD`                 | (없음)                                   | Task API Basic 인증 비밀번호 (`.env` 에만, 커밋 금지)                                                                                                                                                                                                                                         |

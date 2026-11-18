@@ -1,0 +1,63 @@
+import { Button } from '@wing/ui/components/button';
+import type { ReactNode } from 'react';
+
+import { PostingRegister } from '@/features/spec/components/posting-register';
+import { PostingSearch } from '@/features/spec/components/posting-search';
+import { ResumeInput } from '@/features/spec/components/resume-input';
+import { type PostingMode, useNewRun } from '@/features/spec/hooks/use-new-run';
+import { ChoiceButtons } from '@/shared/ui/choice-buttons';
+import { FormMessage } from '@/shared/ui/form-parts';
+
+const POSTING_CHOICES = [
+  { value: 'register', label: '새 공고 등록' },
+  { value: 'search', label: '기존 공고 찾기' },
+] as const;
+
+function Step({ no, title, children }: { no: number; title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
+      <h2 className="text-base font-semibold">
+        <span className="mr-2 text-muted-foreground">STEP {no}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export function NewRunForm() {
+  const run = useNewRun();
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run.submit();
+      }}
+    >
+      <Step no={1} title="공고">
+        <ChoiceButtons<PostingMode>
+          label="공고 고르는 방식"
+          choices={POSTING_CHOICES}
+          value={run.mode}
+          onChange={run.setMode}
+        />
+        {run.mode === 'register' ? (
+          <PostingRegister register={run.register} />
+        ) : (
+          <PostingSearch picked={run.picked} onPick={run.pick} />
+        )}
+      </Step>
+      <Step no={2} title="이력서">
+        <ResumeInput resume={run.resume} onChange={run.setResume} />
+      </Step>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={run.submitting}>
+          {run.submitting ? '보내는 중…' : '명세 생성 시작'}
+        </Button>
+        <span className="text-xs text-muted-foreground">처음 보는 공고면 공통 과제를 만드느라 3~5분 걸립니다.</span>
+      </div>
+      <FormMessage message={run.message} />
+    </form>
+  );
+}
