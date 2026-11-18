@@ -23,3 +23,27 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 
   return (await response.json()) as T;
 }
+
+async function errorMessageOf(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: { message?: unknown } };
+    return typeof body.error?.message === 'string' ? body.error.message : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${API_PREFIX}${path}`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const fallback = `POST ${path} 실패 (${String(response.status)})`;
+    throw new HttpError(response.status, await errorMessageOf(response, fallback));
+  }
+
+  return (await response.json()) as T;
+}

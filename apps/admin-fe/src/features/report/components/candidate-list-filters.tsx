@@ -23,7 +23,7 @@ export function CandidateListFilters({ columns, filters, onChange, onReset }: Ca
         <input
           type="search"
           value={filters.query}
-          placeholder="C-01, 백엔드, 타임아웃"
+          placeholder="C-01, 응시자 ID·이메일, 세션 ID, 직무, 과제명"
           onChange={(event) => {
             onChange({ query: event.target.value });
           }}

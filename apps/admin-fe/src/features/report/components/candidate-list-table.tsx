@@ -13,7 +13,7 @@ const SCORE_SOURCE_LABEL: Record<ReportStatus, string> = {
   confirmed: '확정',
 };
 
-const FIXED_COLUMN_COUNT = 4;
+const FIXED_COLUMN_COUNT = 6;
 
 function ScoreCell({ summary, criterionId }: { summary: CandidateSummary; criterionId: string }) {
   const found = findScore(summary, criterionId);
@@ -37,6 +37,13 @@ interface CandidateListTableProps {
   onToggleSort: (key: SortKey) => void;
 }
 
+function TotalCell({ value }: { value: number | null }) {
+  if (value === null) {
+    return <td className="px-4 py-3 text-muted-foreground">-</td>;
+  }
+  return <td className="px-4 py-3 font-semibold whitespace-nowrap tabular-nums">{value} / 100</td>;
+}
+
 export function CandidateListTable({ columns, rows, sort, onToggleSort }: CandidateListTableProps) {
   const criterionColumns = [...columns.result, ...columns.process];
   return (
@@ -56,13 +63,16 @@ export function CandidateListTable({ columns, rows, sort, onToggleSort }: Candid
           )}
           {rows.map((summary) => (
             <tr key={summary.sessionId} className="border-b last:border-b-0 hover:bg-muted/50">
-              <td className="px-4 py-3 font-medium">
+              <td className="px-4 py-3">
                 <Link
                   to="/candidates/$sessionId"
                   params={{ sessionId: summary.sessionId }}
-                  className="underline-offset-4 hover:underline"
+                  className="flex flex-col gap-1 underline-offset-4 hover:underline"
                 >
-                  {summary.displayId}
+                  <span className="text-sm font-semibold break-all text-foreground">{summary.candidateId}</span>
+                  <span className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                    {summary.displayId}
+                  </span>
                 </Link>
               </td>
               <td className="px-4 py-3">
@@ -70,6 +80,8 @@ export function CandidateListTable({ columns, rows, sort, onToggleSort }: Candid
                 <div className="text-xs text-muted-foreground">{summary.taskTitle}</div>
               </td>
               <td className="px-4 py-3 whitespace-nowrap">{STATUS_LABEL[summary.status]}</td>
+              <TotalCell value={summary.resultTotal} />
+              <TotalCell value={summary.processTotal} />
               {criterionColumns.map((column) => (
                 <ScoreCell key={column.criterionId} summary={summary} criterionId={column.criterionId} />
               ))}

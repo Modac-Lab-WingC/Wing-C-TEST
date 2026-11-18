@@ -26,7 +26,16 @@ import { SubmissionArchiver } from '#application/service/exam/submission-archive
 import { StageOneResolution } from '#application/service/exam/stage-one-resolution.js';
 import { SubmissionGrading } from '#application/service/exam/submission-grading.js';
 import { WorkspaceService } from '#application/service/exam/workspace.service.js';
+import { ReportProblemService } from '#application/service/report/report-problem.service.js';
+import { ReportRescoreService } from '#application/service/report/report-rescore.service.js';
+import { ProcessScoringRecorder } from '#application/service/scoring/process-scoring-recorder.js';
+import { ProcessScoringService } from '#application/service/scoring/process-scoring.service.js';
+import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
+import { ScoringInputCollector } from '#application/service/scoring/scoring-input-collector.js';
+import { ScoringLlmRequester } from '#application/service/scoring/scoring-llm-requester.js';
+import { ScoringSourceReader } from '#application/service/scoring/scoring-source-reader.js';
 import { LLM_CLIENT } from '#domain/repository/assistant/llm-client.repository.js';
+import { REFLECTION_QUESTION_READER } from '#domain/repository/evaluation/reflection-question.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -38,6 +47,11 @@ import { EXAM_SESSION_REPOSITORY } from '#domain/repository/exam/exam-session.re
 import { SESSION_ACCESS_TOKENS } from '#domain/repository/exam/session-access-token.repository.js';
 import { REFLECTION_QUESTION_REPOSITORY } from '#domain/repository/exam/reflection-question.repository.js';
 import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.repository.js';
+import { REPORT_POSTING_READER } from '#domain/repository/report/report-posting.repository.js';
+import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
+import { PROCESS_SCORING_REPOSITORY } from '#domain/repository/scoring/process-scoring.repository.js';
+import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
+import { SCORING_MODEL_READER } from '#domain/repository/scoring/scoring-model.repository.js';
 import { GeminiLlmClient } from '#infrastructure/assistant/gemini-llm-client.js';
 import { CryptoSessionAccessTokens } from '#infrastructure/exam/crypto-session-access-tokens.js';
 import { DockerExamRunner } from '#infrastructure/exam/docker-exam-runner.js';
@@ -59,6 +73,8 @@ import { TaskBuildDelivery } from '#infrastructure/exam/task-build-delivery.js';
 import { TaskPullClient } from '#infrastructure/exam/task-pull.client.js';
 import { TaskPullConfig } from '#infrastructure/exam/task-pull.config.js';
 import { TaskPullPoller } from '#infrastructure/exam/task-pull.poller.js';
+import { ExamLogRowsLoader } from '#infrastructure/persistence/evaluation/exam-log-rows.loader.js';
+import { TypeOrmReflectionQuestionReader } from '#infrastructure/persistence/evaluation/typeorm-reflection-question.reader.js';
 import { ExamAssistantTurnOrmEntity } from '#infrastructure/persistence/exam/exam-assistant-turn.orm-entity.js';
 import { ExamFacilitatorQuestionOrmEntity } from '#infrastructure/persistence/exam/exam-facilitator-question.orm-entity.js';
 import { ExamMaterialRequestOrmEntity } from '#infrastructure/persistence/exam/exam-material-request.orm-entity.js';
@@ -75,6 +91,13 @@ import { TypeOrmExamRecordRepository } from '#infrastructure/persistence/exam/ty
 import { TypeOrmExamSessionRepository } from '#infrastructure/persistence/exam/typeorm-exam-session.repository.js';
 import { TypeOrmReflectionQuestionRepository } from '#infrastructure/persistence/exam/typeorm-reflection-question.repository.js';
 import { TypeOrmWorkspaceFiles } from '#infrastructure/persistence/exam/typeorm-workspace-files.repository.js';
+import { ExamBuildLookup } from '#infrastructure/persistence/report/exam-build-lookup.js';
+import { TypeOrmReportRecordRepository } from '#infrastructure/persistence/report/typeorm-report-record.repository.js';
+import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/process-scoring.orm-entity.js';
+import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
+import { TaskApiPostingReader } from '#infrastructure/report/task-api-posting.reader.js';
+import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring-level.reader.js';
+import { ConfigScoringModelReader } from '#infrastructure/scoring/config-scoring-model.reader.js';
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
 import { ExamPreviewController } from '#presentation/controller/exam/exam-preview.controller.js';
@@ -82,6 +105,8 @@ import { ExamTerminalController } from '#presentation/controller/exam/exam-termi
 import { ExamSessionController } from '#presentation/controller/exam/exam-session.controller.js';
 import { ProblemHintController } from '#presentation/controller/exam/problem-hint.controller.js';
 import { ReflectionController } from '#presentation/controller/exam/reflection.controller.js';
+import { ReportProblemController } from '#presentation/controller/report/report-problem.controller.js';
+import { ReportRescoreController } from '#presentation/controller/report/report-rescore.controller.js';
 import { WorkspaceFileController } from '#presentation/controller/exam/workspace-file.controller.js';
 
 function selectExamPackageRepository(
@@ -105,6 +130,7 @@ function selectExamPackageRepository(
       ExamWorkspaceFileOrmEntity,
       ExamStarterFileOrmEntity,
       ExamTaskBuildOrmEntity,
+      ProcessScoringOrmEntity,
     ]),
   ],
   controllers: [
@@ -116,6 +142,8 @@ function selectExamPackageRepository(
     ExamTerminalController,
     AssistantController,
     ReflectionController,
+    ReportProblemController,
+    ReportRescoreController,
   ],
   providers: [
     ExamRuntimeConfig,
@@ -154,6 +182,22 @@ function selectExamPackageRepository(
     { provide: LLM_CLIENT, useClass: GeminiLlmClient },
     { provide: REFLECTION_QUESTION_REPOSITORY, useClass: TypeOrmReflectionQuestionRepository },
     ReflectionWorkspaceReader,
+    ExamLogRowsLoader,
+    ExamBuildLookup,
+    { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
+    { provide: REPORT_RECORD_REPOSITORY, useClass: TypeOrmReportRecordRepository },
+    { provide: SCORING_LEVEL_READER, useClass: ConfigScoringLevelReader },
+    ScoringExamContextLoader,
+    ScoringSourceReader,
+    ScoringInputCollector,
+    ScoringLlmRequester,
+    { provide: SCORING_MODEL_READER, useClass: ConfigScoringModelReader },
+    { provide: PROCESS_SCORING_REPOSITORY, useClass: TypeOrmProcessScoringRepository },
+    ProcessScoringRecorder,
+    ProcessScoringService,
+    { provide: REPORT_POSTING_READER, useClass: TaskApiPostingReader },
+    ReportProblemService,
+    ReportRescoreService,
     ReflectionSourceLoader,
     ReflectionWriter,
     ReflectionService,

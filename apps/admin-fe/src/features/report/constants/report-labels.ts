@@ -24,7 +24,7 @@ export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
   assistant_code_edit: 'AI 코드 수정',
   stage_start: '단계 시작',
   submit: '제출',
-  followup_answer: '꼬리질문 답',
+  reflection_answer: '후속 질문 답',
 };
 
 export const CRITERION_SHORT_LABEL: Record<string, string> = {

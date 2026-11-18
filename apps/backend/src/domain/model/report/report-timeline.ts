@@ -1,5 +1,6 @@
 import type {
   ReportActivityKind,
+  ReportEventTag,
   ReportSessionRecords,
   ReportStage,
   ReportSubmissionRecord,
@@ -17,6 +18,7 @@ export interface ReportTimelineEvent {
   readonly kind: ReportTimelineKind;
   readonly title: string;
   readonly detail: string | null;
+  readonly tag: ReportEventTag | null;
 }
 
 export interface ReportSubmissionEntry extends ReportSubmissionRecord {
@@ -35,6 +37,7 @@ interface TimelineEntry {
   readonly kind: ReportTimelineKind;
   readonly title: string;
   readonly detail: string | null;
+  readonly tag: ReportEventTag | null;
   readonly submission: ReportSubmissionRecord | null;
 }
 
@@ -52,6 +55,7 @@ function toSubmissionEntry(submission: ReportSubmissionRecord): TimelineEntry {
     kind: 'submit',
     title: submissionTitle(submission),
     detail: null,
+    tag: null,
     submission,
   };
 }
@@ -63,6 +67,7 @@ function toEntries(records: ReportSessionRecords): TimelineEntry[] {
     kind: 'session_start',
     title: '1단계 시작',
     detail: null,
+    tag: null,
     submission: null,
   };
   const activities = records.activities.map((activity): TimelineEntry => ({ ...activity, submission: null }));
@@ -86,7 +91,15 @@ export function buildReportTimeline(records: ReportSessionRecords): ReportTimeli
   toEntries(records).forEach((entry, index) => {
     const eventId = eventIdAt(index);
     const t = secondsBetween(records.session.startedAt, entry.occurredAt);
-    events.push({ eventId, t, stage: entry.stage, kind: entry.kind, title: entry.title, detail: entry.detail });
+    events.push({
+      eventId,
+      t,
+      stage: entry.stage,
+      kind: entry.kind,
+      title: entry.title,
+      detail: entry.detail,
+      tag: entry.tag,
+    });
     if (entry.submission !== null) {
       submissions.push({ ...entry.submission, eventId, t });
     }
