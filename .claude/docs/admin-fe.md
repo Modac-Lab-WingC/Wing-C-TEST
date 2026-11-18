@@ -27,14 +27,35 @@
 | `/admin/`                      | `src/routes/index.tsx`                 | 관리자 홈 + backend 헬스                                                      |
 | `/admin/candidates`            | `src/routes/candidates/index.tsx`      | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
 | `/admin/candidates/:sessionId` | `src/routes/candidates/$sessionId.tsx` | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/builds`                | `src/routes/builds/index.tsx`          | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
+| `/admin/builds/:buildId`       | `src/routes/builds/$buildId.tsx`       | 빌드 상세 (진행, 검증, 테스트, 검토 표시, 이미지 묶음, 전달, 문제 보기)       |
 | `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
 | (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
 
-| feature        | 내용                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                  |
-| `health-check` | `GET /api/health` 호출·표시                                                                             |
-| `report`       | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다 |
+| feature         | 내용                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| `layout`        | `AppLayout` — 헤더 내비(`NAV_ITEMS`), Outlet, devtools                                                  |
+| `health-check`  | `GET /api/health` 호출·표시                                                                             |
+| `report`        | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다 |
+| `build`         | Task API 빌드 보기 (읽기만). Task API 를 바로 부른다 → 아래 "Task API 화면"                             |
+| `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                          |
+
+### Task API 화면 (빌드)
+
+Task API `/ui/` 의 빌드 화면을 옮겨 온 것이다. 명세·실행 화면, 빌드 승인·다시 요청은 아직 없다.
+
+- 호출: `shared/api/task-api-client.ts` 의 `taskApiGet` 이 `VITE_TASK_API_BASE_URL` + 경로를 부른다(Wing `/api` 를 거치지 않음 →
+  [architecture.md](./architecture.md#요청-흐름)). `apps/admin-fe/.env.example` 을 `.env` 로 복사해서 쓴다. 운영 빌드는
+  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(기본 `https://<운영 서버 IP>`, `WING_TASK_API_URL`)로 넣는다.
+- 로그인: 계정이 없거나 틀려 401 이면 라우트 `errorComponent` 자리에 로그인 폼이 뜬다. 맞는지 `GET /builds?limit=1` 로 확인한 뒤
+  `sessionStorage`(`wing.taskApi.credentials`)에 두고 요청마다 `Authorization: Basic` 으로 보낸다(`credentials: 'omit'`). 탭을 닫으면 지워진다.
+- 타입: `shared/types/task-api.gen.ts` 는 Task API OpenAPI 에서 만든 생성물이다(lint·prettier 제외). Task API 가 바뀌면
+  `curl -u <계정> https://<운영 서버 IP>/openapi.json -o /tmp/task-api.json` 후
+  `pnpm --filter admin-fe task-api:types /tmp/task-api.json`. 화면 타입은 `features/build/types/build.ts` 에서 이름만 붙여 쓴다.
+- 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
+- 문제 보기 창: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`).
+- 빌드 승인 화면을 붙일 때: `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
+  loader 에 넣으면 링크에 마우스만 올려도 시작되므로, 승인 폼을 열 때 부른다.
 
 ### report feature — 현재 상태
 
