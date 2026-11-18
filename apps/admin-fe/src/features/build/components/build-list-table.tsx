@@ -9,12 +9,12 @@ const COLUMN_COUNT = 3;
 function BuildRow({ build }: { build: BuildSummary }) {
   const showStage = Boolean(build.stage) && build.status !== 'pending' && isRunningStatus(build.status);
   return (
-    <tr className="border-b last:border-b-0 hover:bg-muted/50">
+    <tr className="relative cursor-pointer border-b last:border-b-0 focus-within:bg-muted/50 hover:bg-muted/50">
       <td className="px-4 py-3">
         <Link
           to="/builds/$buildId"
           params={{ buildId: build.build_id }}
-          className="font-medium underline-offset-4 hover:underline"
+          className="font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
         >
           {build.title ?? build.common_id}
         </Link>
