@@ -1,10 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import type { ExamPackage } from '#domain/entity/exam/exam-package.entity.js';
 import type { ReportExamInfo } from '#domain/entity/report/report-exam-info.entity.js';
+import {
+  EXAM_PACKAGE_REPOSITORY,
+  type ExamPackageRepository,
+} from '#domain/repository/exam/exam-package.repository.js';
 import type { ReportExamInfoRepository } from '#domain/repository/report/report-exam-info.repository.js';
 
-import { ExamBuildLookup } from './exam-build-lookup.js';
+import { type ExamBuildSummary, ExamBuildLookup } from './exam-build-lookup.js';
 
 const DEFAULT_ASSISTANT_MODEL = 'gemini-3.8-flash';
 const ROLE_BY_TEMPLATE_KIND: ReadonlyMap<string, string> = new Map([
@@ -25,15 +30,36 @@ export class TypeOrmReportExamInfoRepository implements ReportExamInfoRepository
   constructor(
     private readonly builds: ExamBuildLookup,
     config: ConfigService,
+    @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
   ) {
     this.assistantModel = config.get<string>('GEMINI_MODEL', DEFAULT_ASSISTANT_MODEL);
   }
 
   async findByExamId(examId: string): Promise<ReportExamInfo | null> {
     const build = (await this.builds.loadIndex()).find(examId);
-    if (build === null) {
-      return null;
+    if (build === null || build.stageOneMinutes === 0) {
+      const exam = await this.packages.findById(examId).catch(() => null);
+      if (exam !== null) {
+        return this.fromPackage(exam);
+      }
     }
+    return build === null ? null : this.fromBuild(examId, build);
+  }
+
+  private fromPackage(exam: ExamPackage): ReportExamInfo {
+    return {
+      job: { postingId: '', company: '', title: roleOf(exam.workspace.templateRef) },
+      task: {
+        examId: exam.id,
+        title: exam.title,
+        stageOneMinutes: exam.stageOne.timeLimitMin,
+        stageTwoMinutes: exam.stageTwo.timeLimitMin,
+        assistantModel: this.assistantModel,
+      },
+    };
+  }
+
+  private fromBuild(examId: string, build: ExamBuildSummary): ReportExamInfo {
     return {
       job: { postingId: '', company: '', title: roleOf(build.templateRef) },
       task: {

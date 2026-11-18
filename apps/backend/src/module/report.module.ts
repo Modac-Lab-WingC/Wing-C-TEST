@@ -27,10 +27,12 @@ import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/sco
 import { ReportController } from '#presentation/controller/report/report.controller.js';
 
 import { EvaluationModule } from '#module/evaluation.module.js';
+import { ExamModule } from '#module/exam.module.js';
 
 @Module({
   imports: [
     EvaluationModule,
+    ExamModule,
     TypeOrmModule.forFeature([
       ReportDisplayNumberOrmEntity,
       ExamTaskBuildOrmEntity,

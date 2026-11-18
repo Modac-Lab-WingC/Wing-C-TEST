@@ -4,6 +4,7 @@ import { problemDocumentOf } from '#application/service/exam/problem-view.js';
 import { ScoringExamContextLoader } from '#application/service/scoring/scoring-exam-context.js';
 import { ScoringSourceReader } from '#application/service/scoring/scoring-source-reader.js';
 import { ReportSessionNotFoundError } from '#domain/entity/report/report-session-not-found.error.js';
+import { distinctTraps } from '#domain/model/exam/distinct-traps.js';
 import { buildReportTimeline } from '#domain/model/report/report-timeline.js';
 import type { ScoringInput } from '#domain/model/scoring/scoring-input.js';
 import {
@@ -38,7 +39,7 @@ export class ScoringInputCollector {
         maxMaterialRequests: exam.stageTwo.maxMaterialRequests,
         materials: exam.stageTwo.materials.map(({ id, title }) => ({ id, title })),
       },
-      traps: exam.evaluationTraps,
+      traps: distinctTraps(exam.evaluationTraps),
       assistantMode: exam.assistantMode,
       changedFiles: await this.sources.changedFiles(sessionId, exam),
     };
