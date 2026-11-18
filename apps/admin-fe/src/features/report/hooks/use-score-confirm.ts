@@ -1,5 +1,7 @@
+import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { confirmScores } from '@/features/report/api/get-reports';
 import type { CandidateReport, ConfirmedScore, RubricScore } from '@/features/report/types/report';
 
 export interface ScoreDraft {
@@ -17,14 +19,14 @@ const MISSING_REASON_NOTICE: ConfirmNotice = {
   text: 'AI 점수와 다르게 고른 역량에는 수정 사유를 적어 주세요.',
 };
 
-const SAVED_NOTICE: ConfirmNotice = {
-  kind: 'info',
-  text: '확정했습니다. 지금은 화면에만 반영되고, 서버를 연결하면 저장됩니다.',
+const NOT_SCORED_NOTICE: ConfirmNotice = {
+  kind: 'error',
+  text: 'AI 채점 결과가 없어 확정할 수 없습니다.',
 };
 
-const RESCORE_NOTICE: ConfirmNotice = {
+const SAVED_NOTICE: ConfirmNotice = {
   kind: 'info',
-  text: '다시 채점은 서버를 연결한 뒤에 동작합니다.',
+  text: '확정 점수를 저장했습니다.',
 };
 
 function draftFor(criterion: RubricScore, confirmedScores: ConfirmedScore[] | null): ScoreDraft {
@@ -43,6 +45,7 @@ function needsReason(criterion: RubricScore, draft: ScoreDraft | undefined): boo
 }
 
 export function useScoreConfirm(report: CandidateReport) {
+  const router = useRouter();
   const criteria = [...report.resultScores, ...report.processScores];
   const [drafts, setDrafts] = useState<Record<string, ScoreDraft | undefined>>(() =>
     Object.fromEntries(
@@ -51,6 +54,7 @@ export function useScoreConfirm(report: CandidateReport) {
   );
   const [missingReasonIds, setMissingReasonIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<ConfirmNotice | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const updateDraft = (criterionId: string, patch: Partial<ScoreDraft>) => {
     setDrafts((previous) => {
@@ -61,17 +65,47 @@ export function useScoreConfirm(report: CandidateReport) {
     setNotice(null);
   };
 
-  const confirm = () => {
+  const save = async (scoringVersion: number) => {
+    setIsSaving(true);
+    try {
+      await confirmScores(report.sessionId, {
+        scoringVersion,
+        scores: report.processScores.map((criterion) => ({
+          criterionId: criterion.criterionId,
+          score: drafts[criterion.criterionId]?.score ?? null,
+          editReason: drafts[criterion.criterionId]?.editReason ?? '',
+        })),
+      });
+      setNotice(SAVED_NOTICE);
+      await router.invalidate();
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const checkReady = (): boolean => {
     const missing = criteria
       .filter((criterion) => needsReason(criterion, drafts[criterion.criterionId]))
       .map((criterion) => criterion.criterionId);
     setMissingReasonIds(missing);
-    setNotice(missing.length > 0 ? MISSING_REASON_NOTICE : SAVED_NOTICE);
+    if (missing.length > 0) {
+      setNotice(MISSING_REASON_NOTICE);
+      return false;
+    }
+    if (report.aiScoring?.status !== 'scored') {
+      setNotice(NOT_SCORED_NOTICE);
+      return false;
+    }
+    return true;
   };
 
-  const requestRescore = () => {
-    setNotice(RESCORE_NOTICE);
+  const confirm = async () => {
+    if (report.aiScoring?.status === 'scored') {
+      await save(report.aiScoring.version);
+    }
   };
 
-  return { criteria, drafts, missingReasonIds, notice, updateDraft, confirm, requestRescore };
+  return { criteria, drafts, missingReasonIds, notice, isSaving, updateDraft, checkReady, confirm };
 }

@@ -17,6 +17,8 @@ import {
   type ReflectionQuestionRepository,
 } from '#domain/repository/exam/reflection-question.repository.js';
 
+import { ProcessScoringService } from '#application/service/scoring/process-scoring.service.js';
+
 import { ReflectionSourceLoader } from './reflection-source.js';
 import { ReflectionWriter } from './reflection-writer.js';
 
@@ -53,6 +55,7 @@ export class ReflectionService {
     private readonly sources: ReflectionSourceLoader,
     private readonly writer: ReflectionWriter,
     @Inject(REFLECTION_QUESTION_REPOSITORY) private readonly questions: ReflectionQuestionRepository,
+    private readonly scoring: ProcessScoringService,
   ) {}
 
   startGeneration(sessionId: string): void {
@@ -94,6 +97,7 @@ export class ReflectionService {
     const questions = await this.questions.list(sessionId);
     if (needsReflectionCompletion(session, questions)) {
       await this.questions.complete(sessionId, new Date());
+      this.scoring.start(sessionId);
     }
     return this.view(sessionId);
   }

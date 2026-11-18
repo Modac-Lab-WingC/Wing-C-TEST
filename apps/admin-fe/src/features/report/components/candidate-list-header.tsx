@@ -26,12 +26,30 @@ export function CandidateListHeader({ columns, sort, onToggleSort }: CandidateLi
           직무 · 문제
         </th>
         <SortableHeader label="상태" sortKey="status" sort={sort} onToggle={onToggleSort} rowSpan={HEADER_ROW_SPAN} />
-        <th colSpan={columns.result.length} className="border-l px-2 pt-2 text-center font-medium">
-          결과 평가
-        </th>
-        <th colSpan={columns.process.length} className="border-l px-2 pt-2 text-center font-medium">
-          과정 평가
-        </th>
+        <SortableHeader
+          label="결과 점수"
+          sortKey="resultTotal"
+          sort={sort}
+          onToggle={onToggleSort}
+          rowSpan={HEADER_ROW_SPAN}
+        />
+        <SortableHeader
+          label="과정 총점"
+          sortKey="processTotal"
+          sort={sort}
+          onToggle={onToggleSort}
+          rowSpan={HEADER_ROW_SPAN}
+        />
+        {columns.result.length > 0 && (
+          <th colSpan={columns.result.length} className="border-l px-2 pt-2 text-center font-medium">
+            결과 평가
+          </th>
+        )}
+        {columns.process.length > 0 && (
+          <th colSpan={columns.process.length} className="border-l px-2 pt-2 text-center font-medium">
+            과정 평가
+          </th>
+        )}
         <th rowSpan={HEADER_ROW_SPAN} className="border-l px-4 py-2 font-medium">
           점수
         </th>

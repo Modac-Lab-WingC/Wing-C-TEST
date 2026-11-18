@@ -2,7 +2,7 @@ import type { ReportStatus } from '@/features/report/types/report';
 
 export type CriterionSortKey = `criterion:${string}`;
 
-export type SortKey = 'displayId' | 'status' | CriterionSortKey;
+export type SortKey = 'displayId' | 'status' | 'resultTotal' | 'processTotal' | CriterionSortKey;
 
 export type SortDirection = 'asc' | 'desc';
 

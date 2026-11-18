@@ -1,4 +1,5 @@
 import { cn } from '@wing/ui/lib/utils';
+import type { ReactNode } from 'react';
 
 import { EvidenceChips } from '@/features/report/components/evidence-chips';
 import { ReportSection } from '@/features/report/components/report-section';
@@ -10,9 +11,10 @@ interface RubricScoreSectionProps {
   source: string;
   scores: RubricScore[];
   timeline: TimelineEvent[];
+  summary?: ReactNode;
 }
 
-export function RubricScoreSection({ title, source, scores, timeline }: RubricScoreSectionProps) {
+export function RubricScoreSection({ title, source, scores, timeline, summary }: RubricScoreSectionProps) {
   if (scores.length === 0) {
     return (
       <ReportSection title={title} source={source} isAssumption>
@@ -22,6 +24,7 @@ export function RubricScoreSection({ title, source, scores, timeline }: RubricSc
   }
   return (
     <ReportSection title={title} source={source} isAssumption>
+      {summary}
       <ul className="divide-y">
         {scores.map((score) => (
           <li

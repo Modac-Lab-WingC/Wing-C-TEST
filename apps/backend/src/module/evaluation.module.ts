@@ -33,5 +33,6 @@ import { EvaluationController } from '#presentation/controller/evaluation/evalua
     { provide: CASE_CATALOG_READER, useClass: ResolvingCaseCatalogReader },
     EvaluationService,
   ],
+  exports: [EvaluationService],
 })
 export class EvaluationModule {}
