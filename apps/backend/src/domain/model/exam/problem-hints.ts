@@ -26,16 +26,20 @@ export function hintQuestionText(topic: string): string {
   return `힌트: ${topic}`;
 }
 
+export function receivedFactIds(session: ExamSession, facts: readonly ClarificationItem[]): Set<string> {
+  const received = session.questions.map((record) => compact(record.answer));
+  return new Set(
+    facts.filter((fact) => received.some((answer) => answer.includes(compact(fact.answer)))).map((fact) => fact.id),
+  );
+}
+
 export function hintableFacts(session: ExamSession, facts: readonly ClarificationItem[]): ClarificationItem[] {
   const hinted = new Set(
     session.questions.filter((record) => record.topicId === HINT_TOPIC_ID).map((record) => record.question),
   );
-  const received = session.questions.map((record) => compact(record.answer));
+  const received = receivedFactIds(session, facts);
   return facts.filter(
-    (fact) =>
-      fact.answerHint !== null &&
-      !hinted.has(hintQuestionText(fact.topic)) &&
-      !received.some((answer) => answer.includes(compact(fact.answer))),
+    (fact) => fact.answerHint !== null && !hinted.has(hintQuestionText(fact.topic)) && !received.has(fact.id),
   );
 }
 

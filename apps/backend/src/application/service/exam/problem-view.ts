@@ -7,9 +7,12 @@ import {
   type DiscoverableSection,
   parseProblemDocument,
   type ProblemDocument,
+  type ProblemUnit,
   type VisibleSection,
 } from '#domain/model/exam/problem-document.js';
+import { receivedFactIds } from '#domain/model/exam/problem-hints.js';
 import { isPublicCheckReport, maskPublicCheckReport } from '#domain/model/exam/public-check-mask.js';
+import { normalizeHeading } from '#domain/model/exam/readme-outline.js';
 import type { PublicCheckReport, PublicCheckReportView } from '#domain/model/exam/test-report.js';
 
 export interface RevealedUnitView {
@@ -42,8 +45,34 @@ export function blockedItemIdsOf(exam: ExamPackage): string[] {
   return referenceableItemIds(exam.stageOne, problemDocumentOf(exam));
 }
 
+const REQUIREMENT_SECTION = '요구 사항';
+
+interface FactUnit {
+  readonly factId: string;
+  readonly unit: ProblemUnit;
+}
+
+function factUnits(exam: ExamPackage, document: ProblemDocument): FactUnit[] {
+  const target = normalizeHeading(REQUIREMENT_SECTION);
+  if (document.discoverable.some((section) => normalizeHeading(section.title) === target)) {
+    return [];
+  }
+  return exam.stageOne.facts.map((fact, index) => ({
+    factId: fact.id,
+    unit: { id: `req-${String(index + 1)}`, section: REQUIREMENT_SECTION, title: fact.topic, markdown: fact.answer },
+  }));
+}
+
 export function discoverableSectionsOf(exam: ExamPackage): readonly DiscoverableSection[] {
-  return problemDocumentOf(exam).discoverable;
+  const document = problemDocumentOf(exam);
+  const units = factUnits(exam, document).map((item) => item.unit);
+  return units.length === 0 ? document.discoverable : [{ title: REQUIREMENT_SECTION, units }, ...document.discoverable];
+}
+
+export function lockableUnitIdsOf(exam: ExamPackage, answeredIds: readonly string[]): string[] {
+  const byFact = new Map(factUnits(exam, problemDocumentOf(exam)).map((item) => [item.factId, item.unit.id]));
+  const lockable = new Set(discoverableSectionsOf(exam).flatMap((section) => section.units.map((unit) => unit.id)));
+  return [...new Set(answeredIds.map((id) => byFact.get(id) ?? id).filter((id) => lockable.has(id)))];
 }
 
 function revealedAtById(session: ExamSession): Map<string, string> {
@@ -80,8 +109,12 @@ export function knownProblemMarkdown(problem: ProblemView): string {
 }
 
 export function maskReport(report: PublicCheckReport, exam: ExamPackage, session: ExamSession): PublicCheckReportView {
-  const revealed = new Set(session.revealedUnits.map((record) => record.unitId));
-  return maskPublicCheckReport(report, acceptanceUnits(problemDocumentOf(exam)), revealed);
+  return maskPublicCheckReport(report, {
+    acceptance: acceptanceUnits(problemDocumentOf(exam)),
+    revealedUnitIds: new Set(session.revealedUnits.map((record) => record.unitId)),
+    coverage: exam.acceptanceCoverage,
+    receivedFactIds: receivedFactIds(session, exam.stageOne.facts),
+  });
 }
 
 export function maskLastCheck(exam: ExamPackage, session: ExamSession): LastCheckRecord | null {
