@@ -79,6 +79,8 @@ export interface AiScoringMeta {
 }
 
 export interface FollowUp {
+  position: number;
+  label: string;
   question: string;
   answer: string | null;
   evidenceIds: string[];

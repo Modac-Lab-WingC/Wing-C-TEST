@@ -38,8 +38,16 @@ export interface ReportActivityRecord {
   readonly tag: ReportEventTag | null;
 }
 
+export interface ReportFollowUpRecord {
+  readonly position: number;
+  readonly kind: string;
+  readonly question: string;
+  readonly answer: string | null;
+}
+
 export interface ReportSessionRecords {
   readonly session: ReportSessionRecord;
   readonly submissions: readonly ReportSubmissionRecord[];
   readonly activities: readonly ReportActivityRecord[];
+  readonly followUps: readonly ReportFollowUpRecord[];
 }

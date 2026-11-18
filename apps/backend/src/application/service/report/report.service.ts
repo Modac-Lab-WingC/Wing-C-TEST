@@ -55,7 +55,7 @@ export class ReportService {
     };
     const summary = await this.toSummary(records.session, context);
     const result = await this.scoreReader.finalSubmission(sessionId);
-    return { ...summary, timeline: buildReportTimeline(records), result };
+    return { ...summary, timeline: buildReportTimeline(records), followUps: records.followUps, result };
   }
 
   private async loadDisplayIds(sessions: readonly ReportSessionRecord[]): Promise<ReadonlyMap<string, string>> {

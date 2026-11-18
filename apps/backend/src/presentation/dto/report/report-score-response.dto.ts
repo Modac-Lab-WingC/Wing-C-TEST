@@ -28,6 +28,8 @@ export interface AiScoringResponse {
 }
 
 export interface FollowUpResponse {
+  position: number;
+  label: string;
   question: string;
   answer: string | null;
   evidenceIds: string[];

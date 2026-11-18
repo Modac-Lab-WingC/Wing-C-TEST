@@ -12,6 +12,7 @@ import type {
   RubricScoreResponse,
   SummaryScoreResponse,
 } from '#presentation/dto/report/report-score-response.dto.js';
+import { toFollowUps } from '#presentation/dto/report/report-follow-up-response.dto.js';
 import {
   type ResultEvaluationResponse,
   resultScoreOf,
@@ -122,7 +123,7 @@ export function toCandidateReportResponse(view: CandidateReportView): CandidateR
     submissions: view.timeline.submissions.map(toSubmissionResponse),
     resultScores: [],
     ...toProcessScoringResponse(view.scoring, view.confirmation),
-    followUps: [],
+    followUps: toFollowUps(view.followUps, view.timeline.events),
     timeline: view.timeline.events.map((event) => toTimelineEventResponse(event, summaries)),
     resultEvaluation: toResultEvaluation(view.result),
   };
