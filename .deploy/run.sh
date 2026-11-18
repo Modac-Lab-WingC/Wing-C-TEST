@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 POD="${WING_POD:-wing}"
 BIND="${WING_BIND:-127.0.0.1:8080}"
 STATE="${WING_STATE:-$HOME/.config/wing}"
+RUN_ENV="$STATE/run.env"
+if [[ -f "$RUN_ENV" ]]; then
+  source "$RUN_ENV"
+fi
 MYSQL_IMAGE="${WING_MYSQL_IMAGE:-docker.io/library/mysql:8.4}"
 TAG="${WING_TAG:-$(git rev-parse --short HEAD)}"
 
@@ -18,6 +22,7 @@ PREVIEW_PORTS="${WING_PREVIEW_PORTS:-20000-20019}"
 DEFAULT_PREVIEW_URL_TEMPLATE='https://p{port}.<서버 IP 대시 표기>.sslip.io:8443'
 PREVIEW_URL_TEMPLATE="${WING_PREVIEW_URL_TEMPLATE:-$DEFAULT_PREVIEW_URL_TEMPLATE}"
 TASK_API_PUBLIC_URL="${WING_TASK_API_URL:-https://<운영 서버 IP>}"
+BUILDER_IMAGES_DIR="${WING_BUILDER_IMAGES_DIR:-}"
 
 wait_healthy() {
   local name="$1" tries="$2"
@@ -62,6 +67,22 @@ fi
 }
 install -d -m 700 "$EXAM_ROOT" "$EXAM_ROOT/exam-packages" "$EXAM_ROOT/exam-data"
 
+if [[ -n "$BUILDER_IMAGES_DIR" ]]; then
+  [[ -d "$BUILDER_IMAGES_DIR" && -r "$BUILDER_IMAGES_DIR" ]] || {
+    echo "builder 묶음 폴더를 읽을 수 없습니다: $BUILDER_IMAGES_DIR" >&2
+    exit 1
+  }
+  grep -q '^TASK_API_BASE_URL=.' "$BACKEND_ENV" || {
+    echo "WING_BUILDER_IMAGES_DIR 는 Task API 모드에서만 씁니다 — $BACKEND_ENV 에 TASK_API_BASE_URL 을 넣으세요" >&2
+    exit 1
+  }
+  PACKAGES_DIR="$BUILDER_IMAGES_DIR"
+  PACKAGE_ARGS=(-e EXAM_PACKAGES_REQUIRE_DONE=false)
+else
+  PACKAGES_DIR="$EXAM_ROOT/exam-packages"
+  PACKAGE_ARGS=()
+fi
+
 podman build -f .deploy/Dockerfile --target backend --build-arg VITE_TASK_API_BASE_URL="$TASK_API_PUBLIC_URL" -t "$BACKEND_IMAGE" .
 podman build -f .deploy/Dockerfile --target web --build-arg VITE_TASK_API_BASE_URL="$TASK_API_PUBLIC_URL" -t "$WEB_IMAGE" .
 
@@ -83,9 +104,10 @@ replace_container wing-backend \
   --env-file "$BACKEND_ENV" \
   -v "$ENGINE_SOCKET:/run/podman.sock" \
   -e DOCKER_HOST=unix:///run/podman.sock \
-  -v "$EXAM_ROOT/exam-packages:$EXAM_ROOT/exam-packages:ro" \
+  -v "$PACKAGES_DIR:$PACKAGES_DIR:ro" \
   -v "$EXAM_ROOT/exam-data:$EXAM_ROOT/exam-data" \
-  -e EXAM_PACKAGES_DIR="$EXAM_ROOT/exam-packages" \
+  -e EXAM_PACKAGES_DIR="$PACKAGES_DIR" \
+  "${PACKAGE_ARGS[@]}" \
   -e EXAM_DATA_DIR="$EXAM_ROOT/exam-data" \
   -e EXAM_PREVIEW_PORTS="$PREVIEW_PORTS" \
   -e EXAM_PREVIEW_URL_TEMPLATE="$PREVIEW_URL_TEMPLATE" \

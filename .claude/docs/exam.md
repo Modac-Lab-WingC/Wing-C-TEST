@@ -223,7 +223,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
   - `availability`: 그 빌드의 전달 폴더에 `candidate/`·`grader/` 가 모두 `.done` 을 갖고, 각 `SHA256SUMS` 의 파일이 해시와 맞으면 `ready`, 아니면 `preparing`
     (`infrastructure/exam/delivery-verifier.ts`). `eval_kit/` 은 없어도 된다. 해시는 경로+크기+mtime 키로 메모리에 기억해 같은 파일을 다시 읽지 않는다.
     `EXAM_PACKAGES_REQUIRE_DONE=false` 면 `.done` 없이 해시만 본다(옛 dev 폴더 `ct-a7f2e982833d-r1` 용).
-  - 폴더 찾기(`delivery-folder-locator.ts`, `task-build-delivery.ts`): 이름이 `<common_id>-r` 로 시작하는 폴더가 하나라도 있을 때만
+  - 폴더 찾기(`delivery-folder-locator.ts`, `task-build-delivery.ts`): 이름이 `<common_id>-r`(SFTP·`/pull`) 또는 `<common_id>-b`(task-builder 묶음 폴더 `<build_id>`) 로 시작하는 폴더가 하나라도 있을 때만
     `GET /builds/{id}/artifacts` 를 한 번 불러 candidate 이미지 sha256 을 캐시에 저장하고, 그 해시가 `*/candidate/SHA256SUMS` 에 있는 폴더를 쓴다.
     해시가 맞는 폴더만 쓴다(이름만 비슷한 다른 빌드 폴더로 대신하지 않는다). 폴더가 없는 빌드는 API 를 더 부르지 않고 `preparing`. 로컬에 손으로 넣은 묶음은 두지 않고, `/pull` 로 받은 `<common_id>-rb<seq>` 폴더만 쓴다(`EXAM_PACKAGES_REQUIRE_DONE=true`).
   - `POST /api/exams/:id/sessions` 가 `preparing` 이면 400 `exam_rule_violation` "아직 응시 환경이 준비되지 않은 과제입니다." (`domain/model/exam/exam-availability.ts`).

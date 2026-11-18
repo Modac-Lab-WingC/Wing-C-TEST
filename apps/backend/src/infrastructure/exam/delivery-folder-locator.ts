@@ -26,8 +26,14 @@ async function readCandidateSums(root: string): Promise<Set<string>> {
   }
 }
 
+const DELIVERY_FOLDER_SUFFIXES = ['-r', '-b'] as const;
+
 function namedFolders(folders: readonly DeliveryFolder[], commonId: string): DeliveryFolder[] {
-  return commonId === '' ? [] : folders.filter((folder) => folder.name.startsWith(`${commonId}-r`));
+  if (commonId === '') {
+    return [];
+  }
+  const prefixes = DELIVERY_FOLDER_SUFFIXES.map((suffix) => `${commonId}${suffix}`);
+  return folders.filter((folder) => prefixes.some((prefix) => folder.name.startsWith(prefix)));
 }
 
 @Injectable()
