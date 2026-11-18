@@ -12,7 +12,7 @@ const NAV_ITEMS = [
 export function AppLayout() {
   return (
     <div className="min-h-svh">
-      <header className="border-b">
+      <header className="border-b print:hidden">
         <nav className="mx-auto flex max-w-5xl items-center gap-6 p-4 text-sm">
           <span className="font-semibold">{APP_NAME}</span>
           {NAV_ITEMS.map((item) => (
@@ -29,7 +29,11 @@ export function AppLayout() {
       </header>
       <Outlet />
       {/* ! 개발 서버에서만 보인다. 운영 빌드에서는 TanStack 이 no-op 으로 바꾼다. */}
-      {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
+      {import.meta.env.DEV && (
+        <div className="print:hidden">
+          <TanStackRouterDevtools position="bottom-right" />
+        </div>
+      )}
     </div>
   );
 }
