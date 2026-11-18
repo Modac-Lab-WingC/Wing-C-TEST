@@ -47,6 +47,7 @@ export class DockerSandbox {
         const attached = await runDocker(['start', '-a', name], spec.timeoutMs);
         const result = await this.settle(name, attached);
         const outDir = join(stage, 'out');
+        await mkdir(outDir, { recursive: true });
         await runDocker(['cp', `${name}:${OUTPUT_DIR}/.`, outDir], COPY_TIMEOUT_MS);
         return await read({ ...result, outDir });
       } finally {
