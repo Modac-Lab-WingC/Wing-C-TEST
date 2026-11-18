@@ -56,15 +56,17 @@ export function CandidateListTable({ columns, rows, sort, onToggleSort }: Candid
           )}
           {rows.map((summary) => (
             <tr key={summary.sessionId} className="border-b last:border-b-0 hover:bg-muted/50">
-              <td className="px-4 py-3 font-medium">
+              <td className="px-4 py-3">
                 <Link
                   to="/candidates/$sessionId"
                   params={{ sessionId: summary.sessionId }}
-                  className="underline-offset-4 hover:underline"
+                  className="flex flex-col gap-1 underline-offset-4 hover:underline"
                 >
-                  {summary.displayId}
+                  <span className="text-sm font-semibold break-all text-foreground">{summary.candidateId}</span>
+                  <span className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                    {summary.displayId}
+                  </span>
                 </Link>
-                <div className="text-xs font-normal break-all text-muted-foreground">{summary.candidateId}</div>
               </td>
               <td className="px-4 py-3">
                 <div>{summary.jobTitle}</div>
