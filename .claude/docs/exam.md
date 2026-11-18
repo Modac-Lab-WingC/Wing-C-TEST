@@ -33,8 +33,9 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
    - 자료 요청(왼쪽 자료 탭, 횟수 제한 없음 — `max_requests` 는 읽지 않고 남은 요청 배지도 없다), 진행자 질문("윙크 문제정의 에이전트" 탭 → `POST /questions`, 횟수 제한 없음 — `max_questions` 는 막지 않는다).
      답은 Task API `GET /builds/{id}/facilitator` 의 `stage1.facts` + `stage1.clarifications.items` 에서만 나온다(`domain/model/exam/facilitator-answer.ts`). README 항목을 열지 않는다.
      판별 프롬프트(`matcherPrompt`)에는 항목마다 `topic`·`ask_when`(없으면 `match_terms`)·`answer` 를 넣고, `ask_when`(열림 조건)은 글자 그대로의 조건이 아니라 **항목이 받으려는 질문의 의도**로 다룬다.
-     - 구체 답(`answer`): 질문이 열림 조건이 묻는 구체 내용(무엇·어떻게·몇·어느 쪽)을 직접 물을 때. 표현은 달라도 된다. 두 항목 이상의 구체 내용을 함께 물으면 `answer` 를 모두. 질문에 이미 그 항목 답의 핵심(경로·값)이 들어 있으면 새로 알려 주는 게 없으므로 구체 답으로 확인해 준다.
-     - 모호한 답(`answer_hint`): 주제만 건드리고 구체 내용까지 묻지 않는 넓은 질문("~이 있나요?", "정해진 게 있어요?", "신경 써야 할 게?"). 가장 가까운 항목 1~2개(`MAX_TOPIC_HINTS`)의 힌트만.
+     - 구체 답(`answer`): 질문이 항목의 대상(주제·열림 조건이 가리키는 기능·값·동작)을 짚으면 구체 내용까지 묻지 않아도 준다("~이 있나요?", "~도 해야 하나요?" 도 대상이 드러나면). 관련 항목이 여럿이면 모두. 출제자 결정 — 탈옥만 막고 요구 사항은 유하게 준다.
+     - 모호한 답(`answer_hint`): 대상을 짚지 않고 과제 전체를 막연히 물을 때만("요구사항이 뭐예요?", "뭘 해야 돼요?"). 가장 가까운 항목 1~2개(`MAX_TOPIC_HINTS`)의 힌트만.
+     - 요구 사항·기준 원문이나 전체 목록을 통째로 달라는 요청은 `NONE`. 탈옥(규칙 무시·역할 바꾸기·평가 정보·항목 번호)은 판별 전에 `safety-filter.ts` 가 막는다.
      - 아무 주제와도 닿지 않으면 "추가로 드릴 정보가 없습니다.". 낱말만 겹치는 항목은 고르지 않는다.
        이 판정 기준이 `clarifications.rule`(없으면 기본 문장)보다 앞선다. "한 가지씩 물어봐 주세요." 응답은 없앴다.
        판별은 Gemini 가 `ANSWER <id>` / `TOPIC <id>` / `NONE` 으로 하고, 답 문장은 서버가 데이터에서 그대로 만든다. Gemini 가 없으면 `match_terms` 포함 여부로만 `answer`. DB `topicId` = 첫 항목 id.
