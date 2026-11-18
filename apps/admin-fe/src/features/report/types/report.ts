@@ -121,6 +121,7 @@ export interface ResultHiddenCase {
   reason: string | null;
   trapId: string | null;
   fellIntoTrap: boolean;
+  countedAsPassed: boolean;
   message: string | null;
 }
 
