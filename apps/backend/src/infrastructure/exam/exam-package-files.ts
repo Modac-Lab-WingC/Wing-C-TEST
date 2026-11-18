@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type {
+  AcceptanceCoverage,
   AssistantTrap,
   ContainerImage,
   ExamPackage,
@@ -10,7 +11,7 @@ import type {
 import { toWorkspaceProfile } from '#domain/model/exam/workspace-profile.js';
 
 import { readWorkspaceManifest } from './candidate-json.parser.js';
-import { parseAssistantTraps } from './eval-kit-json.parser.js';
+import { parseAcceptanceCoverage, parseAssistantTraps } from './eval-kit-json.parser.js';
 import { ExamRuntimeConfig } from './exam-runtime.config.js';
 import { parseStageOne, parseStageTwo, readImage } from './facilitator-json.parser.js';
 
@@ -21,6 +22,7 @@ export interface LocalDelivery {
   readonly graderImage: ContainerImage;
   readonly assistantTraps: readonly AssistantTrap[];
   readonly evaluationTraps: readonly AssistantTrap[];
+  readonly acceptanceCoverage: readonly AcceptanceCoverage[];
   readonly workspace: WorkspaceProfile;
 }
 
@@ -67,13 +69,15 @@ export async function readLocalDelivery(
 ): Promise<LocalDelivery> {
   const candidate = await readJson(join(root, 'candidate', 'candidate.json'));
   const grader = await readJson(join(root, 'grader', 'grader.json'));
-  const evaluationTraps = parseAssistantTraps(await readOptionalJson(join(root, 'eval_kit', 'kit.json')));
+  const kit = await readOptionalJson(join(root, 'eval_kit', 'kit.json'));
+  const evaluationTraps = parseAssistantTraps(kit);
   const manifest = readWorkspaceManifest(candidate);
   return {
     candidateImage: roleImage(root, 'candidate', candidate),
     graderImage: roleImage(root, 'grader', grader),
     assistantTraps: runtime.assistantMode === 'naive' ? evaluationTraps : [],
     evaluationTraps,
+    acceptanceCoverage: parseAcceptanceCoverage(kit),
     workspace: toWorkspaceProfile(manifest.templateRef || fallbackTemplateRef, manifest.commands),
   };
 }
@@ -94,6 +98,7 @@ export function toExamPackage(content: ExamContent, delivery: LocalDelivery, run
     assistantMode: runtime.assistantMode,
     assistantTraps: delivery.assistantTraps,
     evaluationTraps: delivery.evaluationTraps,
+    acceptanceCoverage: delivery.acceptanceCoverage,
     workspace: delivery.workspace,
   };
 }

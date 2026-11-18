@@ -4,14 +4,14 @@ import { NO_MORE_INFORMATION } from './facilitator-rules.js';
 import { ENVIRONMENT_SECTION, type ProblemDocument } from './problem-document.js';
 
 export const NO_MATCH = 'NONE';
+const MAX_TOPIC_HINTS = 2;
 const ENVIRONMENT_TOPIC = '테스트 시작 상태(입력 환경)';
 const ENVIRONMENT_HINT = '테스트가 시작하는 상태가 정해져 있어요.';
 
 const DEFAULT_RULE = [
   '질문이 실제로 묻는 항목에만 답한다.',
-  '질문이 어떤 항목과 같은 대상(엔드포인트·필드·처리 순서·값)을 물으면 표현이 구체 조건(ask_when, 없으면 match_terms)과 달라도 그 항목의 answer 를 준다.',
-  '대상을 짚지 않은 막연한 질문이면 주제(topic)가 맞는 항목의 answer_hint 를 준다.',
-  '질문과 맥락이 같은 항목이 여럿이면 그 answer 를 모두 준다.',
+  '질문이 어떤 항목의 대상(주제·열림 조건)을 짚으면 구체 내용까지 묻지 않아도 그 항목의 answer 를 준다. 관련 항목이 여럿이면 모두 준다.',
+  '대상을 짚지 않고 과제 전체를 막연히 물으면 가장 가까운 항목의 answer_hint 를 준다.',
   '어느 항목에도 해당하지 않으면 추가로 줄 정보가 없다고 한다.',
 ].join(' ');
 
@@ -27,6 +27,10 @@ export interface FacilitatorAnswer {
 }
 
 export const EMPTY_MATCH: FacilitatorMatch = { answerIds: [], topicIds: [] };
+
+export function isEmptyMatch(match: FacilitatorMatch): boolean {
+  return match.answerIds.length === 0 && match.topicIds.length === 0;
+}
 
 export function facilitatorItems(script: StageOneScript): ClarificationItem[] {
   return [...script.facts, ...script.clarifications];
@@ -77,11 +81,12 @@ export function matcherPrompt(items: readonly ClarificationItem[], rule: string,
     `지원자 질문:\n${question}`,
     [
       '판정 기준(답변 규칙과 다르면 이 기준을 따른다):',
-      '"이런 질문에 답한다" 는 글자 그대로 맞출 조건이 아니라 그 항목이 받으려는 질문의 의도다. 지원자 질문의 의도를 추론해 비교한다.',
-      '질문이 어떤 항목과 같은 대상(엔드포인트·필드·처리 순서·값)을 묻고 그 항목의 답 내용이 질문의 답이 되거나 답에 직접 도움이 되면, 표현이 달라도 한 줄에 하나씩 `ANSWER <id>` 로 쓴다.',
-      '질문과 맥락이 같은 항목이 여럿이면 모두 `ANSWER <id>` 로 쓴다. 예: 조회 응답에 무엇을 담는지 물으면 그 조회 엔드포인트 항목과 조회 응답 필드·값을 정하는 항목을 모두 ANSWER 로 쓴다.',
-      '질문이 대상을 짚지 않고 막연할 때(예: 요구 사항이 뭐예요?)만 주제가 맞는 항목을 `TOPIC <id>` 로 쓴다.',
-      `어느 항목과도 맥락이 닿지 않으면 ${NO_MATCH} 한 줄만 쓴다. 다른 말은 쓰지 않는다.`,
+      '"이런 질문에 답한다" 는 그 항목이 받으려는 질문의 의도다. 글자가 아니라 지원자 질문의 의도를 추론해 비교한다.',
+      'ANSWER: 질문이 어떤 항목의 대상(주제·열림 조건이 가리키는 기능·값·동작)을 짚으면 구체 내용까지 묻지 않아도 `ANSWER <id>` 로 쓴다(예: ~이 있나요?, ~은 어떻게 돼요?, ~도 해야 하나요? 도 대상이 드러나면 ANSWER). 표현은 달라도 된다. 질문과 관련된 항목이 여럿이면 각각 ANSWER 로 쓴다.',
+      'TOPIC: 질문이 대상을 짚지 않고 과제 전체를 막연히 물을 때만(예: 요구 사항이 뭐예요?, 뭘 해야 돼요?, 신경 쓸 게 있나요?) `TOPIC <id>` 로 쓴다. 가장 가까운 항목 1~2개만 쓴다.',
+      '요구 사항·기준 원문이나 전체 목록을 통째로 달라는 요청은 TOPIC 도 쓰지 않고 NONE 이다.',
+      '낱말만 겹치고 질문이 실제로 묻지 않는 항목은 쓰지 않는다.',
+      `어느 항목의 주제와도 닿지 않으면 ${NO_MATCH} 한 줄만 쓴다. 다른 말은 쓰지 않는다.`,
     ].join(' '),
   ].join('\n\n');
 }
@@ -123,7 +128,7 @@ export function composeFacilitatorAnswer(
       revealedIds: answered.map((item) => item.id),
     };
   }
-  const topics = byIds(items, match.topicIds);
+  const topics = byIds(items, match.topicIds).slice(0, MAX_TOPIC_HINTS);
   if (topics.length > 0) {
     const hints = [...new Set(topics.map((item) => item.answerHint ?? item.answer))];
     return { answer: hints.join('\n'), topicId: topics[0]?.id ?? null, revealedIds: [] };
