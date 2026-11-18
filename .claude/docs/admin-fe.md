@@ -75,6 +75,7 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 최근 실행: Task API `GET /runs`(limit 없이 전부, 최근 시작 순, 모든 승인자 공용)를 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
   기본 보기는 회사별이다 — 응답의 `company_id` 로 묶고(Task API 가 공백·법인 표기를 빼고 맞춘 값, 온톨로지에 없는 회사도 id 가 생김) `company` 를 제목으로,
   `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
+  회사 묶음 안과 회사 화면에서는 공고 이름 앞의 회사 이름을 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
   (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).

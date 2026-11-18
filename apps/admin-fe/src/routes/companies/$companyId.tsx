@@ -37,7 +37,7 @@ function RouteComponent() {
         title={`명세 실행 ${String(runs.rows.length)}건`}
         aside={awaiting > 0 ? `승인 대기 ${String(awaiting)}건` : undefined}
       >
-        <RunRows data={runs} />
+        <RunRows data={runs} hideCompany />
       </PageSection>
       <PageSection
         id="company-builds"
