@@ -19,13 +19,16 @@ export function ReportHeader({ report }: ReportHeaderProps) {
   return (
     <section className="rounded-xl border bg-card p-5 text-card-foreground">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold">{report.displayId}</h1>
-        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-          {STATUS_LABEL[report.status]}
+        <h1 className="text-2xl font-semibold break-all">{report.candidateId}</h1>
+        <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-medium text-secondary-foreground">
+          {report.displayId}
         </span>
-        <span className="text-base font-medium break-all">{report.candidateId}</span>
+        <span className="rounded-md border px-2 py-0.5 text-sm">{STATUS_LABEL[report.status]}</span>
       </div>
-      <p className="mt-1 text-xs break-all text-muted-foreground">세션 ID {report.sessionId}</p>
+      <dl className="mt-3 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">세션 ID</dt>
+        <dd className="font-mono text-xs break-all">{report.sessionId}</dd>
+      </dl>
       <p className="mt-2 text-sm text-muted-foreground">
         {job.company} · {job.title}
       </p>
