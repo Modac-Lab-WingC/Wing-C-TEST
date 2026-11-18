@@ -1,14 +1,15 @@
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@wing/ui/components/dialog';
+import { Button } from '@wing/ui/components/button';
 import { Skeleton } from '@wing/ui/components/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { type ReactNode, useState } from 'react';
 
 import { getBuildFacilitator, getBuildReadme } from '@/features/build/api/get-builds';
-import { Placeholder } from '@/shared/ui/page-section';
 import { FacilitatorViewBlock } from '@/features/build/components/facilitator-view';
+import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { ReadmeView } from '@/features/build/types/build';
 import { type AsyncResource, useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { MarkdownView } from '@/shared/ui/markdown-view';
+import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
 type ProblemTab = 'readme' | 'full' | 'facilitator';
 
@@ -52,50 +53,64 @@ function FullReadme({ readme }: { readme: ReadmeView }) {
   );
 }
 
-interface ProblemDialogProps {
+interface ProblemSectionProps {
   buildId: string;
-  title: string;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onToggle: (open: boolean) => void;
 }
 
-export function ProblemDialog({ buildId, title, open, onOpenChange }: ProblemDialogProps) {
+export function ProblemSection({ buildId, open, onToggle }: ProblemSectionProps) {
   const [tab, setTab] = useState<ProblemTab>('readme');
   const readme = useAsyncResource(open ? `readme:${buildId}` : null, (signal) => getBuildReadme(buildId, signal));
   const facilitator = useAsyncResource(open && tab === 'facilitator' ? `facilitator:${buildId}` : null, (signal) =>
     getBuildFacilitator(buildId, signal),
   );
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85svh] flex-col gap-4 sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>지원자가 받는 과제 설명과 진행자 보기. 숨은 칸은 내려오지 않습니다.</DialogDescription>
-        </DialogHeader>
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            if (isProblemTab(value)) {
-              setTab(value);
-            }
+    <PageSection
+      id={BUILD_SECTION_IDS.problem}
+      title="문제"
+      aside="지원자가 받는 과제 설명 · 원래 판 · 진행자 보기 (숨은 칸은 내려오지 않습니다)"
+    >
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            onToggle(!open);
           }}
         >
-          <TabsList>
-            <TabsTrigger value="readme">지원자 과제 설명</TabsTrigger>
-            {(tab === 'full' || readme.data?.full) && <TabsTrigger value="full">원래 판 (README.full.md)</TabsTrigger>}
-            <TabsTrigger value="facilitator">진행자 보기</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          {tab === 'facilitator' ? (
-            <Loading resource={facilitator}>{(view) => <FacilitatorViewBlock view={view} />}</Loading>
-          ) : (
-            <Loading resource={readme}>
-              {(view) => (tab === 'full' ? <FullReadme readme={view} /> : <MarkdownView source={view.content} />)}
-            </Loading>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+          {open ? '접기' : '펼쳐 보기'}
+        </Button>
+      </div>
+      {open && (
+        <>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              if (isProblemTab(value)) {
+                setTab(value);
+              }
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="readme">지원자 과제 설명</TabsTrigger>
+              {(tab === 'full' || readme.data?.full) && (
+                <TabsTrigger value="full">원래 판 (README.full.md)</TabsTrigger>
+              )}
+              <TabsTrigger value="facilitator">진행자 보기</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <div className="max-h-[70svh] overflow-y-auto rounded-lg border p-4">
+            {tab === 'facilitator' ? (
+              <Loading resource={facilitator}>{(view) => <FacilitatorViewBlock view={view} />}</Loading>
+            ) : (
+              <Loading resource={readme}>
+                {(view) => (tab === 'full' ? <FullReadme readme={view} /> : <MarkdownView source={view.content} />)}
+              </Loading>
+            )}
+          </div>
+        </>
+      )}
+    </PageSection>
   );
 }

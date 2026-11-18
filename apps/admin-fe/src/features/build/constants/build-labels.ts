@@ -4,7 +4,7 @@ export const BUILD_STATUS_LABEL: Record<BuildStatus, string> = {
   pending: '대기',
   generating: '생성 중',
   verifying: '검증 중',
-  review: '검토',
+  review: '검토 대기',
   approved: '승인',
   published: '전달됨',
   failed: '실패',
@@ -21,7 +21,7 @@ interface StatusFilterOption {
 
 export const BUILD_STATUS_FILTERS: readonly StatusFilterOption[] = [
   { value: null, label: '전체' },
-  { value: 'review', label: '검토' },
+  { value: 'review', label: '검토 대기' },
   { value: 'approved', label: '승인' },
   { value: 'failed', label: '실패' },
 ];
@@ -51,6 +51,7 @@ export const BUILD_SECTION_IDS = {
   cases: 'build-cases',
   flags: 'build-flags',
   decision: 'build-decision',
+  problem: 'build-problem',
   artifacts: 'build-artifacts',
   deliveries: 'build-deliveries',
 } as const;

@@ -6,18 +6,25 @@ import { CopyButton } from '@/shared/ui/copy-button';
 
 const IMAGE_ID_PREVIEW_LENGTH = 19;
 
+function artifactSummary(artifact: ArtifactView): string {
+  const total = artifact.files.reduce((sum, file) => sum + file.size_bytes, 0);
+  return `파일 ${String(artifact.files.length)}개 · ${formatBytes(total)} · ${formatDateTime(artifact.created_at)}`;
+}
+
 function ArtifactCard({ artifact }: { artifact: ArtifactView }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-sm font-semibold">{ARTIFACT_ROLE_LABEL[artifact.role]}</h3>
+    <details className="flex flex-col gap-2 rounded-lg border px-3 py-2">
+      <summary className="cursor-pointer text-sm">
+        <span className="font-semibold">{ARTIFACT_ROLE_LABEL[artifact.role]}</span>{' '}
+        <span className="text-xs text-muted-foreground">{artifactSummary(artifact)}</span>
+      </summary>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {artifact.image_id && (
           <span className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
             image_id {artifact.image_id.slice(0, IMAGE_ID_PREVIEW_LENGTH)}…
             <CopyButton value={artifact.image_id} />
           </span>
         )}
-        <span className="text-xs text-muted-foreground">{formatDateTime(artifact.created_at)}</span>
       </div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
@@ -44,7 +51,7 @@ function ArtifactCard({ artifact }: { artifact: ArtifactView }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </details>
   );
 }
 

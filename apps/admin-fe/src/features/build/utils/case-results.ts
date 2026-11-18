@@ -1,9 +1,11 @@
-import type { BuildCases, CaseResult, CaseView } from '@/features/build/types/build';
+import type { AcceptanceView, BuildCases, CaseResult, CaseView } from '@/features/build/types/build';
 import { mustFailHidden, sortTargets, targetKindOf } from '@/features/build/utils/verify-targets';
 
 export interface CaseCell {
-  label: string;
+  passed: boolean;
   good: boolean;
+  reason: string | null;
+  intended: boolean;
   message: string;
 }
 
@@ -14,11 +16,6 @@ export interface UnmatchedResult {
 
 function matchesCase(resultId: string, caseId: string): boolean {
   return resultId === caseId || resultId.toLowerCase().startsWith(caseId);
-}
-
-function failureLabel(result: CaseResult, intended: boolean): string {
-  const reason = result.reason ? ` ${result.reason}` : '';
-  return `✗${reason}${intended ? ' (의도)' : ''}`;
 }
 
 export function resultTargets(cases: BuildCases): string[] {
@@ -42,7 +39,7 @@ export function caseCell(cases: BuildCases, target: string, caseView: CaseView):
   const shouldPass = !(caseView.kind === 'hidden' && mustFailHidden(kind));
   const good = (kind === 'starter' && caseView.kind === 'public') || result.passed === shouldPass;
   const intended = !result.passed && Boolean(caseView.intended_reason) && result.reason === caseView.intended_reason;
-  return { label: result.passed ? '✓' : failureLabel(result, intended), good, message: result.message ?? '' };
+  return { passed: result.passed, good, reason: result.reason ?? null, intended, message: result.message ?? '' };
 }
 
 export function unmatchedResults(cases: BuildCases): UnmatchedResult[] {
@@ -64,8 +61,31 @@ export function unmatchedCell(cases: BuildCases, target: string, resultId: strin
     return null;
   }
   return {
-    label: result.passed ? '✓' : failureLabel(result, false),
+    passed: result.passed,
     good: result.passed,
+    reason: result.reason ?? null,
+    intended: false,
     message: result.message ?? '',
   };
+}
+
+function allAcceptance(cases: BuildCases): AcceptanceView[] {
+  return [...cases.acceptance_hidden, ...cases.acceptance_public];
+}
+
+export function acceptanceOf(cases: BuildCases, acId: string): AcceptanceView | undefined {
+  return allAcceptance(cases).find((item) => item.ac_id === acId);
+}
+
+export function looseAcceptance(cases: BuildCases): AcceptanceView[] {
+  const used = new Set(cases.cases.map((caseView) => caseView.ac_id));
+  return allAcceptance(cases).filter((item) => !used.has(item.ac_id));
+}
+
+export function unexpectedCount(cases: BuildCases): number {
+  const targets = resultTargets(cases);
+  return cases.cases.reduce(
+    (sum, caseView) => sum + targets.filter((target) => caseCell(cases, target, caseView)?.good === false).length,
+    0,
+  );
 }
