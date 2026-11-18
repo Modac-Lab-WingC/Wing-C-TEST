@@ -11,14 +11,12 @@ import type {
 } from '@/features/build/types/build';
 import { isTaskApiNotFound, taskApiGet } from '@/shared/api/task-api-client';
 
-const BUILD_LIST_LIMIT = 200;
-
 function buildPath(buildId: string, resource = ''): string {
   return `/builds/${encodeURIComponent(buildId)}${resource}`;
 }
 
 export function getBuilds(): Promise<BuildSummary[]> {
-  return taskApiGet<BuildSummary[]>(`/builds?limit=${String(BUILD_LIST_LIMIT)}`);
+  return taskApiGet<BuildSummary[]>('/builds');
 }
 
 export function getBuild(buildId: string, signal?: AbortSignal): Promise<BuildDetail> {
