@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type { LlmChatRequest, LlmClient, LlmToolExecutor } from '#domain/repository/assistant/llm-client.repository.js';
@@ -8,8 +8,11 @@ import { type JsonObject } from '#domain/model/common/json-value.js';
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const DEFAULT_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MAX_TOOL_ROUNDS = 12;
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_MAX_TOOL_ROUNDS = 100;
+const DEFAULT_TIMEOUT_MS = 600_000;
+const EMPTY_REPLY_RETRIES = 2;
+const EMPTY_REPLY_NUDGE =
+  '방금 응답이 비어 있었다. 쓸 파일을 몇 개씩 나눠 write_file 로 다시 호출하고, 모두 쓴 뒤 바꾼 점을 짧게 설명하라.';
 const MAX_ERROR_BODY_LENGTH = 500;
 
 @Injectable()
@@ -19,6 +22,7 @@ export class GeminiLlmClient implements LlmClient {
   private readonly apiBaseUrl: string;
   private readonly timeoutMs: number;
   private readonly maxToolRounds: number;
+  private readonly logger = new Logger(GeminiLlmClient.name);
 
   constructor(config: ConfigService) {
     this.apiKey = config.get<string>('GEMINI_API_KEY', '');
@@ -35,8 +39,15 @@ export class GeminiLlmClient implements LlmClient {
   async chat(request: LlmChatRequest, execute: LlmToolExecutor): Promise<string> {
     const contents: JsonObject[] = toContents(request.history, request.message);
     const tools = toToolsPayload(request.tools);
+    let retries = 0;
     for (let round = 0; round < this.maxToolRounds; round += 1) {
       const reply = readReply(await this.generate({ systemInstruction: this.system(request.system), contents, tools }));
+      if (reply.calls.length === 0 && reply.text === '' && retries < EMPTY_REPLY_RETRIES) {
+        retries += 1;
+        this.logger.warn(`빈 응답 (finishReason=${reply.finishReason || 'unknown'}) — 나눠 쓰도록 다시 요청`);
+        contents.push({ role: 'user', parts: [{ text: EMPTY_REPLY_NUDGE }] });
+        continue;
+      }
       if (reply.calls.length === 0) {
         return reply.text;
       }

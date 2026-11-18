@@ -11,6 +11,7 @@ import {
   type VisibleSection,
 } from '#domain/model/exam/problem-document.js';
 import { receivedFactIds } from '#domain/model/exam/problem-hints.js';
+import { publicSpecItems } from '#domain/model/exam/public-spec-items.js';
 import { isPublicCheckReport, maskPublicCheckReport } from '#domain/model/exam/public-check-mask.js';
 import { normalizeHeading } from '#domain/model/exam/readme-outline.js';
 import type { PublicCheckReport, PublicCheckReportView } from '#domain/model/exam/test-report.js';
@@ -37,8 +38,12 @@ export function problemDocumentOf(exam: ExamPackage): ProblemDocument {
   return parseProblemDocument(exam.readme, exam.discoverableSections);
 }
 
-export function answerableItemsOf(exam: ExamPackage): ClarificationItem[] {
+export function discoverableItemsOf(exam: ExamPackage): ClarificationItem[] {
   return [...facilitatorItems(exam.stageOne), ...lockedReadmeItems(problemDocumentOf(exam))];
+}
+
+export function answerableItemsOf(exam: ExamPackage): ClarificationItem[] {
+  return [...discoverableItemsOf(exam), ...publicSpecItems(problemDocumentOf(exam).visibleSections)];
 }
 
 export function blockedItemIdsOf(exam: ExamPackage): string[] {
