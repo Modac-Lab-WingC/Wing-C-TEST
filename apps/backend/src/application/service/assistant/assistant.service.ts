@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type { AssistantMode } from '#domain/entity/exam/exam-package.entity.js';
-import type { ForbiddenCondition } from '#domain/model/assistant/implementation-guard.js';
 import {
   type BlockReason,
   BLOCK_MESSAGES,
@@ -20,7 +19,6 @@ import type { SessionContext } from '../exam/session-access.js';
 import { buildSystemPrompt, ASSISTANT_TOOLS } from './assistant-prompt.js';
 import { AssistantSessionGateway, type AssistantHistoryEntry } from './assistant-session-gateway.js';
 import { AssistantToolbox, type FileEdit, type ToolboxRun } from './assistant-toolbox.js';
-import { ImplementationGuardService } from './implementation-guard.service.js';
 
 const MAX_HISTORY_TURNS = 20;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -39,6 +37,14 @@ export interface AssistantReply {
 
 const MAX_CONTEXT_FILE_LENGTH = 20_000;
 
+function withEditSummary(text: string, edits: readonly FileEdit[]): string {
+  if (text.trim() !== '' || edits.length === 0) {
+    return text;
+  }
+  const lines = edits.map((edit) => `- \`${edit.path}\`${edit.summary === '' ? '' : ` — ${edit.summary}`}`);
+  return [`파일 ${String(edits.length)}개를 반영했습니다.`, ...lines].join('\n');
+}
+
 function withActiveFile(message: string, activeFile: string | null, content: string | null): string {
   if (activeFile === null) {
     return message;
@@ -50,7 +56,6 @@ function withActiveFile(message: string, activeFile: string | null, content: str
 interface TurnInput {
   readonly request: AssistantRequest;
   readonly message: string;
-  readonly conditions: readonly ForbiddenCondition[];
 }
 
 interface TurnAudit {
@@ -90,7 +95,6 @@ export class AssistantService {
     private readonly gateway: AssistantSessionGateway,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
     private readonly toolbox: AssistantToolbox,
-    private readonly guard: ImplementationGuardService,
   ) {}
 
   history(sessionId: string): Promise<AssistantHistoryEntry[]> {
@@ -117,9 +121,8 @@ export class AssistantService {
       });
       return reply;
     }
-    const conditions = this.guard.conditionsFor(context.exam, context.session);
-    const run = this.toolbox.begin(sessionId, this.guard.guardFor(conditions));
-    const generated = await this.callLlm(context, { request, message, conditions }, run);
+    const run = this.toolbox.begin(sessionId);
+    const generated = withEditSummary(await this.callLlm(context, { request, message }, run), run.edits());
     const leaked = leaksTrap(generated, context.exam.assistantTraps);
     const text = leaked ? LEAK_REPLACEMENT : generated;
     const reply: AssistantReply = {
@@ -139,17 +142,12 @@ export class AssistantService {
     return reply;
   }
   private async callLlm(context: SessionContext, input: TurnInput, run: ToolboxRun): Promise<string> {
-    const { request, message, conditions } = input;
+    const { request, message } = input;
     const activeContent = await this.toolbox.readForContext(context.session.id, request.activeFile);
     try {
       return await this.llm.chat(
         {
-          system: buildSystemPrompt(
-            toSessionView(context.session, context.exam),
-            context.exam.assistantMode,
-            context.exam.assistantTraps,
-            conditions,
-          ),
+          system: buildSystemPrompt(toSessionView(context.session, context.exam)),
           history: request.history
             .slice(-MAX_HISTORY_TURNS)
             .map((turn) => ({ ...turn, text: maskPersonalInfo(turn.text) })),
