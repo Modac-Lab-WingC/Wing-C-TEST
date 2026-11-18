@@ -10,6 +10,7 @@ export interface GeminiReply {
   readonly content: JsonObject;
   readonly text: string;
   readonly calls: readonly GeminiFunctionCall[];
+  readonly finishReason: string;
 }
 
 export function toContents(history: readonly LlmTurn[], message: string): JsonObject[] {
@@ -47,7 +48,8 @@ export function readReply(body: unknown): GeminiReply {
     .map((part) => asRecord(part.functionCall))
     .filter((call) => typeof call.name === 'string')
     .map((call) => ({ name: String(call.name), args: asRecord(call.args) }));
-  return { content: { role: 'model', parts: asArray(content.parts) }, text, calls };
+  const finishReason = typeof candidate.finishReason === 'string' ? candidate.finishReason : '';
+  return { content: { role: 'model', parts: asArray(content.parts) }, text, calls, finishReason };
 }
 
 export function toFunctionResponses(results: ReadonlyArray<{ name: string; result: unknown }>): JsonObject {

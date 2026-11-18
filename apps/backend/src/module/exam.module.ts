@@ -4,7 +4,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AssistantSessionGateway } from '#application/service/assistant/assistant-session-gateway.js';
 import { AssistantService } from '#application/service/assistant/assistant.service.js';
 import { AssistantToolbox } from '#application/service/assistant/assistant-toolbox.js';
-import { ImplementationGuardService } from '#application/service/assistant/implementation-guard.service.js';
 import { ExamPreviewService } from '#application/service/exam/exam-preview.service.js';
 import { ExamTerminalService } from '#application/service/exam/exam-terminal.service.js';
 import { ExamService } from '#application/service/exam/exam.service.js';
@@ -12,7 +11,6 @@ import { ExamStartService } from '#application/service/exam/exam-start.service.j
 import { ExamRunService } from '#application/service/exam/exam-run.service.js';
 import { FacilitatorService } from '#application/service/exam/facilitator.service.js';
 import { ProblemHintService } from '#application/service/exam/problem-hint.service.js';
-import { ProblemUnitPicker } from '#application/service/exam/problem-unit-picker.js';
 import { ReflectionService } from '#application/service/exam/reflection.service.js';
 import { ReflectionSourceLoader } from '#application/service/exam/reflection-source.js';
 import { ReflectionWorkspaceReader } from '#application/service/exam/reflection-workspace.js';
@@ -206,7 +204,6 @@ function selectExamPackageRepository(
     SessionViewer,
     ExamService,
     ExamStartService,
-    ProblemUnitPicker,
     ProblemHintService,
     FacilitatorService,
     SessionWorkspace,
@@ -217,7 +214,6 @@ function selectExamPackageRepository(
     ExamPreviewService,
     ExamTerminalService,
     AssistantToolbox,
-    ImplementationGuardService,
     AssistantService,
   ],
 })

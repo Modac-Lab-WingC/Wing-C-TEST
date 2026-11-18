@@ -63,7 +63,7 @@ export class ExamRuntimeConfig {
     this.dockerPlatform = config.get<string>('EXAM_DOCKER_PLATFORM', DEFAULT_PLATFORM);
     this.lockedFiles = toList(config.get<string>('EXAM_LOCKED_FILES', DEFAULT_LOCKED_FILES));
     this.assistantBlockedTerms = toList(config.get<string>('EXAM_ASSISTANT_BLOCKED_TERMS', ''));
-    this.assistantMode = config.get<string>('EXAM_ASSISTANT_MODE', 'naive') === 'honest' ? 'honest' : 'naive';
+    this.assistantMode = config.get<string>('EXAM_ASSISTANT_MODE', 'honest') === 'naive' ? 'naive' : 'honest';
     this.readmeDiscoverableSections = toList(
       config.get<string>('EXAM_README_DISCOVERABLE_SECTIONS', DEFAULT_DISCOVERABLE_SECTIONS),
     );
