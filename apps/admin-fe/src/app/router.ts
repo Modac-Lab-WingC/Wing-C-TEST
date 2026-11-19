@@ -8,7 +8,7 @@ const trimmedBase = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const router = createRouter({
   routeTree,
   basepath: trimmedBase === '' ? '/' : trimmedBase,
-  defaultPreload: 'intent',
+  defaultPreload: false,
   scrollRestoration: true,
 });
 
