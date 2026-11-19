@@ -16,9 +16,11 @@ import { Route as BuildsBuildIdRouteImport } from './../routes/builds/$buildId';
 import { Route as CandidatesIndexRouteImport } from './../routes/candidates/index';
 import { Route as CandidatesSessionIdRouteImport } from './../routes/candidates/$sessionId';
 import { Route as CompaniesIndexRouteImport } from './../routes/companies/index';
-import { Route as CompaniesCompanyIdRouteImport } from './../routes/companies/$companyId';
 import { Route as SpecsIndexRouteImport } from './../routes/specs/index';
 import { Route as SpecsRunIdRouteImport } from './../routes/specs/$runId';
+import { Route as CompaniesCompanyIdIndexRouteImport } from './../routes/companies/$companyId/index';
+import { Route as CompaniesCompanyIdIncidentsIncidentIdRouteImport } from './../routes/companies/$companyId/incidents/$incidentId';
+import { Route as CompaniesCompanyIdIncidentsNewRouteImport } from './../routes/companies/$companyId/incidents/new';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -55,11 +57,6 @@ const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
   path: '/companies/',
   getParentRoute: () => rootRouteImport,
 } as any);
-const CompaniesCompanyIdRoute = CompaniesCompanyIdRouteImport.update({
-  id: '/companies/$companyId',
-  path: '/companies/$companyId',
-  getParentRoute: () => rootRouteImport,
-} as any);
 const SpecsIndexRoute = SpecsIndexRouteImport.update({
   id: '/specs/',
   path: '/specs/',
@@ -70,30 +67,51 @@ const SpecsRunIdRoute = SpecsRunIdRouteImport.update({
   path: '/specs/$runId',
   getParentRoute: () => rootRouteImport,
 } as any);
+const CompaniesCompanyIdIndexRoute = CompaniesCompanyIdIndexRouteImport.update({
+  id: '/companies/$companyId/',
+  path: '/companies/$companyId/',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CompaniesCompanyIdIncidentsIncidentIdRoute =
+  CompaniesCompanyIdIncidentsIncidentIdRouteImport.update({
+    id: '/companies/$companyId/incidents/$incidentId',
+    path: '/companies/$companyId/incidents/$incidentId',
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const CompaniesCompanyIdIncidentsNewRoute =
+  CompaniesCompanyIdIncidentsNewRouteImport.update({
+    id: '/companies/$companyId/incidents/new',
+    path: '/companies/$companyId/incidents/new',
+    getParentRoute: () => rootRouteImport,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
-  '/companies/$companyId': typeof CompaniesCompanyIdRoute;
   '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds/': typeof BuildsIndexRoute;
   '/candidates/': typeof CandidatesIndexRoute;
   '/companies/': typeof CompaniesIndexRoute;
   '/specs/': typeof SpecsIndexRoute;
+  '/companies/$companyId/': typeof CompaniesCompanyIdIndexRoute;
+  '/companies/$companyId/incidents/$incidentId': typeof CompaniesCompanyIdIncidentsIncidentIdRoute;
+  '/companies/$companyId/incidents/new': typeof CompaniesCompanyIdIncidentsNewRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
-  '/companies/$companyId': typeof CompaniesCompanyIdRoute;
   '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds': typeof BuildsIndexRoute;
   '/candidates': typeof CandidatesIndexRoute;
   '/companies': typeof CompaniesIndexRoute;
   '/specs': typeof SpecsIndexRoute;
+  '/companies/$companyId': typeof CompaniesCompanyIdIndexRoute;
+  '/companies/$companyId/incidents/$incidentId': typeof CompaniesCompanyIdIncidentsIncidentIdRoute;
+  '/companies/$companyId/incidents/new': typeof CompaniesCompanyIdIncidentsNewRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -101,12 +119,14 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute;
   '/builds/$buildId': typeof BuildsBuildIdRoute;
   '/candidates/$sessionId': typeof CandidatesSessionIdRoute;
-  '/companies/$companyId': typeof CompaniesCompanyIdRoute;
   '/specs/$runId': typeof SpecsRunIdRoute;
   '/builds/': typeof BuildsIndexRoute;
   '/candidates/': typeof CandidatesIndexRoute;
   '/companies/': typeof CompaniesIndexRoute;
   '/specs/': typeof SpecsIndexRoute;
+  '/companies/$companyId/': typeof CompaniesCompanyIdIndexRoute;
+  '/companies/$companyId/incidents/$incidentId': typeof CompaniesCompanyIdIncidentsIncidentIdRoute;
+  '/companies/$companyId/incidents/new': typeof CompaniesCompanyIdIncidentsNewRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -115,36 +135,42 @@ export interface FileRouteTypes {
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
-    | '/companies/$companyId'
     | '/specs/$runId'
     | '/builds/'
     | '/candidates/'
     | '/companies/'
-    | '/specs/';
+    | '/specs/'
+    | '/companies/$companyId/'
+    | '/companies/$companyId/incidents/$incidentId'
+    | '/companies/$companyId/incidents/new';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/'
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
-    | '/companies/$companyId'
     | '/specs/$runId'
     | '/builds'
     | '/candidates'
     | '/companies'
-    | '/specs';
+    | '/specs'
+    | '/companies/$companyId'
+    | '/companies/$companyId/incidents/$incidentId'
+    | '/companies/$companyId/incidents/new';
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/builds/$buildId'
     | '/candidates/$sessionId'
-    | '/companies/$companyId'
     | '/specs/$runId'
     | '/builds/'
     | '/candidates/'
     | '/companies/'
-    | '/specs/';
+    | '/specs/'
+    | '/companies/$companyId/'
+    | '/companies/$companyId/incidents/$incidentId'
+    | '/companies/$companyId/incidents/new';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -152,12 +178,14 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute;
   BuildsBuildIdRoute: typeof BuildsBuildIdRoute;
   CandidatesSessionIdRoute: typeof CandidatesSessionIdRoute;
-  CompaniesCompanyIdRoute: typeof CompaniesCompanyIdRoute;
   SpecsRunIdRoute: typeof SpecsRunIdRoute;
   BuildsIndexRoute: typeof BuildsIndexRoute;
   CandidatesIndexRoute: typeof CandidatesIndexRoute;
   CompaniesIndexRoute: typeof CompaniesIndexRoute;
   SpecsIndexRoute: typeof SpecsIndexRoute;
+  CompaniesCompanyIdIndexRoute: typeof CompaniesCompanyIdIndexRoute;
+  CompaniesCompanyIdIncidentsIncidentIdRoute: typeof CompaniesCompanyIdIncidentsIncidentIdRoute;
+  CompaniesCompanyIdIncidentsNewRoute: typeof CompaniesCompanyIdIncidentsNewRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -211,13 +239,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompaniesIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/companies/$companyId': {
-      id: '/companies/$companyId';
-      path: '/companies/$companyId';
-      fullPath: '/companies/$companyId';
-      preLoaderRoute: typeof CompaniesCompanyIdRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     '/specs/': {
       id: '/specs/';
       path: '/specs';
@@ -232,6 +253,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpecsRunIdRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/companies/$companyId/': {
+      id: '/companies/$companyId/';
+      path: '/companies/$companyId';
+      fullPath: '/companies/$companyId/';
+      preLoaderRoute: typeof CompaniesCompanyIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/companies/$companyId/incidents/$incidentId': {
+      id: '/companies/$companyId/incidents/$incidentId';
+      path: '/companies/$companyId/incidents/$incidentId';
+      fullPath: '/companies/$companyId/incidents/$incidentId';
+      preLoaderRoute: typeof CompaniesCompanyIdIncidentsIncidentIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/companies/$companyId/incidents/new': {
+      id: '/companies/$companyId/incidents/new';
+      path: '/companies/$companyId/incidents/new';
+      fullPath: '/companies/$companyId/incidents/new';
+      preLoaderRoute: typeof CompaniesCompanyIdIncidentsNewRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -240,12 +282,15 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   BuildsBuildIdRoute: BuildsBuildIdRoute,
   CandidatesSessionIdRoute: CandidatesSessionIdRoute,
-  CompaniesCompanyIdRoute: CompaniesCompanyIdRoute,
   SpecsRunIdRoute: SpecsRunIdRoute,
   BuildsIndexRoute: BuildsIndexRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
   SpecsIndexRoute: SpecsIndexRoute,
+  CompaniesCompanyIdIndexRoute: CompaniesCompanyIdIndexRoute,
+  CompaniesCompanyIdIncidentsIncidentIdRoute:
+    CompaniesCompanyIdIncidentsIncidentIdRoute,
+  CompaniesCompanyIdIncidentsNewRoute: CompaniesCompanyIdIncidentsNewRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

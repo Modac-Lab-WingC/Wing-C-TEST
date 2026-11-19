@@ -6,6 +6,7 @@ import { CandidateForm } from '@/features/exam/components/candidate-form';
 import { CompletionBanner } from '@/features/exam/components/completion-banner';
 import { ExamList } from '@/features/exam/components/exam-list';
 import { useCandidateId } from '@/features/exam/hooks/use-candidate-id';
+import { APP_NAME } from '@/shared/config/app';
 
 interface HomeSearch {
   completed?: boolean;
@@ -28,7 +29,7 @@ function RouteComponent() {
     <div className="min-h-full bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <span className="font-heading text-base font-semibold">코딩 테스트</span>
+          <span className="font-heading text-base font-semibold">{APP_NAME}</span>
           {candidateId !== null && <CandidateBadge candidateId={candidateId} onChange={() => setCandidateId(null)} />}
         </div>
       </header>
@@ -37,7 +38,7 @@ function RouteComponent() {
         {candidateId === null ? (
           <div className="flex flex-col items-center gap-6 py-6 sm:py-12">
             <div className="flex flex-col gap-1 text-center">
-              <h1 className="text-2xl font-semibold tracking-tight">코딩 테스트에 오신 것을 환영합니다</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{APP_NAME}에 오신 것을 환영합니다</h1>
               <p className="text-sm text-muted-foreground">응시자 ID를 확인한 뒤 과제를 골라 시작합니다.</p>
             </div>
             <CandidateForm onConfirm={setCandidateId} />

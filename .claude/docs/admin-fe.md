@@ -22,19 +22,21 @@
 
 ## 현재 상태
 
-| 라우트 (URL)                   | 파일                                   | 내용                                                                          |
-| ------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------- |
-| `/admin/`                      | `src/routes/index.tsx`                 | 관리자 홈 + backend 헬스                                                      |
-| `/admin/candidates`            | `src/routes/candidates/index.tsx`      | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
-| `/admin/candidates/:sessionId` | `src/routes/candidates/$sessionId.tsx` | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
-| `/admin/companies`             | `src/routes/companies/index.tsx`       | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
-| `/admin/companies/:companyId`  | `src/routes/companies/$companyId.tsx`  | 한 회사의 명세 실행과 빌드를 함께 (`?company=` 로 받음)                       |
-| `/admin/specs`                 | `src/routes/specs/index.tsx`           | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
-| `/admin/specs/:runId`          | `src/routes/specs/$runId.tsx`          | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
-| `/admin/builds`                | `src/routes/builds/index.tsx`          | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
-| `/admin/builds/:buildId`       | `src/routes/builds/$buildId.tsx`       | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
-| `/admin/about`                 | `src/routes/about.tsx`                 | 소개                                                                          |
-| (not found)                    | `src/routes/__root.tsx`                | `shared/ui/route-not-found`                                                   |
+| 라우트 (URL)                                        | 파일                                                        | 내용                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `/admin/`                                           | `src/routes/index.tsx`                                      | 관리자 홈 + backend 헬스                                                      |
+| `/admin/candidates`                                 | `src/routes/candidates/index.tsx`                           | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
+| `/admin/candidates/:sessionId`                      | `src/routes/candidates/$sessionId.tsx`                      | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/companies`                                  | `src/routes/companies/index.tsx`                            | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
+| `/admin/companies/:companyId`                       | `src/routes/companies/$companyId/index.tsx`                 | 한 회사의 명세 실행·빌드·회사 사례를 함께 (`?company=` 로 받음)               |
+| `/admin/companies/:companyId/incidents/new`         | `src/routes/companies/$companyId/incidents/new.tsx`         | 회사 사례 작성 (등록 전 다시 보기)                                            |
+| `/admin/companies/:companyId/incidents/:incidentId` | `src/routes/companies/$companyId/incidents/$incidentId.tsx` | 회사 사례 상세·공유 승인·보관                                                 |
+| `/admin/specs`                                      | `src/routes/specs/index.tsx`                                | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
+| `/admin/specs/:runId`                               | `src/routes/specs/$runId.tsx`                               | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
+| `/admin/builds`                                     | `src/routes/builds/index.tsx`                               | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
+| `/admin/builds/:buildId`                            | `src/routes/builds/$buildId.tsx`                            | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
+| `/admin/about`                                      | `src/routes/about.tsx`                                      | 소개                                                                          |
+| (not found)                                         | `src/routes/__root.tsx`                                     | `shared/ui/route-not-found`                                                   |
 
 | feature         | 내용                                                                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +45,7 @@
 | `report`        | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다                      |
 | `build`         | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                               |
 | `company`       | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다 |
+| `incident`      | 회사 결정적 사건(회사 사례) 목록·작성·상세·공유 승인·보관 → 아래 "회사 사례"                                                 |
 | `spec`          | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                   |
 | `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                                               |
 
@@ -104,6 +107,29 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
   loader 에 넣으면 링크에 마우스만 올려도 시작되므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
+
+### 회사 사례 (incident feature)
+
+P1 명세 `wing-company-incident-spec.md`(회사 결정적 사건 화면)를 따른다. P1 의 `/incidents` 는 아직 배포 전이라 타입은 명세로 손으로 썼다
+(`features/incident/types/incident.ts` — P1 OpenAPI 에 들어오면 `task-api.gen.ts` 에서 이름만 붙여 바꾼다).
+
+- 호출: 다른 Task API 화면과 같이 브라우저에서 `task-api-client` 로 직접 부른다. 명세는 Wing 서버 프록시를 권하지만, 브라우저가 이미 Task API 계정을
+  갖고 있고 task-nginx 가 Wing 출처를 CORS 로 허용하므로 프록시로는 회사 칸막이가 생기지 않는다 — 칸막이는 Wing 관리자 로그인 + P1 인증과 함께 만든다.
+- **회사 = 화면에서 고른 회사(운영자 작업 맥락), 보안 칸막이 아님.** 회사 화면 `companyId` 로 목록(`GET /incidents?company=`)·등록(`company`)을 하고,
+  상세는 응답 `company_id` 가 주소의 회사와 다르면 열지 않는다(실수 방지). 화면에도 같은 안내를 둔다.
+- 목록(`company-incidents.tsx`): 회사 화면 맨 위 구역(회사 이름 바로 아래). 상태 필터는 화면에서(최대 500건 한 번에), 행 전체 클릭, `used_by` 가 2 이상이면 "새 사례 등록 권장",
+  반려·보관 사유. 시각은 `formatKst`(Asia/Seoul). `/incidents` 가 404 면 "P1 에 아직 배포되지 않음" 안내만 보이고 회사 화면은 그대로 뜬다.
+- 작성(`incident-form.tsx`, `use-incident-form.ts`, `utils/incident-draft.ts`): 직군은 `GET /postings/subs`, 필수 6칸 + 제목·작성자, 목록 7칸은 한 줄에 하나
+  (개수·한 줄 500자 검사). "등록 전에 다시 보기" 뒤 등록(`POST /incidents`) → 상세로. `incident_content_blocked` 면 `message` 에 나온 칸 이름으로 칸을 강조한다
+  (메시지 형식이 바뀌면 강조만 빠지고 메시지는 그대로 보인다).
+- 상세(`incident-detail.tsx`): 검토 대기면 그릴 때 `GET /incidents/{id}/share` 를 부른다(라우트 loader 에 넣지 않음 — 빌드 승인과 같은 이유, 링크에 마우스만
+  올려도 열린다). `flags` 는 칸 이름으로 칸 옆에 붙인다. 승인·반려 `POST …/share` `{ status, reviewer, at(ISO, Z), comment }` — 반려는 사유 필수, 보내는 중 버튼 잠금,
+  409 `incident_not_pending` 이면 다시 불러온다. 보관은 확인 창 + 사유 필수 → `POST …/retire` (검토 대기면 "보관 (등록 취소)").
+- 작성자·승인자·보관한 사람 이름은 로그인이 없어 입력값이다(승인자 이름 기억값 `wing.taskApi.reviewer` 를 기본으로).
+- 공고 회사 정하기: 명세 화면 STEP 1 고른 공고 카드의 `posting-company-editor.tsx` → `PUT /postings/{id}/company` `{ company, set_by }`(null 이면 지움).
+  404 이고 `posting_not_found` 가 아니면 "P1 에 아직 배포되지 않음". 실행 만들기의 `company` 는 보내지 않는다 — 공고 카드에서 먼저 정하는 흐름 하나로 둔다.
+- 사례 본문을 로그·오류 수집에 남기지 않는다(지금 admin-fe 에는 오류 수집 도구가 없다 — 붙일 때 본문 제외).
+- 확인: P1 계약대로 답하는 임시 스텁 + Playwright 로 화면 흐름 19개 항목을 눌러 봤다(등록·거절 강조·다시 보기·승인·반려 검사·보관·다른 회사 차단·404 안내·공고 회사). P1 배포 뒤 실제 API 로 다시 확인한다.
 
 ### report feature — 현재 상태
 

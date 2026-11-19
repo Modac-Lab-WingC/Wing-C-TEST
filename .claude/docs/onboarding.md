@@ -31,7 +31,7 @@ pnpm docker:up                                   # 처음엔 이미지 빌드 + 
 
 | 주소                          | 기대 결과                            |
 | ----------------------------- | ------------------------------------ |
-| <http://localhost>            | Wing Service, "backend: ok"          |
+| <http://localhost>            | Wing-C, "backend: ok"                |
 | <http://localhost/admin>      | Wing Admin, "backend: ok"            |
 | <http://localhost/api/health> | `{"status":"ok",...}`                |
 | <http://localhost/api/users>  | `[]` 또는 사용자 목록                |
