@@ -96,8 +96,8 @@ pnpm db:reset                  # MySQL 데이터 초기화
   마운트한다. 그래서 `EXAM_DOCKER_HOST_DATA_DIR` 는 비워 둔다. 새 묶음은
   `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
 - `GEMINI_API_KEY` 등 비밀 값은 `apps/backend/.env.production` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
-- 배포 선택값은 `~/.config/wing/run.env` 에 `WING_…=값` 으로 두면 `run.sh` 가 매번 읽는다(셸에서 넘긴 값보다 뒤에 읽혀 덮어쓴다).
-- **task-builder 묶음을 복사 없이 쓰기**: `run.env` 에 `WING_BUILDER_IMAGES_DIR=/srv/task-spec/images` 를 두면 그 폴더를 backend 에
+- 배포 선택값은 레포의 `.deploy/.env`(git·빌드 이미지 제외)에 `WING_…=값` 으로 두면 `run.sh` 가 매번 읽는다(셸에서 넘긴 값보다 뒤에 읽혀 덮어쓴다).
+- **task-builder 묶음을 복사 없이 쓰기**: `.deploy/.env` 에 `WING_BUILDER_IMAGES_DIR=/srv/task-spec/images` 를 두면 그 폴더를 backend 에
   같은 경로로 **읽기 전용** 마운트하고 `EXAM_PACKAGES_DIR` 로 쓴다. Task API 모드(`.env.production` 의 `TASK_API_BASE_URL`·`TASK_API_USERNAME`·
   `TASK_API_PASSWORD`)일 때만 허용한다 — 목록·승인 상태·README·진행자 보기는 Task API 가, 이미지·`candidate.json`·`grader.json` 은
   builder 폴더(`<build_id>/{candidate,grader,eval_kit}`)가 준다. builder 는 `.done` 을 만들지 않으므로 `EXAM_PACKAGES_REQUIRE_DONE=false`
