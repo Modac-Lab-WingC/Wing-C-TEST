@@ -33,6 +33,7 @@ function RouteComponent() {
         <h1 className="text-2xl font-semibold">{first?.company ?? companyId}</h1>
         {first?.company_known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
       </div>
+      <CompanyIncidents companyId={companyId} />
       <PageSection
         id="company-runs"
         title={`명세 실행 ${String(runs.rows.length)}건`}
@@ -47,7 +48,6 @@ function RouteComponent() {
       >
         <BuildListTable rows={builds} />
       </PageSection>
-      <CompanyIncidents companyId={companyId} />
     </main>
   );
 }

@@ -117,7 +117,7 @@ P1 명세 `wing-company-incident-spec.md`(회사 결정적 사건 화면)를 따
   갖고 있고 task-nginx 가 Wing 출처를 CORS 로 허용하므로 프록시로는 회사 칸막이가 생기지 않는다 — 칸막이는 Wing 관리자 로그인 + P1 인증과 함께 만든다.
 - **회사 = 화면에서 고른 회사(운영자 작업 맥락), 보안 칸막이 아님.** 회사 화면 `companyId` 로 목록(`GET /incidents?company=`)·등록(`company`)을 하고,
   상세는 응답 `company_id` 가 주소의 회사와 다르면 열지 않는다(실수 방지). 화면에도 같은 안내를 둔다.
-- 목록(`company-incidents.tsx`): 회사 화면 맨 아래 구역. 상태 필터는 화면에서(최대 500건 한 번에), 행 전체 클릭, `used_by` 가 2 이상이면 "새 사례 등록 권장",
+- 목록(`company-incidents.tsx`): 회사 화면 맨 위 구역(회사 이름 바로 아래). 상태 필터는 화면에서(최대 500건 한 번에), 행 전체 클릭, `used_by` 가 2 이상이면 "새 사례 등록 권장",
   반려·보관 사유. 시각은 `formatKst`(Asia/Seoul). `/incidents` 가 404 면 "P1 에 아직 배포되지 않음" 안내만 보이고 회사 화면은 그대로 뜬다.
 - 작성(`incident-form.tsx`, `use-incident-form.ts`, `utils/incident-draft.ts`): 직군은 `GET /postings/subs`, 필수 6칸 + 제목·작성자, 목록 7칸은 한 줄에 하나
   (개수·한 줄 500자 검사). "등록 전에 다시 보기" 뒤 등록(`POST /incidents`) → 상세로. `incident_content_blocked` 면 `message` 에 나온 칸 이름으로 칸을 강조한다
