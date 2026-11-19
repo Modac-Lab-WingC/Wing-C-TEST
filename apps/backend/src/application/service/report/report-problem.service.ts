@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { problemDocumentOf } from '#application/service/exam/problem-view.js';
 import { requireSessionContext } from '#application/service/exam/session-access.js';
 import type { AssistantTrap, StageTwoScript } from '#domain/entity/exam/exam-package.entity.js';
+import { distinctTraps } from '#domain/model/exam/distinct-traps.js';
 import type { ProblemDocument } from '#domain/model/exam/problem-document.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
@@ -45,7 +46,7 @@ export class ReportProblemService {
       document: problemDocumentOf(exam),
       stageOneMinutes: exam.stageOne.timeLimitMin,
       stageTwo: exam.stageTwo,
-      traps: exam.evaluationTraps,
+      traps: distinctTraps(exam.evaluationTraps),
     };
   }
 }

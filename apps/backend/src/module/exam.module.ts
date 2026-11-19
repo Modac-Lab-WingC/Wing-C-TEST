@@ -216,5 +216,6 @@ function selectExamPackageRepository(
     AssistantToolbox,
     AssistantService,
   ],
+  exports: [EXAM_PACKAGE_REPOSITORY],
 })
 export class ExamModule {}

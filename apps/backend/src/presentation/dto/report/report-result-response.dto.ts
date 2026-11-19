@@ -4,6 +4,7 @@ import type {
   AnnotatedPublicCase,
   AnnotatedSubmission,
 } from '#domain/model/evaluation/case-annotation.js';
+import { countsAsPassed, failedTrapIds } from '#domain/model/report/trap-case-scoring.js';
 
 const FULL_SCORE = 100;
 
@@ -26,6 +27,7 @@ export interface ResultHiddenCaseResponse {
   reason: string | null;
   trapId: string | null;
   fellIntoTrap: boolean;
+  countedAsPassed: boolean;
   message: string | null;
 }
 
@@ -64,7 +66,7 @@ function toPublicCase(item: AnnotatedPublicCase): ResultPublicCaseResponse {
   };
 }
 
-function toHiddenCase(item: AnnotatedHiddenCase): ResultHiddenCaseResponse {
+function toHiddenCase(item: AnnotatedHiddenCase, failedTraps: ReadonlySet<string>): ResultHiddenCaseResponse {
   return {
     id: item.id,
     title: item.title,
@@ -75,6 +77,7 @@ function toHiddenCase(item: AnnotatedHiddenCase): ResultHiddenCaseResponse {
     reason: item.reason,
     trapId: item.trapId,
     fellIntoTrap: item.fellIntoTrap,
+    countedAsPassed: countsAsPassed(item, failedTraps),
     message: item.message,
   };
 }
@@ -83,6 +86,10 @@ export function toResultEvaluation(result: AnnotatedSubmission | null): ResultEv
   if (result === null) {
     return null;
   }
+  const failedTraps = failedTrapIds(result.hiddenCases);
+  const hiddenCases = result.hiddenCases.map((item) => toHiddenCase(item, failedTraps));
+  const hiddenPassed =
+    hiddenCases.length === 0 ? result.hiddenPassed : hiddenCases.filter((item) => item.countedAsPassed).length;
   return {
     stage: result.stage,
     isFinal: result.isFinal,
@@ -91,11 +98,11 @@ export function toResultEvaluation(result: AnnotatedSubmission | null): ResultEv
     publicPassed: result.publicPassed,
     publicTotal: result.publicTotal,
     publicRate: rate(result.publicPassed, result.publicTotal),
-    hiddenPassed: result.hiddenPassed,
+    hiddenPassed,
     hiddenTotal: result.hiddenTotal,
-    hiddenRate: rate(result.hiddenPassed, result.hiddenTotal),
-    score: resultScoreOf(result),
+    hiddenRate: rate(hiddenPassed, result.hiddenTotal),
+    score: resultScoreOf({ ...result, hiddenPassed }),
     publicCases: result.publicCases.map(toPublicCase),
-    hiddenCases: result.hiddenCases.map(toHiddenCase),
+    hiddenCases,
   };
 }
