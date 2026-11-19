@@ -13,7 +13,9 @@ const BODY_CHOICES = [
   { value: 'file', label: '파일' },
 ] as const;
 
-function PostingBody({ register }: { register: PostingRegisterState }) {
+const DEFAULT_TEXT_PLACEHOLDER = '[담당업무] … [자격요건] … 처럼 공고 본문을 그대로 붙여 넣으세요.';
+
+function PostingBody({ register, placeholder }: { register: PostingRegisterState; placeholder: string }) {
   const { draft } = register;
   if (draft.bodyKind === 'file') {
     return (
@@ -31,7 +33,7 @@ function PostingBody({ register }: { register: PostingRegisterState }) {
     <Textarea
       rows={7}
       maxLength={40000}
-      placeholder="[담당업무] … [자격요건] … 처럼 공고 본문을 그대로 붙여 넣으세요."
+      placeholder={placeholder}
       value={draft.text}
       onChange={(event) => {
         register.changeDraft({ text: event.target.value });
@@ -40,7 +42,13 @@ function PostingBody({ register }: { register: PostingRegisterState }) {
   );
 }
 
-export function PostingRegister({ register }: { register: PostingRegisterState }) {
+export function PostingRegister({
+  register,
+  textPlaceholder = DEFAULT_TEXT_PLACEHOLDER,
+}: {
+  register: PostingRegisterState;
+  textPlaceholder?: string;
+}) {
   const { draft } = register;
   return (
     <div className="flex flex-col gap-3">
@@ -49,6 +57,7 @@ export function PostingRegister({ register }: { register: PostingRegisterState }
           <Input
             value={draft.company}
             maxLength={200}
+            disabled={register.lockedCompany !== undefined}
             onChange={(event) => {
               register.changeDraft({ company: event.target.value });
             }}
@@ -72,7 +81,7 @@ export function PostingRegister({ register }: { register: PostingRegisterState }
           register.changeDraft({ bodyKind });
         }}
       />
-      <PostingBody register={register} />
+      <PostingBody register={register} placeholder={textPlaceholder} />
       <div>
         <Button type="button" variant="outline" disabled={register.busy !== null} onClick={register.suggest}>
           {register.busy === 'suggest' ? '나누는 중…' : '문장 나누고 직군 추천받기'}
