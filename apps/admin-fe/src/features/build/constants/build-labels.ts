@@ -13,6 +13,7 @@ export const BUILD_STATUS_LABEL: Record<BuildStatus, string> = {
 export const BUILD_STATUSES = Object.keys(BUILD_STATUS_LABEL) as BuildStatus[];
 
 export const RUNNING_BUILD_STATUSES: readonly BuildStatus[] = ['pending', 'generating', 'verifying'];
+export const CONTENT_BUILD_STATUSES: readonly BuildStatus[] = ['review', 'approved', 'published'];
 
 interface StatusFilterOption {
   value: BuildStatus | null;

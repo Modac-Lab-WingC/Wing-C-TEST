@@ -30,10 +30,10 @@ export function BuildDetail({ page }: { page: BuildPage }) {
       />
       <BuildStickyBar title={build.title ?? build.common_id} status={build.status} flagCount={flags.length} />
       <VerificationSection build={build} />
-      <BuildCasesSection cases={page.cases} />
+      <BuildCasesSection result={page.cases} />
       {build.status !== 'review' && <ReviewFlagsSection flags={flags} />}
       <BuildDecisionSection build={build} />
-      <ProblemSection buildId={build.build_id} open={problemOpen} onToggle={setProblemOpen} />
+      <ProblemSection buildId={build.build_id} status={build.status} open={problemOpen} onToggle={setProblemOpen} />
       <ArtifactsSection artifacts={page.artifacts} />
       <DeliveriesSection deliveries={page.deliveries} targets={page.targets} />
     </div>

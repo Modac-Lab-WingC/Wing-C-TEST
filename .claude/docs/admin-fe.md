@@ -108,6 +108,9 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   링크에 마우스만 올려도 나가므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
 - 미리 불러오기 끔(`app/router.ts` `defaultPreload: false`): 목록 줄·카드가 통째로 링크라 마우스가 지나가기만 해도 상세를 미리 불러왔고
   (빌드 상세 1개 = GET 5개), Task API nginx 속도 제한(IP 당 초당 10건·순간 20건)에 걸려 503 이 났다. 링크에 `preload` 를 다시 켜지 않는다.
+- 테스트(`/cases`)·문제(`/readme`·`/facilitator`)는 빌드가 `review`·`approved`·`published` 일 때만 Task API 가 준다(그 밖은 404 `cases_not_available` 등).
+  그래서 상태를 보고 부른다(`hasBuildContent`, `CONTENT_BUILD_STATUSES`) — 실패·생성 중 빌드는 요청하지 않고 "아직 … 없는 상태입니다 (실패)" 처럼 이유를 보인다.
+  `/cases` 는 빌드 응답 직후 이어 부르고(나머지 셋은 동시에), `cases_not_available` 만 "없음"으로 바꾸며 503·네트워크 오류는 오류 문구로 보인다(`BuildCasesResult`).
 - `/delivery-targets` 는 빌드마다 같은 목록이라 `getDeliveryTargets()` 가 5분 동안 메모리에 두고 재사용한다(실패하면 버리고 다음에 다시).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
 

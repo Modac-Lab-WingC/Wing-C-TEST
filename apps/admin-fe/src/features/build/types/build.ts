@@ -35,9 +35,12 @@ export interface BuildTaskRef {
   title: string;
 }
 
+export type BuildCasesResult =
+  { kind: 'ok'; cases: BuildCases } | { kind: 'not_available'; status: string } | { kind: 'error'; message: string };
+
 export interface BuildPage {
   build: BuildDetail;
-  cases: BuildCases | null;
+  cases: BuildCasesResult;
   artifacts: ArtifactView[];
   deliveries: Delivery[];
   targets: DeliveryTarget[];

@@ -7,6 +7,7 @@ import { getBuildFacilitator, getBuildReadme } from '@/features/build/api/get-bu
 import { FacilitatorViewBlock } from '@/features/build/components/facilitator-view';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { ReadmeView } from '@/features/build/types/build';
+import { buildStatusLabel, hasBuildContent } from '@/features/build/utils/build-format';
 import { type AsyncResource, useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { MarkdownView } from '@/shared/ui/markdown-view';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
@@ -55,22 +56,21 @@ function FullReadme({ readme }: { readme: ReadmeView }) {
 
 interface ProblemSectionProps {
   buildId: string;
+  status: string;
   open: boolean;
   onToggle: (open: boolean) => void;
 }
 
-export function ProblemSection({ buildId, open, onToggle }: ProblemSectionProps) {
+const PROBLEM_ASIDE = '지원자가 받는 과제 설명 · 원래 판 · 진행자 보기 (숨은 칸은 내려오지 않습니다)';
+
+function ProblemBody({ buildId, open, onToggle }: Omit<ProblemSectionProps, 'status'>) {
   const [tab, setTab] = useState<ProblemTab>('readme');
   const readme = useAsyncResource(open ? `readme:${buildId}` : null, (signal) => getBuildReadme(buildId, signal));
   const facilitator = useAsyncResource(open && tab === 'facilitator' ? `facilitator:${buildId}` : null, (signal) =>
     getBuildFacilitator(buildId, signal),
   );
   return (
-    <PageSection
-      id={BUILD_SECTION_IDS.problem}
-      title="문제"
-      aside="지원자가 받는 과제 설명 · 원래 판 · 진행자 보기 (숨은 칸은 내려오지 않습니다)"
-    >
+    <>
       <div>
         <Button
           variant="outline"
@@ -110,6 +110,18 @@ export function ProblemSection({ buildId, open, onToggle }: ProblemSectionProps)
             )}
           </div>
         </>
+      )}
+    </>
+  );
+}
+
+export function ProblemSection({ status, ...body }: ProblemSectionProps) {
+  return (
+    <PageSection id={BUILD_SECTION_IDS.problem} title="문제" aside={PROBLEM_ASIDE}>
+      {hasBuildContent(status) ? (
+        <ProblemBody {...body} />
+      ) : (
+        <Placeholder>아직 문제 내용이 없는 상태입니다 ({buildStatusLabel(status)}).</Placeholder>
       )}
     </PageSection>
   );

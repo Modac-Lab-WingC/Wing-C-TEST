@@ -1,4 +1,9 @@
-import { BUILD_STATUS_LABEL, BUILD_STATUSES, RUNNING_BUILD_STATUSES } from '@/features/build/constants/build-labels';
+import {
+  BUILD_STATUS_LABEL,
+  BUILD_STATUSES,
+  CONTENT_BUILD_STATUSES,
+  RUNNING_BUILD_STATUSES,
+} from '@/features/build/constants/build-labels';
 import type { BuildStatus } from '@/features/build/types/build';
 
 const MS_PER_SECOND = 1000;
@@ -15,6 +20,10 @@ export function isBuildStatus(value: string): value is BuildStatus {
 
 export function isRunningStatus(value: string): boolean {
   return isBuildStatus(value) && RUNNING_BUILD_STATUSES.includes(value);
+}
+
+export function hasBuildContent(value: string): boolean {
+  return isBuildStatus(value) && CONTENT_BUILD_STATUSES.includes(value);
 }
 
 export function buildStatusLabel(value: string): string {
