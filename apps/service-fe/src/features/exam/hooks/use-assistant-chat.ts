@@ -39,12 +39,11 @@ export function useAssistantChat({ session, activeFile, beforeSend, onEdits }: A
   };
 
   const send = async (message: string) => {
-    const history = entries.map(({ role, text }) => ({ role, text }));
     setEntries((prev) => [...prev, { role: 'user', text: message, edits: [] }]);
     setPending(true);
     try {
       await beforeSend();
-      const reply = await chatWithAssistant(session.id, { message, history, activeFile });
+      const reply = await chatWithAssistant(session.id, { message, activeFile });
       addReply(reply.reply, reply.edits);
       if (reply.edits.length > 0) {
         onEdits(reply.edits);

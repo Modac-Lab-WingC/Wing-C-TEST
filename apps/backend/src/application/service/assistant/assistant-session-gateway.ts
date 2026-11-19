@@ -11,7 +11,9 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 
 import { requireSessionContext, type SessionContext } from '../exam/session-access.js';
+import { MAX_CONVERSATION_EXCHANGES, conversationTurns } from '#domain/model/assistant/conversation-history.js';
 import { type JsonObject, asRecord, asString } from '#domain/model/common/json-value.js';
+import type { LlmTurn } from '#domain/repository/assistant/llm-client.repository.js';
 
 export interface AssistantHistoryEntry {
   readonly message: string;
@@ -55,6 +57,11 @@ export class AssistantSessionGateway {
     await this.context(sessionId);
     const turns = await this.records.listAssistantTurns(sessionId, 'coding');
     return turns.map((turn) => toHistoryEntry(turn.payload, turn.blocked, turn.createdAt));
+  }
+
+  async conversation(sessionId: string): Promise<LlmTurn[]> {
+    const turns = await this.records.listRecentUnblockedAssistantTurns(sessionId, 'coding', MAX_CONVERSATION_EXCHANGES);
+    return conversationTurns(turns.map((turn) => toHistoryEntry(turn.payload, turn.blocked, turn.createdAt)));
   }
 
   async record(context: SessionContext, turn: AssistantTurn): Promise<void> {
