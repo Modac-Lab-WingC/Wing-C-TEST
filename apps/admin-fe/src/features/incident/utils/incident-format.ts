@@ -3,12 +3,6 @@ import type { IncidentStatus } from '@/features/incident/types/incident';
 import { taskApiErrorCode } from '@/shared/api/task-api-client';
 import { messageOf } from '@/shared/utils/error-message';
 
-const KST_FORMAT = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' });
-
-export function formatKst(iso: string | null | undefined): string {
-  return iso ? KST_FORMAT.format(new Date(iso)) : '–';
-}
-
 export function incidentStatusLabel(status: IncidentStatus): string {
   return INCIDENT_STATUS_LABEL[status];
 }

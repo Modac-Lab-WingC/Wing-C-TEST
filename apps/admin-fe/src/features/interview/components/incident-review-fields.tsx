@@ -1,0 +1,77 @@
+import { Badge } from '@wing/ui/components/badge';
+
+import { DraftField } from '@/features/interview/components/draft-field';
+import { PseudonymText } from '@/features/interview/components/interview-parts';
+import type { PublicIncident } from '@/features/interview/types/interview';
+import {
+  ACCEPTED_FIXES_KEY,
+  caseKey,
+  INCIDENT_TEXT_FIELDS,
+  type IncidentValues,
+} from '@/features/interview/utils/incident-edit';
+
+interface FieldsProps {
+  incident: PublicIncident;
+  values: IncidentValues;
+  disabled: boolean;
+  onChange: (key: string, value: string) => void;
+}
+
+export function IncidentReviewFields({ values, disabled, onChange }: Omit<FieldsProps, 'incident'>) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {INCIDENT_TEXT_FIELDS.map((field) => (
+        <DraftField
+          key={field.key}
+          label={field.label}
+          value={values[field.key] ?? ''}
+          disabled={disabled}
+          onChange={(value) => {
+            onChange(field.key, value);
+          }}
+        />
+      ))}
+      <DraftField
+        label="인정할 조치 (한 줄에 하나)"
+        value={values[ACCEPTED_FIXES_KEY] ?? ''}
+        disabled={disabled}
+        rows={4}
+        onChange={(value) => {
+          onChange(ACCEPTED_FIXES_KEY, value);
+        }}
+      />
+    </div>
+  );
+}
+
+export function KnownCaseAnswers({ incident, values, disabled, onChange }: FieldsProps) {
+  const cases = incident.known_incident_cases ?? [];
+  if (cases.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
+      <div className="flex items-center gap-2">
+        <h4 className="text-sm font-medium">확인된 사례와 기준 답안</h4>
+        <Badge variant="destructive">지원자에게 보이지 않는 채점 기준</Badge>
+      </div>
+      {cases.map((known) => (
+        <div key={known.case_id} className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-mono text-xs text-muted-foreground">{known.case_id}</span>
+            {known.is_trap && <Badge variant="outline">처음 대응 (함정)</Badge>}
+          </div>
+          <PseudonymText text={known.interview_text} className="text-sm" />
+          <DraftField
+            label="기준 답안"
+            value={values[caseKey(known.case_id)] ?? ''}
+            disabled={disabled}
+            onChange={(value) => {
+              onChange(caseKey(known.case_id), value);
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
