@@ -16,6 +16,18 @@ import { ExamAssistantTurnOrmEntity } from './exam-assistant-turn.orm-entity.js'
 import { toStage } from './exam-session.mapper.js';
 import { ExamSubmissionOrmEntity } from './exam-submission.orm-entity.js';
 
+function toAssistantTurnRecord(row: ExamAssistantTurnOrmEntity): AssistantTurnRecord {
+  return {
+    sessionId: row.sessionId,
+    examId: row.examId,
+    stage: toStage(row.stage),
+    channel: row.channel === 'problem' ? 'problem' : 'coding',
+    blocked: row.blocked,
+    createdAt: row.createdAt,
+    payload: row.payload,
+  };
+}
+
 @Injectable()
 export class TypeOrmExamRecordRepository implements ExamRecordRepository {
   constructor(
@@ -39,15 +51,20 @@ export class TypeOrmExamRecordRepository implements ExamRecordRepository {
 
   async listAssistantTurns(sessionId: string, channel: AssistantChannel): Promise<AssistantTurnRecord[]> {
     const rows = await this.turns.find({ where: { sessionId, channel }, order: { createdAt: 'ASC', id: 'ASC' } });
-    return rows.map((row) => ({
-      sessionId: row.sessionId,
-      examId: row.examId,
-      stage: toStage(row.stage),
-      channel: row.channel === 'problem' ? 'problem' : 'coding',
-      blocked: row.blocked,
-      createdAt: row.createdAt,
-      payload: row.payload,
-    }));
+    return rows.map(toAssistantTurnRecord);
+  }
+
+  async listRecentUnblockedAssistantTurns(
+    sessionId: string,
+    channel: AssistantChannel,
+    limit: number,
+  ): Promise<AssistantTurnRecord[]> {
+    const newestFirst = await this.turns.find({
+      where: { sessionId, channel, blocked: false },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      take: limit,
+    });
+    return newestFirst.reverse().map(toAssistantTurnRecord);
   }
 
   async saveSubmission(record: SubmissionRecord): Promise<void> {

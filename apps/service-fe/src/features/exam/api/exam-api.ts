@@ -1,7 +1,6 @@
 import type {
   AssistantHistoryEntry,
   AssistantReply,
-  ChatTurn,
   ExamSession,
   ExamStage,
   ExamSummary,
@@ -117,7 +116,7 @@ export function submitFinal(sessionId: string): Promise<SubmissionReceipt> {
 
 export function chatWithAssistant(
   sessionId: string,
-  body: { message: string; history: ChatTurn[]; activeFile: string | null },
+  body: { message: string; activeFile: string | null },
 ): Promise<AssistantReply> {
   return sendJson<AssistantReply>('POST', sessionPath(sessionId, '/assistant'), body);
 }

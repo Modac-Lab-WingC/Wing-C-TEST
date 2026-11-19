@@ -15,4 +15,9 @@ export interface ExamRecordRepository {
   recordGrade(submissionId: string, grade: SubmissionGradeRecord): Promise<void>;
   markFinal(submissionId: string): Promise<void>;
   listAssistantTurns(sessionId: string, channel: AssistantChannel): Promise<AssistantTurnRecord[]>;
+  listRecentUnblockedAssistantTurns(
+    sessionId: string,
+    channel: AssistantChannel,
+    limit: number,
+  ): Promise<AssistantTurnRecord[]>;
 }
