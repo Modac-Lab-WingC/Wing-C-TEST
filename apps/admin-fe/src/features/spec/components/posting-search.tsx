@@ -4,6 +4,7 @@ import { cn } from '@wing/ui/lib/utils';
 
 import { POSTING_SEARCH_LIMIT } from '@/features/spec/api/postings';
 import { PostingCareerEditor } from '@/features/spec/components/posting-career-editor';
+import { PostingCompanyEditor } from '@/features/spec/components/posting-company-editor';
 import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
 import { usePostingSearch } from '@/features/spec/hooks/use-posting-search';
 import type { PostingHit } from '@/features/spec/types/spec';
@@ -25,6 +26,7 @@ function toPicked(hit: PostingHit): PickedPosting {
     label: postingName(hit),
     meta: [hit.sub, hit.industry_id].filter(Boolean).join(' · '),
     career: { career_level: hit.career_level, career_level_source: hit.career_level_source },
+    company: hit.company ?? null,
   };
 }
 
@@ -85,9 +87,10 @@ interface PostingSearchProps {
   picked: PickedPosting | null;
   onPick: (posting: PickedPosting | null) => void;
   onCareerSaved: (career: CareerLevelInfo) => void;
+  onCompanySaved: (company: string | null) => void;
 }
 
-export function PostingSearch({ picked, onPick, onCareerSaved }: PostingSearchProps) {
+export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved }: PostingSearchProps) {
   const search = usePostingSearch(true);
   return (
     <div className="flex flex-col gap-3">
@@ -131,6 +134,7 @@ export function PostingSearch({ picked, onPick, onCareerSaved }: PostingSearchPr
             {[picked.id, picked.meta].filter(Boolean).join(' · ')}
           </span>
           <PostingCareerEditor postingId={picked.id} career={picked.career} onSaved={onCareerSaved} />
+          <PostingCompanyEditor postingId={picked.id} company={picked.company} onSaved={onCompanySaved} />
         </div>
       )}
       <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} />

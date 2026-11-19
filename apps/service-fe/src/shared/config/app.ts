@@ -1,1 +1,1 @@
-export const APP_NAME = 'Wing Service';
+export const APP_NAME = 'Wing-C';

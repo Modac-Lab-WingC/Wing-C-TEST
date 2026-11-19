@@ -46,7 +46,12 @@ export function NewRunForm() {
         {run.mode === 'register' ? (
           <PostingRegister register={run.register} />
         ) : (
-          <PostingSearch picked={run.picked} onPick={run.pick} onCareerSaved={run.updatePickedCareer} />
+          <PostingSearch
+            picked={run.picked}
+            onPick={run.pick}
+            onCareerSaved={run.updatePickedCareer}
+            onCompanySaved={run.updatePickedCompany}
+          />
         )}
         {run.career.needed && <RunCareerField career={run.career} />}
       </Step>
