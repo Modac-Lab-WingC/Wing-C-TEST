@@ -3,12 +3,13 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { getBuilds } from '@/features/build/api/get-builds';
 import { BuildListTable } from '@/features/build/components/build-list-table';
+import { CompanyIncidents } from '@/features/incident/components/company-incidents';
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { RunRows } from '@/features/spec/components/run-rows';
 import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
 import { PageSection } from '@/shared/ui/page-section';
 
-export const Route = createFileRoute('/companies/$companyId')({
+export const Route = createFileRoute('/companies/$companyId/')({
   loader: async ({ params }) => {
     const [runs, builds] = await Promise.all([getRecentRuns(params.companyId), getBuilds(params.companyId)]);
     return { runs, builds };
@@ -46,6 +47,7 @@ function RouteComponent() {
       >
         <BuildListTable rows={builds} />
       </PageSection>
+      <CompanyIncidents companyId={companyId} />
     </main>
   );
 }

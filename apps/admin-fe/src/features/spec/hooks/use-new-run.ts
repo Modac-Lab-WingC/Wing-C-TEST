@@ -23,6 +23,7 @@ export interface PickedPosting {
   label: string;
   meta: string;
   career: CareerLevelInfo;
+  company: string | null;
 }
 
 function runErrorMessage(reason: unknown): string {
@@ -76,6 +77,10 @@ export function useNewRun() {
     setPicked((previous) => (previous === null ? null : { ...previous, career: next }));
   };
 
+  const updatePickedCompany = (company: string | null) => {
+    setPicked((previous) => (previous === null ? null : { ...previous, company }));
+  };
+
   const problemOf = (file: File | string): string | null => {
     if (postingId === null) {
       return mode === 'register' ? 'STEP 1 에서 공고를 확정하세요.' : 'STEP 1 에서 공고를 찾아 고르세요.';
@@ -116,6 +121,7 @@ export function useNewRun() {
     picked,
     pick,
     updatePickedCareer,
+    updatePickedCompany,
     career,
     resume,
     setResume,
