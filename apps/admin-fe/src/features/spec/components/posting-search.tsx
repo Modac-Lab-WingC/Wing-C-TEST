@@ -68,7 +68,17 @@ function HitList({
   );
 }
 
-function SearchStatus({ hits, loading, error }: { hits: PostingHit[] | null; loading: boolean; error: string | null }) {
+function SearchStatus({
+  hits,
+  loading,
+  error,
+  scoped,
+}: {
+  hits: PostingHit[] | null;
+  loading: boolean;
+  error: string | null;
+  scoped: boolean;
+}) {
   if (error !== null) {
     return <p className="text-sm text-destructive">{error}</p>;
   }
@@ -77,6 +87,9 @@ function SearchStatus({ hits, loading, error }: { hits: PostingHit[] | null; loa
   }
   if (hits.length === 0) {
     return <Placeholder>찾은 공고가 없습니다.</Placeholder>;
+  }
+  if (scoped) {
+    return <Placeholder>이 회사 공고 {hits.length}건</Placeholder>;
   }
   return hits.length === POSTING_SEARCH_LIMIT ? (
     <Placeholder>앞의 {POSTING_SEARCH_LIMIT}건만 보입니다. 검색어를 더 넣어 좁히세요.</Placeholder>
@@ -88,10 +101,12 @@ interface PostingSearchProps {
   onPick: (posting: PickedPosting | null) => void;
   onCareerSaved: (career: CareerLevelInfo) => void;
   onCompanySaved: (company: string | null) => void;
+  company?: string;
 }
 
-export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved }: PostingSearchProps) {
-  const search = usePostingSearch(true);
+export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved, company }: PostingSearchProps) {
+  const search = usePostingSearch(true, company);
+  const scoped = company !== undefined;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -99,21 +114,23 @@ export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved }:
           className="max-w-sm"
           value={search.query}
           maxLength={100}
-          placeholder="예: 네이버 백엔드"
+          placeholder={scoped ? '이 회사 공고에서 찾기 (직무명·직군)' : '예: 네이버 백엔드'}
           onChange={(event) => {
             search.setQuery(event.target.value);
           }}
         />
-        <label className="flex items-center gap-1.5 text-sm">
-          <input
-            type="checkbox"
-            checked={search.pilotOnly}
-            onChange={(event) => {
-              search.setPilotOnly(event.target.checked);
-            }}
-          />
-          시범 공고만
-        </label>
+        {!scoped && (
+          <label className="flex items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              checked={search.pilotOnly}
+              onChange={(event) => {
+                search.setPilotOnly(event.target.checked);
+              }}
+            />
+            시범 공고만
+          </label>
+        )}
       </div>
       {picked !== null && (
         <div className="flex flex-col gap-0.5 rounded-lg border border-primary/40 p-3 text-sm">
@@ -137,7 +154,7 @@ export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved }:
           <PostingCompanyEditor postingId={picked.id} company={picked.company} onSaved={onCompanySaved} />
         </div>
       )}
-      <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} />
+      <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} scoped={scoped} />
       {search.hits.data !== null && <HitList hits={search.hits.data} picked={picked} onPick={onPick} />}
     </div>
   );

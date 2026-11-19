@@ -19,6 +19,11 @@ export function searchPostings(query: string, pilotOnly: boolean, signal?: Abort
   return taskApiGet<PostingHit[]>(`/postings?${params.toString()}`, signal);
 }
 
+export function searchCompanyPostings(company: string, query: string, signal?: AbortSignal): Promise<PostingHit[]> {
+  const params = new URLSearchParams({ company, q: query.trim(), pilot_only: 'false' });
+  return taskApiGet<PostingHit[]>(`/postings?${params.toString()}`, signal);
+}
+
 export interface SuggestInput {
   company: string;
   title: string;
