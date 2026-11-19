@@ -95,6 +95,7 @@ export class TypeOrmExamSessionRepository implements ExamSessionRepository {
         topicId: record.topicId,
         answer: record.answer,
         askedAt: new Date(record.askedAt),
+        matcher: record.matcher ? { ...record.matcher } : null,
       }),
     );
     return saved.id;
