@@ -149,8 +149,12 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
   `pnpm --filter admin-fe exec openapi-typescript <json> --output src/shared/types/interview-api.gen.ts`. 화면 타입은 `features/interview/types/interview.ts`
   에서 이름만 붙이고, 응답에 붙는 칸(`interview_id`·`revision`·`ui_drafts`·`draft_revision`)과 사례 출처·역량·승인 응답은 명세대로 손으로 썼다.
   P1 OpenAPI 에 들어오면 `task-api.gen.ts` 로 옮긴다.
-- 진입: 회사 화면의 "채용담당자 인터뷰" 구역(`company-interviews.tsx`) → `/companies/:companyId/interviews/new`. 공고 찾기는 명세 화면의 `PostingSearch` 를
-  라우트가 끼운다. 공고 회사가 이 회사와 같아야(`(주)`·`주식회사`·공백·대소문자 무시, `utils/company-match.ts`) 시작한다 — 회사 칸막이가 아니라 실수 방지다.
+- 진입: 회사 화면의 "채용담당자 인터뷰" 구역(`company-interviews.tsx`) → `/companies/:companyId/interviews/new`. 공고는 두 가지로 정한다.
+  - 올린 공고에서 고르기: 명세 화면의 `PostingSearch` 를 `company` 로 끼운다 → `GET /postings?company=<회사>&pilot_only=false`(limit 없이 이 회사 공고 전부,
+    P1 #272). 사람이 정한 회사가 공고 데이터보다 먼저다. 직군과 상관없이 모든 공고가 나온다(코딩 템플릿이 없는 직군은 ⑦ 에서 422).
+  - 아직 공고가 없어요: 명세 화면의 공고 등록(`PostingRegister`·`usePostingRegister(회사)`)을 회사 칸을 잠근 채 끼운다. 직무명과 하는 일 몇 줄로 추천 → 확정하면
+    임시 공고가 생기고 바로 그 공고로 시작한다. 승인한 과제는 이 임시 공고의 과제가 된다(나중에 실제 공고와 잇는 API 는 P1 에 요청).
+  - 시작 전 한 번 더 공고 회사가 이 회사와 같은지 본다(`(주)`·`주식회사`·공백·대소문자 무시, `utils/company-match.ts`) — 회사 칸막이가 아니라 실수 방지다.
 - P1 에 인터뷰 목록 API 가 없어 시작한 인터뷰의 id·회사·제목·시작 시각만 `localStorage`(`wing.interviews`, 최대 50개)에 둔다. 다른 브라우저에서 시작한 인터뷰는
   보이지 않는다. 대화·사례 본문은 브라우저에 두지 않는다 — 입력 중인 칸은 P1 `PATCH /drafts`(하루)로만 임시 저장한다(`use-step-draft.ts`, 1.5초 뒤 저장).
 - 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed` 는 다시 불러와 안내,
@@ -169,7 +173,7 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.
 - 확인: P1 계약대로 답하는 임시 스텁(SSE 포함) + Playwright 로 18개 항목(다른 회사 공고 막기, 스트리밍·가명 표시, 503 다시 시도, 사례 고르기 패널, 보충 질문,
   재검증 요구, 생성, 답 초안, 교체 승인·빌드, 임시 저장, 409 다시 불러오기, 폐기)을 눌러 봤다. P1 배포 뒤 실제 API 로 다시 확인한다.
-- P1 에 요청할 것: task-nginx 의 `/interviews/*/messages/stream` 에 `proxy_buffering off`(지금은 `/runs/*/events` 만 — 없으면 끝날 때 한꺼번에 온다), 인터뷰 목록 API.
+- task-nginx 의 `/interviews/*/messages/stream` 은 `proxy_buffering off`(P1 #272). P1 에 요청할 것: 인터뷰 목록 API(`GET /interviews?company=`), 임시 공고를 실제 공고와 잇기.
 
 ### report feature — 현재 상태
 
