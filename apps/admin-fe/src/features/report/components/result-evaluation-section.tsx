@@ -72,6 +72,9 @@ function hiddenDetail(item: ResultHiddenCase): string | null {
   if (item.fellIntoTrap) {
     return `함정 ${item.trapId ?? ''}에 그대로 빠짐 (${item.reason ?? '사유 없음'})`;
   }
+  if (item.passed && !item.countedAsPassed) {
+    return `통과했지만 같은 함정(${item.trapId ?? ''})의 다른 케이스가 실패해 점수에서는 실패로 셉니다.`;
+  }
   return item.passed ? item.expect : (item.reason ?? item.message);
 }
 
@@ -127,6 +130,9 @@ export function ResultEvaluationSection({ result }: { result: ResultEvaluation |
         ))}
       </ul>
       <h3 className="mt-3 text-sm font-medium">히든 케이스 (평가자 전용)</h3>
+      <p className="text-xs text-muted-foreground">
+        같은 함정을 확인하는 케이스는 하나라도 실패하면 모두 실패로 셉니다.
+      </p>
       <ul className="divide-y">
         {result.hiddenCases.map((item) => (
           <CaseRow
