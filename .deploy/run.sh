@@ -4,7 +4,6 @@ cd "$(dirname "$0")/.."
 
 POD="${WING_POD:-wing}"
 BIND="${WING_BIND:-127.0.0.1:8080}"
-STATE="${WING_STATE:-$HOME/.config/wing}"
 RUN_ENV="${WING_RUN_ENV:-$PWD/.deploy/.env}"
 if [[ -f "$RUN_ENV" ]]; then
   source "$RUN_ENV"
@@ -14,7 +13,7 @@ TAG="${WING_TAG:-$(git rev-parse --short HEAD)}"
 
 BACKEND_IMAGE="localhost/wing-backend:$TAG"
 WEB_IMAGE="localhost/wing-web:$TAG"
-MYSQL_ENV="$STATE/mysql.env"
+MYSQL_ENV="${WING_MYSQL_ENV:-$PWD/.deploy/.env.mysql}"
 BACKEND_ENV="${WING_BACKEND_ENV:-$PWD/apps/backend/.env.production}"
 EXAM_ROOT="${WING_EXAM_ROOT:-$HOME/.local/share/wing}"
 ENGINE_SOCKET="${WING_ENGINE_SOCKET:-/run/user/$(id -u)/podman/podman.sock}"
@@ -45,7 +44,6 @@ replace_container() {
   podman run -d --pod "$POD" --name "$name" --restart always "$@" >/dev/null
 }
 
-install -d -m 700 "$STATE"
 if [[ ! -s "$MYSQL_ENV" || ! -s "$BACKEND_ENV" ]]; then
   [[ ! -e "$MYSQL_ENV" && ! -e "$BACKEND_ENV" ]] || {
     echo "$MYSQL_ENV 와 $BACKEND_ENV 중 하나만 있습니다. 둘 다 지우거나 둘 다 채우세요." >&2
@@ -58,7 +56,7 @@ if [[ ! -s "$MYSQL_ENV" || ! -s "$BACKEND_ENV" ]]; then
     "$app_password" "$root_password" > "$MYSQL_ENV"
   printf 'PORT=3000\nDATABASE_HOST=127.0.0.1\nDATABASE_PORT=3306\nDATABASE_USERNAME=wing\nDATABASE_PASSWORD=%s\nDATABASE_NAME=wing\nDATABASE_MIGRATIONS_RUN=true\n' \
     "$app_password" > "$BACKEND_ENV"
-  echo "비밀번호 생성: $STATE"
+  echo "비밀번호 생성: $MYSQL_ENV, $BACKEND_ENV"
 fi
 
 [[ -S "$ENGINE_SOCKET" ]] || {
