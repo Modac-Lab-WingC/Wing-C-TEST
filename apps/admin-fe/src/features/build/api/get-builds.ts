@@ -25,6 +25,24 @@ export function getBuild(buildId: string, signal?: AbortSignal): Promise<BuildDe
   return taskApiGet<BuildDetail>(buildPath(buildId), signal);
 }
 
+const DELIVERY_TARGETS_TTL_MS = 300_000;
+
+let deliveryTargets: { fetchedAt: number; value: Promise<DeliveryTarget[]> } | null = null;
+
+export function getDeliveryTargets(): Promise<DeliveryTarget[]> {
+  const now = Date.now();
+  if (deliveryTargets === null || now - deliveryTargets.fetchedAt > DELIVERY_TARGETS_TTL_MS) {
+    const value = taskApiGet<DeliveryTarget[]>('/delivery-targets');
+    deliveryTargets = { fetchedAt: now, value };
+    value.catch(() => {
+      if (deliveryTargets?.value === value) {
+        deliveryTargets = null;
+      }
+    });
+  }
+  return deliveryTargets.value;
+}
+
 export async function getBuildPage(buildId: string): Promise<BuildPage | null> {
   try {
     const [build, cases, artifacts, deliveries, targets] = await Promise.all([
@@ -32,7 +50,7 @@ export async function getBuildPage(buildId: string): Promise<BuildPage | null> {
       taskApiGet<BuildCases>(buildPath(buildId, '/cases')).catch(() => null),
       taskApiGet<ArtifactView[]>(buildPath(buildId, '/artifacts')),
       taskApiGet<Delivery[]>(buildPath(buildId, '/deliveries')),
-      taskApiGet<DeliveryTarget[]>('/delivery-targets'),
+      getDeliveryTargets(),
     ]);
     return { build, cases, artifacts, deliveries, targets, loadedAt: Date.now() };
   } catch (error) {
