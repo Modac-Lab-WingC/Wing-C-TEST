@@ -78,7 +78,7 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - podman pod `wing` 하나에 `wing-mysql`(8.4, 볼륨 `wing-mysql-data`) · `wing-backend`(:3000) · `wing-web`(:8080) 이 같은
   네트워크 네임스페이스로 뜬다. 그래서 web → backend, backend → mysql 은 모두 `127.0.0.1`. 외부로는 pod 가
   `127.0.0.1:8080` 만 연다(`WING_BIND`). 호스트에 이미 mysqld(3306) 가 있어도 충돌하지 않는다.
-- 비밀번호는 첫 실행 때 생성된다(권한 600): MySQL 은 `~/.config/wing/mysql.env`(`WING_STATE`), backend 는 레포의
+- 비밀번호는 첫 실행 때 생성된다(권한 600): MySQL 은 레포의 `.deploy/.env.mysql`(`WING_MYSQL_ENV`), backend 는 레포의
   `apps/backend/.env.production`(`WING_BACKEND_ENV`). 둘 다 git(`.gitignore` 의 `.env.*`)과 빌드 이미지(`.dockerignore` 의 `**/.env*`)에서 빠진다.
   로컬 개발은 `apps/backend/.env` 만 읽으므로 운영 값과 섞이지 않는다.
 - 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
