@@ -135,7 +135,7 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
 | POST   | `/api/exam-sessions/:id/public-checks`                | 채점 이미지로 공개 수용 기준만 검사 (테스트 결과 탭)                                                                                           |
 | POST   | `/api/exam-sessions/:id/submissions`                  | body `{ stage, final }` 즉시 접수 → `{ stage, final, submittedAt, finishedAt }`. 채점(공개+숨은)은 백그라운드로 `exam_submissions` 에만        |
 | GET    | `/api/exam-sessions/:id/assistant`                    | AI 대화 기록(DB) — 다시 들어올 때 복원                                                                                                         |
-| POST   | `/api/exam-sessions/:id/assistant`                    | AI 도우미(Gemini) 대화                                                                                                                         |
+| POST   | `/api/exam-sessions/:id/assistant`                    | body `{ message, activeFile }` AI 도우미(Gemini) 대화. 이전 대화는 서버가 DB 기록(차단 제외 최근 10번)으로 넣는다                              |
 | POST   | `/api/exam-sessions/:id/files/create`                 | body `{ path }` 빈 파일 생성 → 204. 이미 있는 경로면 409 `workspace_path_exists` (src/ 만)                                                     |
 | POST   | `/api/exam-sessions/:id/hints`                        | body `{ section }` 힌트 1회 사용 → 그 절에서 아직 모르는 항목 1개 공개 `{ answer, revealedUnitIds, hints }`. 세션당 3회, 다 쓰면 400           |
 | POST   | `/api/exam-sessions/:id/files/reset`                  | 작업 공간을 시작 코드로 초기화                                                                                                                 |

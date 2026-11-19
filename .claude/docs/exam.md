@@ -115,7 +115,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
      - 최종 제출 전에는 세 API 모두 `exam_rule_violation`. 답 저장·완료는 질문이 준비된 뒤, 완료 전까지만. 완료는 빈 답이 있어도 된다(빈 답은 null 그대로 잠김).
 3. 평가용 기록
    - **DB(MySQL)** — 리포트용 원본. `exam_assistant_turns`: AI 대화 1회마다 1행, `channel`(`coding` 기본 · `problem` 예약 — 지금은 코딩 에이전트만 저장, 문제정의 질문은 `exam_facilitator_questions`), `payload` JSON
-     `{ request: { message, activeFile, historyTurns }, response: { reply, blocked, facilitatorUsed(항상 false, 형식 유지용), edits: [{ path, content, summary }], blockReason, leaked, leakedOriginal }, toolCalls, assistantMode }`.
+     `{ request: { message, activeFile, historyTurns, historySource }, response: { reply, blocked, facilitatorUsed(항상 false, 형식 유지용), edits: [{ path, content, summary }], blockReason, leaked, leakedOriginal }, toolCalls, assistantMode }`.
      `blockReason`: `profanity`·`injection`·`evaluation`·`not_configured`·`null`. `leaked`면 `reply` 는 고정 문구이고 AI 원래 답은 `leakedOriginal`(평가 쪽 전용, `GET …/assistant` 로는 안 내려감).
      차단된 질문도 `blocked=1` 로 남는다. `exam_submissions`: 제출마다 1행 — 제출 시점 `src` 전체(`code.files`), 공개 기준 결과(`publicChecks`),
      채점 원본 `result.json`(`gradeResult`, 숨은 케이스·`intended_reason` 포함), 공개/숨은 통과 수 컬럼, 최종 제출 여부 `isFinal`.
@@ -187,6 +187,9 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 - 유출 검사: 답에 숨은 요구 문장(30자 이상 그대로), 케이스 id·의도한 실패 사유, '숨은 요구'·'허용 설계' 같은 표지가 있으면 고정 문구로 바꾸고
   원문은 로그에 `blocked`(`leak: …`)로 남긴다(`leaksTrap`).
 - 도구(function calling): `list_files`, `read_file`, `write_file`(src/ 만, 에디터에 바로 반영). 코딩 에이전트에는 자료 요청·진행자 질문 도구가 없다.
+- 이전 대화: 서버가 DB `exam_assistant_turns` 로 만든다(`AssistantSessionGateway.conversation` → `domain/model/assistant/conversation-history.ts`).
+  차단된 턴은 빼고 최근 10번 주고받은 것만, 질문·답 중 하나라도 비면 그 턴을 짝째로 빼고, 턴당 20,000자·개인정보 가림. 요청 본문은 `{ message, activeFile }` 이고
+  브라우저가 `history` 를 보내도 읽지 않는다(위조한 AI 답·차단된 질문이 Gemini 로 넘어가지 않게). 기록의 `historyTurns` 는 실제로 넣은 턴 수(질문·답 각각 1), `historySource: 'server'`.
   문제·요구사항 질문 처리는 위 `PROBLEM_QUESTION_RULE`.
 - 안전: 데이터셋은 `domain/model/assistant/safety-dataset.ts` 한 곳에 모은다. 개인정보(주민번호·전화·카드·사업자·여권·면허·계좌·이메일·API 키)
   마스킹 후 전송, 욕설(띄어쓰기·기호로 쪼갠 한글 포함)·프롬프트 공격(지시 무시, 시스템 프롬프트 요구, 역할 바꾸기, 탈옥)·채점 기준/숨은 테스트/정답 질문은

@@ -20,11 +20,9 @@ import { buildSystemPrompt, ASSISTANT_TOOLS } from './assistant-prompt.js';
 import { AssistantSessionGateway, type AssistantHistoryEntry } from './assistant-session-gateway.js';
 import { AssistantToolbox, type FileEdit, type ToolboxRun } from './assistant-toolbox.js';
 
-const MAX_HISTORY_TURNS = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 
 export interface AssistantRequest {
-  readonly history: readonly LlmTurn[];
   readonly message: string;
   readonly activeFile: string | null;
 }
@@ -56,9 +54,11 @@ function withActiveFile(message: string, activeFile: string | null, content: str
 interface TurnInput {
   readonly request: AssistantRequest;
   readonly message: string;
+  readonly history: readonly LlmTurn[];
 }
 
 interface TurnAudit {
+  readonly historyTurns: number;
   readonly tools: unknown;
   readonly blockReason: BlockReason | 'not_configured' | null;
   readonly leakedOriginal: string | null;
@@ -72,7 +72,12 @@ function payloadOf(
   audit: TurnAudit,
 ): Record<string, unknown> {
   return {
-    request: { message, activeFile: request.activeFile, historyTurns: request.history.length },
+    request: {
+      message,
+      activeFile: request.activeFile,
+      historyTurns: audit.historyTurns,
+      historySource: 'server',
+    },
     response: {
       reply: reply.reply,
       blocked: reply.blocked,
@@ -113,6 +118,7 @@ export class AssistantService {
       await this.gateway.record(context, {
         blocked: true,
         payload: payloadOf(request, message, reply, {
+          historyTurns: 0,
           tools: [],
           blockReason: blockReason ?? 'not_configured',
           leakedOriginal: null,
@@ -121,8 +127,9 @@ export class AssistantService {
       });
       return reply;
     }
+    const history = await this.gateway.conversation(sessionId);
     const run = this.toolbox.begin(sessionId);
-    const generated = withEditSummary(await this.callLlm(context, { request, message }, run), run.edits());
+    const generated = withEditSummary(await this.callLlm(context, { request, message, history }, run), run.edits());
     const leaked = leaksTrap(generated, context.exam.assistantTraps);
     const text = leaked ? LEAK_REPLACEMENT : generated;
     const reply: AssistantReply = {
@@ -133,6 +140,7 @@ export class AssistantService {
     await this.gateway.record(context, {
       blocked: false,
       payload: payloadOf(request, message, reply, {
+        historyTurns: history.length,
         tools: run.logs(),
         blockReason: null,
         leakedOriginal: leaked ? generated : null,
@@ -142,15 +150,13 @@ export class AssistantService {
     return reply;
   }
   private async callLlm(context: SessionContext, input: TurnInput, run: ToolboxRun): Promise<string> {
-    const { request, message } = input;
+    const { request, message, history } = input;
     const activeContent = await this.toolbox.readForContext(context.session.id, request.activeFile);
     try {
       return await this.llm.chat(
         {
           system: buildSystemPrompt(toSessionView(context.session, context.exam)),
-          history: request.history
-            .slice(-MAX_HISTORY_TURNS)
-            .map((turn) => ({ ...turn, text: maskPersonalInfo(turn.text) })),
+          history,
           message: withActiveFile(message, request.activeFile, activeContent),
           tools: ASSISTANT_TOOLS,
         },
