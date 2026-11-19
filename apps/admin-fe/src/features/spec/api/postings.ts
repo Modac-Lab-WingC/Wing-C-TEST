@@ -41,6 +41,22 @@ export function confirmPosting(request: ConfirmRequest): Promise<ConfirmResponse
   return taskApiPostJson<ConfirmResponse>('/postings', request);
 }
 
+export interface PostingCompanyOut {
+  readonly posting_id: string;
+  readonly company: string | null;
+}
+
+export function setPostingCompany(
+  postingId: string,
+  company: string | null,
+  setBy: string,
+): Promise<PostingCompanyOut> {
+  return taskApiPutJson<PostingCompanyOut>(`/postings/${encodeURIComponent(postingId)}/company`, {
+    company: company === null ? null : company.trim(),
+    set_by: setBy.trim(),
+  });
+}
+
 export function setPostingCareerLevel(
   postingId: string,
   careerLevel: CareerLevel | null,
