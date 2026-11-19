@@ -8,7 +8,7 @@ import { PostingCompanyEditor } from '@/features/spec/components/posting-company
 import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
 import { usePostingSearch } from '@/features/spec/hooks/use-posting-search';
 import type { PostingHit } from '@/features/spec/types/spec';
-import { postingName } from '@/features/spec/utils/posting-name';
+import { postingName, withoutCompany } from '@/features/spec/utils/posting-name';
 import type { CareerLevelInfo } from '@/shared/types/career-level';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 import { Placeholder } from '@/shared/ui/page-section';
@@ -20,10 +20,14 @@ function hitSource(hit: PostingHit): string {
   return hit.in_pilot ? '시범' : '온톨로지';
 }
 
-function toPicked(hit: PostingHit): PickedPosting {
+function hitName(hit: PostingHit, scoped: boolean): string {
+  return scoped ? withoutCompany(postingName(hit), hit.company) : postingName(hit);
+}
+
+function toPicked(hit: PostingHit, scoped: boolean): PickedPosting {
   return {
     id: hit.posting_id,
-    label: postingName(hit),
+    label: hitName(hit, scoped),
     meta: [hit.sub, hit.industry_id].filter(Boolean).join(' · '),
     career: { career_level: hit.career_level, career_level_source: hit.career_level_source },
     company: hit.company ?? null,
@@ -34,10 +38,12 @@ function HitList({
   hits,
   picked,
   onPick,
+  scoped,
 }: {
   hits: PostingHit[];
   picked: PickedPosting | null;
   onPick: (posting: PickedPosting) => void;
+  scoped: boolean;
 }) {
   return (
     <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
@@ -47,14 +53,14 @@ function HitList({
             type="button"
             aria-pressed={picked?.id === hit.posting_id}
             onClick={() => {
-              onPick(toPicked(hit));
+              onPick(toPicked(hit, scoped));
             }}
             className={cn(
               'flex w-full flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted/50',
               picked?.id === hit.posting_id && 'border-primary',
             )}
           >
-            <span className="font-medium">{postingName(hit)}</span>
+            <span className="font-medium">{hitName(hit, scoped)}</span>
             <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <CareerLevelBadge info={hit} />
               <span>{hitSource(hit)}</span>
@@ -155,7 +161,7 @@ export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved, c
         </div>
       )}
       <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} scoped={scoped} />
-      {search.hits.data !== null && <HitList hits={search.hits.data} picked={picked} onPick={onPick} />}
+      {search.hits.data !== null && <HitList hits={search.hits.data} picked={picked} onPick={onPick} scoped={scoped} />}
     </div>
   );
 }
