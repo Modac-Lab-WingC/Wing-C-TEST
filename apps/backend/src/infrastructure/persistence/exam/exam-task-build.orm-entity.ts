@@ -20,6 +20,9 @@ export class ExamTaskBuildOrmEntity {
   @Column({ type: 'varchar', length: 200, default: '' })
   templateRef: string;
 
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  careerLevel: string | null;
+
   @Column({ type: 'mediumtext', nullable: true })
   readme: string | null;
 

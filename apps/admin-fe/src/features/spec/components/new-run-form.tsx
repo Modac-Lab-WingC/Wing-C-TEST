@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PostingRegister } from '@/features/spec/components/posting-register';
 import { PostingSearch } from '@/features/spec/components/posting-search';
 import { ResumeInput } from '@/features/spec/components/resume-input';
+import { RunCareerField } from '@/features/spec/components/run-career-field';
 import { type PostingMode, useNewRun } from '@/features/spec/hooks/use-new-run';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { FormMessage } from '@/shared/ui/form-parts';
@@ -45,8 +46,9 @@ export function NewRunForm() {
         {run.mode === 'register' ? (
           <PostingRegister register={run.register} />
         ) : (
-          <PostingSearch picked={run.picked} onPick={run.pick} />
+          <PostingSearch picked={run.picked} onPick={run.pick} onCareerSaved={run.updatePickedCareer} />
         )}
+        {run.career.needed && <RunCareerField career={run.career} />}
       </Step>
       <Step no={2} title="이력서">
         <ResumeInput resume={run.resume} onChange={run.setResume} />

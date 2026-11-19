@@ -8,6 +8,7 @@ export interface TaskBuildSummary {
   readonly title: string;
   readonly packagesFinalAt: string | null;
   readonly templateRef: string;
+  readonly careerLevel: string | null;
 }
 
 export interface TaskArtifactFile {
@@ -26,6 +27,7 @@ const REVIEW_STATUS = 'review';
 function toSummary(value: unknown): TaskBuildSummary {
   const item = asRecord(value);
   const finalAt = item.packages_final_at;
+  const career = item.career_level;
   return {
     buildId: asString(item.build_id),
     commonId: asString(item.common_id),
@@ -34,6 +36,7 @@ function toSummary(value: unknown): TaskBuildSummary {
     title: asString(item.title),
     packagesFinalAt: typeof finalAt === 'string' && finalAt !== '' ? finalAt : null,
     templateRef: asString(item.template_ref),
+    careerLevel: typeof career === 'string' && career !== '' ? career : null,
   };
 }
 

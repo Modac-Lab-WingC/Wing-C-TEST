@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { BuildStatusBadge } from '@/features/build/components/build-status-badge';
 import type { BuildSummary } from '@/features/build/types/build';
 import { formatDateTime, isRunningStatus, stackOf } from '@/features/build/utils/build-format';
+import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 
 const COLUMN_COUNT = 3;
 
@@ -25,6 +26,7 @@ function BuildRow({ build }: { build: BuildSummary }) {
       <td className="px-4 py-3 whitespace-nowrap">
         <div className="flex items-center gap-2">
           <BuildStatusBadge status={build.status} />
+          <CareerLevelBadge info={build} />
           {showStage && <span className="text-xs text-muted-foreground">{build.stage}</span>}
         </div>
       </td>
