@@ -68,15 +68,14 @@ function draftLabel(draft: PostingDraft): string {
   return [draft.company.trim(), draft.title.trim()].filter(Boolean).join(' · ');
 }
 
-export function usePostingRegister() {
-  const [draft, setDraft] = useState<PostingDraft>(EMPTY_DRAFT);
+function initialChoice(): PostingChoice {
+  return { sub: '', industry: '', confirmer: loadRememberedName(CONFIRMER_NAME_KEY), career: null };
+}
+
+export function usePostingRegister(lockedCompany?: string) {
+  const [draft, setDraft] = useState<PostingDraft>(() => ({ ...EMPTY_DRAFT, company: lockedCompany ?? '' }));
   const [suggestion, setSuggestion] = useState<SuggestResponse | null>(null);
-  const [choice, setChoice] = useState<PostingChoice>(() => ({
-    sub: '',
-    industry: '',
-    confirmer: loadRememberedName(CONFIRMER_NAME_KEY),
-    career: null,
-  }));
+  const [choice, setChoice] = useState<PostingChoice>(initialChoice);
   const [confirmed, setConfirmed] = useState<ConfirmResponse | null>(null);
   const [confirmedCareer, setConfirmedCareer] = useState<CareerLevelInfo>(UNSET_CAREER);
   const [busy, setBusy] = useState<'suggest' | 'confirm' | null>(null);
@@ -87,7 +86,7 @@ export function usePostingRegister() {
   };
 
   const changeDraft = (patch: Partial<PostingDraft>) => {
-    setDraft((previous) => ({ ...previous, ...patch }));
+    setDraft((previous) => ({ ...previous, ...patch, company: lockedCompany ?? patch.company ?? previous.company }));
     setSuggestion(null);
     setConfirmed(null);
     setMessage(null);
@@ -138,6 +137,8 @@ export function usePostingRegister() {
   };
 
   return {
+    lockedCompany,
+    draftLabel: draftLabel(draft),
     draft,
     changeDraft,
     suggestion,
