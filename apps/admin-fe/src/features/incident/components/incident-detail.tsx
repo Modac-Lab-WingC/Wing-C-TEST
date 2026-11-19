@@ -5,7 +5,7 @@ import { IncidentStatusBadge } from '@/features/incident/components/incident-sta
 import { useIncidentRetire } from '@/features/incident/hooks/use-incident-retire';
 import { useIncidentShare } from '@/features/incident/hooks/use-incident-share';
 import type { IncidentDetail as IncidentDetailData } from '@/features/incident/types/incident';
-import { formatKst } from '@/features/incident/utils/incident-format';
+import { formatKst } from '@/shared/utils/format-kst';
 import { PageSection } from '@/shared/ui/page-section';
 
 function MetaLines({ incident }: { incident: IncidentDetailData }) {

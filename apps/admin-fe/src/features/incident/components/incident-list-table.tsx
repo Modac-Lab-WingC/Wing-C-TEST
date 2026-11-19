@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { IncidentStatusBadge } from '@/features/incident/components/incident-status-badge';
 import { USED_BY_WARNING } from '@/features/incident/constants/incident-fields';
 import type { IncidentSummary } from '@/features/incident/types/incident';
-import { formatKst } from '@/features/incident/utils/incident-format';
+import { formatKst } from '@/shared/utils/format-kst';
 
 const COLUMN_COUNT = 4;
 

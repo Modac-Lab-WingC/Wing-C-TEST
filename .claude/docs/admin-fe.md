@@ -22,21 +22,23 @@
 
 ## 현재 상태
 
-| 라우트 (URL)                                        | 파일                                                        | 내용                                                                          |
-| --------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `/admin/`                                           | `src/routes/index.tsx`                                      | 관리자 홈 + backend 헬스                                                      |
-| `/admin/candidates`                                 | `src/routes/candidates/index.tsx`                           | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
-| `/admin/candidates/:sessionId`                      | `src/routes/candidates/$sessionId.tsx`                      | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
-| `/admin/companies`                                  | `src/routes/companies/index.tsx`                            | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
-| `/admin/companies/:companyId`                       | `src/routes/companies/$companyId/index.tsx`                 | 한 회사의 명세 실행·빌드·회사 사례를 함께 (`?company=` 로 받음)               |
-| `/admin/companies/:companyId/incidents/new`         | `src/routes/companies/$companyId/incidents/new.tsx`         | 회사 사례 작성 (등록 전 다시 보기)                                            |
-| `/admin/companies/:companyId/incidents/:incidentId` | `src/routes/companies/$companyId/incidents/$incidentId.tsx` | 회사 사례 상세·공유 승인·보관                                                 |
-| `/admin/specs`                                      | `src/routes/specs/index.tsx`                                | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
-| `/admin/specs/:runId`                               | `src/routes/specs/$runId.tsx`                               | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
-| `/admin/builds`                                     | `src/routes/builds/index.tsx`                               | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
-| `/admin/builds/:buildId`                            | `src/routes/builds/$buildId.tsx`                            | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
-| `/admin/about`                                      | `src/routes/about.tsx`                                      | 소개                                                                          |
-| (not found)                                         | `src/routes/__root.tsx`                                     | `shared/ui/route-not-found`                                                   |
+| 라우트 (URL)                                          | 파일                                                          | 내용                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `/admin/`                                             | `src/routes/index.tsx`                                        | 관리자 홈 + backend 헬스                                                      |
+| `/admin/candidates`                                   | `src/routes/candidates/index.tsx`                             | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
+| `/admin/candidates/:sessionId`                        | `src/routes/candidates/$sessionId.tsx`                        | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
+| `/admin/companies`                                    | `src/routes/companies/index.tsx`                              | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
+| `/admin/companies/:companyId`                         | `src/routes/companies/$companyId/index.tsx`                   | 한 회사의 명세 실행·빌드·회사 사례를 함께 (`?company=` 로 받음)               |
+| `/admin/companies/:companyId/incidents/new`           | `src/routes/companies/$companyId/incidents/new.tsx`           | 회사 사례 작성 (등록 전 다시 보기)                                            |
+| `/admin/companies/:companyId/incidents/:incidentId`   | `src/routes/companies/$companyId/incidents/$incidentId.tsx`   | 회사 사례 상세·공유 승인·보관                                                 |
+| `/admin/companies/:companyId/interviews/new`          | `src/routes/companies/$companyId/interviews/new.tsx`          | 채용담당자 인터뷰 시작 (이 회사 공고 고르기)                                  |
+| `/admin/companies/:companyId/interviews/:interviewId` | `src/routes/companies/$companyId/interviews/$interviewId.tsx` | 인터뷰 ②~⑨ 단계 (대화·사례·답안·역량·과제 검토·승인·빌드·폐기)                |
+| `/admin/specs`                                        | `src/routes/specs/index.tsx`                                  | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
+| `/admin/specs/:runId`                                 | `src/routes/specs/$runId.tsx`                                 | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
+| `/admin/builds`                                       | `src/routes/builds/index.tsx`                                 | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
+| `/admin/builds/:buildId`                              | `src/routes/builds/$buildId.tsx`                              | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
+| `/admin/about`                                        | `src/routes/about.tsx`                                        | 소개                                                                          |
+| (not found)                                           | `src/routes/__root.tsx`                                       | `shared/ui/route-not-found`                                                   |
 
 | feature         | 내용                                                                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -46,6 +48,7 @@
 | `build`         | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                               |
 | `company`       | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다 |
 | `incident`      | 회사 결정적 사건(회사 사례) 목록·작성·상세·공유 승인·보관 → 아래 "회사 사례"                                                 |
+| `interview`     | 채용담당자 인터뷰로 공고 과제 만들기·승인 → 아래 "채용담당자 인터뷰"                                                         |
 | `spec`          | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                   |
 | `task-api-auth` | Task API 로그인 폼, 로그아웃 버튼, 라우트 `errorComponent`(`TaskApiLoadError`)                                               |
 
@@ -136,6 +139,37 @@ P1 명세 `wing-company-incident-spec.md`(회사 결정적 사건 화면)를 따
   404 이고 `posting_not_found` 가 아니면 "P1 에 아직 배포되지 않음". 실행 만들기의 `company` 는 보내지 않는다 — 공고 카드에서 먼저 정하는 흐름 하나로 둔다.
 - 사례 본문을 로그·오류 수집에 남기지 않는다(지금 admin-fe 에는 오류 수집 도구가 없다 — 붙일 때 본문 제외).
 - 확인: P1 계약대로 답하는 임시 스텁 + Playwright 로 화면 흐름 19개 항목을 눌러 봤다(등록·거절 강조·다시 보기·승인·반려 검사·보관·다른 회사 차단·404 안내·공고 회사). P1 배포 뒤 실제 API 로 다시 확인한다.
+
+### 채용담당자 인터뷰 (interview feature)
+
+P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews` 는 아직 배포 전이다(P1 PR #264~#271).
+
+- 타입: `shared/types/interview-api.gen.ts` 는 P1 브랜치의 OpenAPI 에 `InterviewState.model_json_schema()` 를 `components.schemas` 로 넣어 만든 생성물이다
+  (인터뷰 응답이 OpenAPI 에서 타입 없는 dict 라서). P1 이 바뀌면 같은 방법으로 JSON 을 만든 뒤
+  `pnpm --filter admin-fe exec openapi-typescript <json> --output src/shared/types/interview-api.gen.ts`. 화면 타입은 `features/interview/types/interview.ts`
+  에서 이름만 붙이고, 응답에 붙는 칸(`interview_id`·`revision`·`ui_drafts`·`draft_revision`)과 사례 출처·역량·승인 응답은 명세대로 손으로 썼다.
+  P1 OpenAPI 에 들어오면 `task-api.gen.ts` 로 옮긴다.
+- 진입: 회사 화면의 "채용담당자 인터뷰" 구역(`company-interviews.tsx`) → `/companies/:companyId/interviews/new`. 공고 찾기는 명세 화면의 `PostingSearch` 를
+  라우트가 끼운다. 공고 회사가 이 회사와 같아야(`(주)`·`주식회사`·공백·대소문자 무시, `utils/company-match.ts`) 시작한다 — 회사 칸막이가 아니라 실수 방지다.
+- P1 에 인터뷰 목록 API 가 없어 시작한 인터뷰의 id·회사·제목·시작 시각만 `localStorage`(`wing.interviews`, 최대 50개)에 둔다. 다른 브라우저에서 시작한 인터뷰는
+  보이지 않는다. 대화·사례 본문은 브라우저에 두지 않는다 — 입력 중인 칸은 P1 `PATCH /drafts`(하루)로만 임시 저장한다(`use-step-draft.ts`, 1.5초 뒤 저장).
+- 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed` 는 다시 불러와 안내,
+  503 `service_unavailable` 은 "다시 시도" 버튼(같은 입력·같은 `message_id`), 그 밖은 메시지만(`utils/interview-errors.ts`). AI 단계는 경과 초를 보인다.
+- 단계 화면은 `stage` 하나로 고른다(`interview-workspace.tsx` 의 `STAGE_VIEW`). 지난 대화(②·③)는 아래에 접어 둔다.
+  - ② 팀 맥락: `/messages`. ③ 사례 대화: `/messages/stream` SSE 를 `fetch` 로 읽는다(`taskApiPostStream` — `EventSource` 는 `Authorization` 을 못 싣는다).
+    `assistant` 는 누적 글이라 바꿔 끼운다. 스트림이 HTTP 오류가 아닌 이유(끊김·파싱)로 실패하면 같은 `message_id` 로 `/messages` 를 부른다.
+    `done` 없이 끝나면 다시 불러온다. 빠진 칸(`incident_missing`) 칩, 프로젝트 설명 넣기(대화가 있으면 다시 시작 경고), "이미 있는 사례로 하기"(펼칠 때
+    `/incident/sources`, `usable: false` 는 흐리게·막음, `used_by_postings` > 0 이면 경고).
+  - ④ 처음 대응(세 칸 또는 "모릅니다"), ⑤ 성공 기준(필수 네 칸 + 보충 질문 답을 `clarification_answers` 로 같은 칸과 함께 다시 보냄).
+  - ⑥ 사례·답안 확인: 인터뷰 사례는 칸을 고칠 수 있고, 고치면 다시 검증(`/incident/validate`)해야 확인할 수 있다. 검증 실패도 확인을 막는다.
+    기준 답안은 "지원자에게 보이지 않는 채점 기준". 공개·회사 사례는 읽기만 하고 받은 그대로 확인한다.
+  - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`(1분 이상). ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
+    `review_flags` 는 맨 위 빨간 상자. 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장. 고치기는 앞 단계로 돌아가기·과제 다시 만들기만(과제·질문 직접 편집은 아직 없음).
+  - ⑨ 승인: 펼칠 때 `GET /approval`(승인 대기를 시작하므로 loader 에 넣지 않음). `problems` 가 있으면 승인 막음, `current` 가 있으면 "교체" 체크 뒤에만 `replaces` 를
+    보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.
+- 확인: P1 계약대로 답하는 임시 스텁(SSE 포함) + Playwright 로 18개 항목(다른 회사 공고 막기, 스트리밍·가명 표시, 503 다시 시도, 사례 고르기 패널, 보충 질문,
+  재검증 요구, 생성, 답 초안, 교체 승인·빌드, 임시 저장, 409 다시 불러오기, 폐기)을 눌러 봤다. P1 배포 뒤 실제 API 로 다시 확인한다.
+- P1 에 요청할 것: task-nginx 의 `/interviews/*/messages/stream` 에 `proxy_buffering off`(지금은 `/runs/*/events` 만 — 없으면 끝날 때 한꺼번에 온다), 인터뷰 목록 API.
 
 ### report feature — 현재 상태
 
