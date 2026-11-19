@@ -79,8 +79,9 @@ pnpm db:reset                  # MySQL 데이터 초기화
   네트워크 네임스페이스로 뜬다. 그래서 web → backend, backend → mysql 은 모두 `127.0.0.1`. 외부로는 pod 가
   `127.0.0.1:8080` 만 연다(`WING_BIND`). 호스트에 이미 mysqld(3306) 가 있어도 충돌하지 않는다.
 - 비밀번호는 첫 실행 때 생성된다(권한 600): MySQL 은 레포의 `.deploy/.env.mysql`(`WING_MYSQL_ENV`), backend 는 레포의
-  `apps/backend/.env.production`(`WING_BACKEND_ENV`). 둘 다 git(`.gitignore` 의 `.env.*`)과 빌드 이미지(`.dockerignore` 의 `**/.env*`)에서 빠진다.
-  로컬 개발은 `apps/backend/.env` 만 읽으므로 운영 값과 섞이지 않는다.
+  `apps/backend/.env`(`WING_BACKEND_ENV`). 둘 다 git(`.gitignore` 의 `.env`·`.env.*`)과 빌드 이미지(`.dockerignore` 의 `**/.env*`)에서 빠진다.
+  운영 서버에서는 `apps/backend/.env` 가 운영 값(DB `127.0.0.1:3306` = pod 안 `wing-mysql`)이라, 같은 서버에서 `pnpm dev` 를 돌리면
+  호스트 3306 의 다른 mysqld 에 붙는다 — 운영 서버에서 로컬 개발을 하지 않는다. `PULL_TOKENS__*` 는 넣지 않는다(`/pull` 수신이 켜진다).
 - 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
 - `--restart always` 라 재부팅 후에는 사용자 `podman-restart.service` 가 다시 띄운다.
 - 외부 공개는 서버의 공용 nginx 컨테이너 `task-nginx`(다른 레포 `p1-task-spec/docker/nginx/nginx.conf`) 가 맡는다:
@@ -95,10 +96,10 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - 과제 묶음·응시 데이터는 호스트 `~/.local/share/wing/{exam-packages,exam-data}`(`WING_EXAM_ROOT`) 를 backend 에 **같은 경로**로
   마운트한다. 그래서 `EXAM_DOCKER_HOST_DATA_DIR` 는 비워 둔다. 새 묶음은
   `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
-- `GEMINI_API_KEY` 등 비밀 값은 `apps/backend/.env.production` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
+- `GEMINI_API_KEY` 등 비밀 값은 `apps/backend/.env` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
 - 배포 선택값은 레포의 `.deploy/.env`(git·빌드 이미지 제외)에 `WING_…=값` 으로 두면 `run.sh` 가 매번 읽는다(셸에서 넘긴 값보다 뒤에 읽혀 덮어쓴다).
 - **task-builder 묶음을 복사 없이 쓰기**: `.deploy/.env` 에 `WING_BUILDER_IMAGES_DIR=/srv/task-spec/images` 를 두면 그 폴더를 backend 에
-  같은 경로로 **읽기 전용** 마운트하고 `EXAM_PACKAGES_DIR` 로 쓴다. Task API 모드(`.env.production` 의 `TASK_API_BASE_URL`·`TASK_API_USERNAME`·
+  같은 경로로 **읽기 전용** 마운트하고 `EXAM_PACKAGES_DIR` 로 쓴다. Task API 모드(`apps/backend/.env` 의 `TASK_API_BASE_URL`·`TASK_API_USERNAME`·
   `TASK_API_PASSWORD`)일 때만 허용한다 — 목록·승인 상태·README·진행자 보기는 Task API 가, 이미지·`candidate.json`·`grader.json` 은
   builder 폴더(`<build_id>/{candidate,grader,eval_kit}`)가 준다. builder 는 `.done` 을 만들지 않으므로 `EXAM_PACKAGES_REQUIRE_DONE=false`
   로 `SHA256SUMS` 해시가 다 맞을 때만 `ready`(생성·확정 중이면 `preparing`). 배포 사용자는 그 폴더의 기본 ACL(`u:<배포 사용자>:rx`)로 읽는다.
