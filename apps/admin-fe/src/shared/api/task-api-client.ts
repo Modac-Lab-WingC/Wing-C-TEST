@@ -65,14 +65,18 @@ function isAbortError(reason: unknown): boolean {
 }
 
 interface SendOptions {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   body?: BodyInit;
   contentType?: string;
+  accept?: string;
   signal?: AbortSignal;
 }
 
 async function send(path: string, credentials: TaskApiCredentials, options: SendOptions = {}): Promise<Response> {
-  const headers = new Headers({ Accept: 'application/json', Authorization: basicAuthorization(credentials) });
+  const headers = new Headers({
+    Accept: options.accept ?? 'application/json',
+    Authorization: basicAuthorization(credentials),
+  });
   if (options.contentType !== undefined) {
     headers.set('Content-Type', options.contentType);
   }
@@ -114,6 +118,87 @@ export function taskApiPostJson<T>(path: string, body: unknown): Promise<T> {
 
 export function taskApiPutJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'PUT', body: JSON.stringify(body), contentType: 'application/json' });
+}
+
+export function taskApiPatchJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'PATCH', body: JSON.stringify(body), contentType: 'application/json' });
+}
+
+export interface TaskApiStreamEvent {
+  event: string;
+  data: unknown;
+}
+
+function parseStreamData(lines: readonly string[]): unknown {
+  const text = lines.join('\n');
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+function parseStreamBlock(block: string): TaskApiStreamEvent | null {
+  let event = 'message';
+  const data: string[] = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) {
+      event = line.slice('event:'.length).trim();
+    } else if (line.startsWith('data:')) {
+      data.push(line.slice('data:'.length).replace(/^ /, ''));
+    }
+  }
+  return data.length === 0 ? null : { event, data: parseStreamData(data) };
+}
+
+function takeStreamBlocks(buffer: string): { blocks: string[]; rest: string } {
+  const parts = buffer.split('\n\n');
+  return { blocks: parts.slice(0, -1), rest: parts.at(-1) ?? '' };
+}
+
+async function readStream(
+  body: ReadableStream<Uint8Array>,
+  onEvent: (event: TaskApiStreamEvent) => void,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    const { blocks, rest } = takeStreamBlocks(
+      buffer + decoder.decode(chunk.value, { stream: true }).replace(/\r\n/g, '\n'),
+    );
+    buffer = rest;
+    blocks.map(parseStreamBlock).forEach((event) => {
+      if (event !== null) {
+        onEvent(event);
+      }
+    });
+  }
+  const tail = parseStreamBlock(buffer);
+  if (tail !== null) {
+    onEvent(tail);
+  }
+}
+
+export async function taskApiPostStream(
+  path: string,
+  body: unknown,
+  onEvent: (event: TaskApiStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await send(path, requireCredentials(), {
+    method: 'POST',
+    body: JSON.stringify(body),
+    contentType: 'application/json',
+    accept: 'text/event-stream',
+    signal,
+  });
+  if (!response.ok) {
+    throw await toTaskApiError(response);
+  }
+  if (response.body !== null) {
+    await readStream(response.body, onEvent);
+  }
 }
 
 export function taskApiPostForm<T>(path: string, form: FormData): Promise<T> {

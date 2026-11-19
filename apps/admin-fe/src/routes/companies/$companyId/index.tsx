@@ -4,6 +4,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { getBuilds } from '@/features/build/api/get-builds';
 import { BuildListTable } from '@/features/build/components/build-list-table';
 import { CompanyIncidents } from '@/features/incident/components/company-incidents';
+import { CompanyInterviews } from '@/features/interview/components/company-interviews';
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { RunRows } from '@/features/spec/components/run-rows';
 import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
@@ -34,6 +35,7 @@ function RouteComponent() {
         {first?.company_known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
       </div>
       <CompanyIncidents companyId={companyId} />
+      <CompanyInterviews companyId={companyId} />
       <PageSection
         id="company-runs"
         title={`명세 실행 ${String(runs.rows.length)}건`}
