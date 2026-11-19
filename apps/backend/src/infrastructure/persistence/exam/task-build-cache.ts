@@ -13,6 +13,7 @@ export interface TaskBuildHeader {
   readonly status: string;
   readonly title: string;
   readonly templateRef: string;
+  readonly careerLevel: string | null;
 }
 
 export interface TaskBuildContent {
@@ -34,6 +35,7 @@ function toCached(row: ExamTaskBuildOrmEntity): CachedTaskBuild {
     status: row.status,
     title: row.title,
     templateRef: row.templateRef,
+    careerLevel: row.careerLevel,
     content: row.readme === null ? null : { readme: row.readme, facilitator: row.facilitator },
     fetchedAt: row.fetchedAt,
     candidateHashes: row.candidateHashes,
@@ -45,6 +47,7 @@ function headerChanged(row: CachedTaskBuild, header: TaskBuildHeader): boolean {
     row.status !== header.status ||
     row.title !== header.title ||
     row.templateRef !== header.templateRef ||
+    row.careerLevel !== header.careerLevel ||
     row.seq !== header.seq
   );
 }

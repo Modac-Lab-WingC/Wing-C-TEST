@@ -79,6 +79,14 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
   (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
+- 신입·경력(Task API 2026-11-19): 공고마다 한 번 정하고 같은 공고의 실행·과제·빌드가 같은 값을 쓴다. 응답의 `career_level`(`신입`·`경력`·null)과
+  `career_level_source`(`confirmed` 사람이 정함 · `posting_text` 공고 문구로 추정 · null)를 `shared/ui/career-level-badge.tsx` 로 보인다 —
+  추정이면 "○○ · 추정", 없으면 "미정". 빌드 목록·최근 실행·공고 찾기 결과에 배지, 빌드 목록·최근 실행에 신입/경력/미정 필터(`shared/utils/career-level.ts`).
+  - 실행 만들기: 고른 공고가 `confirmed` 가 아니면 STEP 1 에 선택 칸(`run-career-field.tsx`, 추정값을 미리 고름)을 띄우고 `POST /runs` 에 `career_level` 을 같이 보낸다
+    (`use-career-choice.ts`). 422 `career_level_required` 면 선택 칸을 띄우고 다시 보내게, 409 `career_level_conflict` 면 공고에서 바꾸라고 안내한다.
+  - 공고에서 정하기·바꾸기·지우기: 고른 공고 카드의 `posting-career-editor.tsx` → `PUT /postings/{id}/career-level` `{ career_level, set_by }`
+    (`set_by` 는 승인자 이름 기억값). null 이면 정한 값을 지워 추정값이나 미정으로 돌아간다.
+  - 공고 등록: 추천 응답의 `career_level_candidate` 를 확인 칸 기본값으로 쓰고 `POST /postings` 에 `career_level` 을 넣는다. 고르지 않으면 실행 만들 때 고른다.
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
 - 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고, 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
   같이 부른다. 명세·빌드 목록의 회사 묶음 제목도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.

@@ -5,9 +5,11 @@ import { RecentRunItem } from '@/features/spec/components/recent-run-item';
 import { RunRows } from '@/features/spec/components/run-rows';
 import type { RecentRuns as RecentRunsData } from '@/features/spec/types/spec';
 import { groupRunsByCompany, type RunCompanyGroup, runStatusSummary } from '@/features/spec/utils/run-groups';
+import type { CareerFilter } from '@/shared/types/career-level';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { CompanyLink } from '@/shared/ui/company-link';
 import { Placeholder } from '@/shared/ui/page-section';
+import { CAREER_FILTER_CHOICES, matchesCareerFilter } from '@/shared/utils/career-level';
 
 type RecentView = 'company' | 'recent';
 
@@ -52,6 +54,8 @@ function RunList({ data, view }: { data: RecentRunsData; view: RecentView }) {
 
 export function RecentRuns({ data }: { data: RecentRunsData }) {
   const [view, setView] = useState<RecentView>('company');
+  const [career, setCareer] = useState<CareerFilter>('all');
+  const shown = { ...data, rows: data.rows.filter((row) => matchesCareerFilter(row.run, career)) };
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
       <div className="flex flex-col gap-0.5">
@@ -60,12 +64,20 @@ export function RecentRuns({ data }: { data: RecentRunsData }) {
           전체 {data.rows.length}건 · 30분 넘게 진행이 없는 실행은 멈춤 의심으로 표시합니다
         </span>
       </div>
-      <ChoiceButtons<RecentView> label="보기" choices={VIEW_CHOICES} value={view} onChange={setView} />
-      {data.rows.length === 0 ? (
-        <Placeholder>아직 없습니다.</Placeholder>
+      <div className="flex flex-wrap items-center gap-3">
+        <ChoiceButtons<RecentView> label="보기" choices={VIEW_CHOICES} value={view} onChange={setView} />
+        <ChoiceButtons<CareerFilter>
+          label="신입·경력"
+          choices={CAREER_FILTER_CHOICES}
+          value={career}
+          onChange={setCareer}
+        />
+      </div>
+      {shown.rows.length === 0 ? (
+        <Placeholder>{data.rows.length === 0 ? '아직 없습니다.' : '조건에 맞는 실행이 없습니다.'}</Placeholder>
       ) : (
         <div className="max-h-[70svh] overflow-y-auto">
-          <RunList data={data} view={view} />
+          <RunList data={shown} view={view} />
         </div>
       )}
     </section>

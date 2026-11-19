@@ -17,6 +17,7 @@ import {
   taskApiPostForm,
   taskApiPostJson,
 } from '@/shared/api/task-api-client';
+import type { CareerLevel } from '@/shared/types/career-level';
 import { mapInBatches } from '@/shared/utils/map-in-batches';
 
 const POSTING_LOOKUP_BATCH = 4;
@@ -100,9 +101,12 @@ export async function getRecentRuns(company?: string): Promise<RecentRuns> {
   return { rows, checkedAt: Date.now() };
 }
 
-export function createRun(postingId: string, resume: File): Promise<RunAccepted> {
+export function createRun(postingId: string, resume: File, careerLevel: CareerLevel | null): Promise<RunAccepted> {
   const form = new FormData();
   form.append('posting_id', postingId);
   form.append('resumes', resume, resume.name);
+  if (careerLevel !== null) {
+    form.append('career_level', careerLevel);
+  }
   return taskApiPostForm<RunAccepted>('/runs', form);
 }

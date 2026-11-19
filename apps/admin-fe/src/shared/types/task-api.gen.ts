@@ -158,6 +158,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/postings/{posting_id}/career-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Career Level
+         * @description 공고의 신입·경력을 정한다 (온톨로지 공고도 — 값은 task_db posting_meta 에. 온톨로지는 읽기만, 불변식 4).
+         */
+        put: operations["set_career_level_postings__posting_id__career_level_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/builds": {
         parameters: {
             query?: never;
@@ -615,6 +635,8 @@ export interface components {
             resumes?: string[] | null;
             /** Cover Letters */
             cover_letters?: string[] | null;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
         };
         /** Body_suggest_posting_postings_suggest_post */
         Body_suggest_posting_postings_suggest_post: {
@@ -736,6 +758,10 @@ export interface components {
             company?: string | null;
             /** Company Known */
             company_known?: boolean | null;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
             /** Requested By */
             requested_by?: string | null;
             /** Requested At */
@@ -784,6 +810,8 @@ export interface components {
             files?: {
                 [key: string]: number;
             };
+            /** Llm Calls */
+            llm_calls?: components["schemas"]["LlmCallSummary"][];
         };
         /** BuildRequestIn */
         BuildRequestIn: {
@@ -829,6 +857,10 @@ export interface components {
             company?: string | null;
             /** Company Known */
             company_known?: boolean | null;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
             /** Requested By */
             requested_by?: string | null;
             /** Requested At */
@@ -869,6 +901,25 @@ export interface components {
             score: number;
             /** Reasons */
             reasons?: string[];
+        };
+        /** CareerLevelIn */
+        CareerLevelIn: {
+            /** Career Level */
+            career_level: ("신입" | "경력") | null;
+            /** Set By */
+            set_by: string;
+        };
+        /**
+         * CareerLevelOut
+         * @description 정한 뒤의 값 — 지웠으면 공고 문구 추정, 그것도 없으면 null.
+         */
+        CareerLevelOut: {
+            /** Posting Id */
+            posting_id: string;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
         };
         /**
          * CaseResult
@@ -974,6 +1025,8 @@ export interface components {
             secondary_sub?: string | null;
             /** Confirmed By */
             confirmed_by: string;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
         };
         /** ConfirmResponse */
         ConfirmResponse: {
@@ -1240,6 +1293,27 @@ export interface components {
             req_ids?: string[];
         };
         /**
+         * LlmCallSummary
+         * @description 생성기 LLM 호출 요약 한 줄 (#233, 불변식 8) — 단계·시도·프롬프트 판·모델마다 호출 수와 비용 합계.
+         *     호출마다의 provenance(호출 id·설정·few-shot id·토큰)는 빌드 기록(DB)에만. 프롬프트·응답 본문은 provenance 에도 없다.
+         */
+        LlmCallSummary: {
+            /** Stage */
+            stage: string;
+            /** Attempt */
+            attempt: number;
+            /** Prompt */
+            prompt: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Model */
+            model: string;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+        };
+        /**
          * Material
          * @description 요청하면 주는 자료 — 제목·본문만 (역할 없음).
          */
@@ -1378,6 +1452,10 @@ export interface components {
              * @default false
              */
             in_pilot: boolean;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
         };
         /** PostingLineIn */
         PostingLineIn: {
@@ -1390,12 +1468,10 @@ export interface components {
             section: "duties" | "required" | "preferred" | "other";
         };
         /**
-         * PostingProfile
-         * @description ① 공고 → 온톨로지 역량 프로필 (결정적, ontology/queries.py).
-         *
-         *     source: ontology = 온톨로지에 있는 포지션(검수됨) / provisional = 새 공고 임시 분석(미검수, 경로 2).
+         * PostingProfileView
+         * @description 공고 프로필 + 신입·경력 — API 응답에만. 그래프 State 의 PostingProfile 에는 넣지 않는다 (체크포인트 모델).
          */
-        PostingProfile: {
+        PostingProfileView: {
             /** Posting Id */
             posting_id: string;
             /** Ontology Version */
@@ -1425,6 +1501,10 @@ export interface components {
             competencies?: components["schemas"]["PostingCompetency"][];
             /** Tools */
             tools?: components["schemas"]["PostingTool"][];
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
         };
         /** PostingTool */
         PostingTool: {
@@ -1560,6 +1640,10 @@ export interface components {
             company?: string | null;
             /** Company Known */
             company_known?: boolean | null;
+            /** Career Level */
+            career_level?: ("신입" | "경력") | null;
+            /** Career Level Source */
+            career_level_source?: ("confirmed" | "posting_text") | null;
             /** Started At */
             started_at?: string | null;
             /** Updated At */
@@ -1686,6 +1770,8 @@ export interface components {
             industry_candidates: components["schemas"]["Candidate"][];
             /** Llm Used */
             llm_used: boolean;
+            /** Career Level Candidate */
+            career_level_candidate?: ("신입" | "경력") | null;
         };
         /**
          * TargetCompetency
@@ -2020,6 +2106,15 @@ export interface operations {
                     "application/json": components["schemas"]["RunAccepted"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Request Entity Too Large */
             413: {
                 headers: {
@@ -2029,13 +2124,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2140,7 +2235,9 @@ export interface operations {
     };
     approve_run_runs__run_id__approve_post: {
         parameters: {
-            query?: never;
+            query?: {
+                revision?: number | null;
+            };
             header?: never;
             path: {
                 run_id: string;
@@ -2356,7 +2453,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PostingProfile"];
+                    "application/json": components["schemas"]["PostingProfileView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_career_level_postings__posting_id__career_level_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerLevelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerLevelOut"];
                 };
             };
             /** @description Validation Error */

@@ -3,10 +3,13 @@ import { Input } from '@wing/ui/components/input';
 import { cn } from '@wing/ui/lib/utils';
 
 import { POSTING_SEARCH_LIMIT } from '@/features/spec/api/postings';
+import { PostingCareerEditor } from '@/features/spec/components/posting-career-editor';
 import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
 import { usePostingSearch } from '@/features/spec/hooks/use-posting-search';
 import type { PostingHit } from '@/features/spec/types/spec';
 import { postingName } from '@/features/spec/utils/posting-name';
+import type { CareerLevelInfo } from '@/shared/types/career-level';
+import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 import { Placeholder } from '@/shared/ui/page-section';
 
 function hitSource(hit: PostingHit): string {
@@ -17,7 +20,12 @@ function hitSource(hit: PostingHit): string {
 }
 
 function toPicked(hit: PostingHit): PickedPosting {
-  return { id: hit.posting_id, label: postingName(hit), meta: [hit.sub, hit.industry_id].filter(Boolean).join(' · ') };
+  return {
+    id: hit.posting_id,
+    label: postingName(hit),
+    meta: [hit.sub, hit.industry_id].filter(Boolean).join(' · '),
+    career: { career_level: hit.career_level, career_level_source: hit.career_level_source },
+  };
 }
 
 function HitList({
@@ -45,7 +53,8 @@ function HitList({
             )}
           >
             <span className="font-medium">{postingName(hit)}</span>
-            <span className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <CareerLevelBadge info={hit} />
               <span>{hitSource(hit)}</span>
               <span>{[hit.sub, hit.industry_id].filter(Boolean).join(' · ')}</span>
               <span className="font-mono">{hit.posting_id}</span>
@@ -75,9 +84,10 @@ function SearchStatus({ hits, loading, error }: { hits: PostingHit[] | null; loa
 interface PostingSearchProps {
   picked: PickedPosting | null;
   onPick: (posting: PickedPosting | null) => void;
+  onCareerSaved: (career: CareerLevelInfo) => void;
 }
 
-export function PostingSearch({ picked, onPick }: PostingSearchProps) {
+export function PostingSearch({ picked, onPick, onCareerSaved }: PostingSearchProps) {
   const search = usePostingSearch(true);
   return (
     <div className="flex flex-col gap-3">
@@ -120,6 +130,7 @@ export function PostingSearch({ picked, onPick }: PostingSearchProps) {
           <span className="font-mono text-xs text-muted-foreground">
             {[picked.id, picked.meta].filter(Boolean).join(' · ')}
           </span>
+          <PostingCareerEditor postingId={picked.id} career={picked.career} onSaved={onCareerSaved} />
         </div>
       )}
       <SearchStatus hits={search.hits.data} loading={search.hits.loading} error={search.hits.error} />

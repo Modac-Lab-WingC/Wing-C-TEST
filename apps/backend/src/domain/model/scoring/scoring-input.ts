@@ -32,6 +32,12 @@ export interface ScoringInput {
   readonly changedFiles: readonly ChangedFile[];
 }
 
+const CAREER_SCORING_LEVEL: Readonly<Record<string, ScoringLevel>> = { 신입: 'junior', 경력: 'experienced' };
+
+export function scoringLevelOfCareer(careerLevel: string | null): ScoringLevel | null {
+  return careerLevel === null ? null : (CAREER_SCORING_LEVEL[careerLevel] ?? null);
+}
+
 export function parseScoringLevel(value: string | undefined): ScoringLevel {
   return value?.trim() === 'experienced' ? 'experienced' : DEFAULT_SCORING_LEVEL;
 }
