@@ -104,8 +104,11 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   테스트 표는 칸마다 통과/실패와 기대대로인지를 나눠 기대 밖 칸만 강조하고, 수용 기준(`h1`·`p1`)은 케이스 줄에 합친다(`utils/case-results.ts`).
   검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 문제(README·원래 판·진행자 보기)는 화면 안 "문제" 섹션에서 펼쳐 본다.
   이미지 묶음·전달은 기본으로 접는다. 상태 이름 `review` 는 "검토 대기".
-- 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 라우터가 `defaultPreload: 'intent'` 라
-  loader 에 넣으면 링크에 마우스만 올려도 시작되므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
+- 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 미리 불러오기가 켜지면 loader 에 넣은 요청은
+  링크에 마우스만 올려도 나가므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
+- 미리 불러오기 끔(`app/router.ts` `defaultPreload: false`): 목록 줄·카드가 통째로 링크라 마우스가 지나가기만 해도 상세를 미리 불러왔고
+  (빌드 상세 1개 = GET 5개), Task API nginx 속도 제한(IP 당 초당 10건·순간 20건)에 걸려 503 이 났다. 링크에 `preload` 를 다시 켜지 않는다.
+- `/delivery-targets` 는 빌드마다 같은 목록이라 `getDeliveryTargets()` 가 5분 동안 메모리에 두고 재사용한다(실패하면 버리고 다음에 다시).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
 
 ### 회사 사례 (incident feature)
