@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import type { LlmChatRequest, LlmClient, LlmToolExecutor } from '#domain/repository/assistant/llm-client.repository.js';
+import type {
+  LlmCallOptions,
+  LlmChatRequest,
+  LlmClient,
+  LlmToolExecutor,
+} from '#domain/repository/assistant/llm-client.repository.js';
 
 import { readReply, toContents, toFunctionResponses, toToolsPayload } from './gemini-payload.js';
 import { type JsonObject } from '#domain/model/common/json-value.js';
@@ -34,6 +39,10 @@ export class GeminiLlmClient implements LlmClient {
 
   isConfigured(): boolean {
     return this.apiKey !== '';
+  }
+
+  modelName(): string {
+    return this.model;
   }
 
   async chat(request: LlmChatRequest, execute: LlmToolExecutor): Promise<string> {
@@ -70,11 +79,14 @@ export class GeminiLlmClient implements LlmClient {
       : final.text;
   }
 
-  async complete(system: string, prompt: string): Promise<string> {
-    const body = await this.generate({
-      systemInstruction: this.system(system),
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    });
+  async complete(system: string, prompt: string, options: LlmCallOptions = {}): Promise<string> {
+    const body = await this.generate(
+      {
+        systemInstruction: this.system(system),
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      },
+      options.timeoutMs,
+    );
     return readReply(body).text;
   }
 
@@ -82,12 +94,12 @@ export class GeminiLlmClient implements LlmClient {
     return { parts: [{ text }] };
   }
 
-  private async generate(payload: JsonObject): Promise<unknown> {
+  private async generate(payload: JsonObject, timeoutMs: number = this.timeoutMs): Promise<unknown> {
     const response = await fetch(`${this.apiBaseUrl}/${encodeURIComponent(this.model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(this.timeoutMs),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
       throw new Error(

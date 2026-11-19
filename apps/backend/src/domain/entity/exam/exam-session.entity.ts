@@ -6,11 +6,26 @@ export interface MaterialRequestRecord {
   readonly requestedAt: string;
 }
 
+export type MatcherMode = 'llm' | 'terms' | 'blocked' | 'error' | 'no_items';
+
+export interface MatcherTrace {
+  readonly mode: MatcherMode;
+  readonly model: string | null;
+  readonly promptVersion: string | null;
+  readonly rawReply: string | null;
+  readonly answerIds: readonly string[];
+  readonly topicIds: readonly string[];
+  readonly ignoredLines: number;
+  readonly durationMs: number | null;
+  readonly error: string | null;
+}
+
 export interface QuestionRecord {
   readonly question: string;
   readonly topicId: string | null;
   readonly answer: string;
   readonly askedAt: string;
+  readonly matcher?: MatcherTrace | null;
 }
 
 export interface ProblemRevealRecord {
