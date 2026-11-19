@@ -5,3 +5,6 @@
 .git
 exam-packages
 .exam-data
+**/.env
+**/.env.*
+!**/.env.example
