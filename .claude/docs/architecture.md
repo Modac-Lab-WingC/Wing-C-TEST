@@ -161,7 +161,7 @@ TypeORM + 마이그레이션 → [backend.md](./backend.md#db-mysql--typeorm).
 | `users`                      | user   | 예시 기능                                                                                                                                                                                 |
 | `exam_sessions`              | exam   | 응시 세션 1개 = 1행. 접근 토큰 sha256(`accessTokenHash`, 이전 세션 NULL)·응시자 ID·과제·단계·2단계 시작·마지막 검사 결과(`lastCheck`)·최종 제출 시각 (이어서 응시)                        |
 | `exam_material_requests`     | exam   | 자료 요청 1회 = 1행 (단계·자료 id·시각)                                                                                                                                                   |
-| `exam_facilitator_questions` | exam   | 문제정의 에이전트 질문 1회 = 1행 (질문·매칭 주제·답·시각)                                                                                                                                 |
+| `exam_facilitator_questions` | exam   | 문제정의 에이전트 질문 1회 = 1행 (질문·매칭 주제·답·시각·판별 근거 `matcher` JSON)                                                                                                        |
 | `exam_problem_reveals`       | exam   | 문제정의 에이전트가 알려 준 README 항목 1개 = 1행 (세션·항목 id `req-1`·`acc-2`·`api-3`·질문 id·시각). 세션 화면의 문제 탭과 공개 기준 문장 공개에 쓴다                                   |
 | `exam_workspace_files`       | exam   | 세션의 작업 코드. (세션, 경로) = 1행, 내용은 `mediumblob`. 실행할 때마다 임시 폴더에 풀어 컨테이너로 `docker cp`                                                                          |
 | `exam_starter_files`         | exam   | 응시 이미지에서 꺼낸 시작 코드 캐시. (이미지, 경로) = 1행. 응시 시작·초기화 때 작업 공간으로 복사                                                                                         |

@@ -18,10 +18,15 @@ export interface LlmChatRequest {
   readonly tools: readonly LlmTool[];
 }
 
+export interface LlmCallOptions {
+  readonly timeoutMs?: number;
+}
+
 export type LlmToolExecutor = (name: string, args: Record<string, unknown>) => Promise<unknown>;
 
 export interface LlmClient {
   isConfigured(): boolean;
+  modelName(): string;
   chat(request: LlmChatRequest, execute: LlmToolExecutor): Promise<string>;
-  complete(system: string, prompt: string): Promise<string>;
+  complete(system: string, prompt: string, options?: LlmCallOptions): Promise<string>;
 }

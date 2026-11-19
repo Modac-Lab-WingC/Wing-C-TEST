@@ -20,4 +20,7 @@ export class ExamFacilitatorQuestionOrmEntity {
 
   @Column({ type: 'datetime', precision: 3 })
   askedAt: Date;
+
+  @Column({ type: 'json', nullable: true })
+  matcher: Record<string, unknown> | null;
 }

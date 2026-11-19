@@ -54,6 +54,7 @@ export function toEvaluationLogs(rows: ExamLogRows, materialTitles: ReadonlyMap<
       topicId: question.topicId,
       askedAt: question.askedAt,
       revealedUnitIds: unitsByQuestion.get(question.id) ?? [],
+      matcher: question.matcher,
     })),
     revealedUnits: rows.reveals.map((reveal) => ({
       unitId: reveal.unitId,

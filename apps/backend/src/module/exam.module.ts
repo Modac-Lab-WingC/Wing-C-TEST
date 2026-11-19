@@ -9,6 +9,7 @@ import { ExamTerminalService } from '#application/service/exam/exam-terminal.ser
 import { ExamService } from '#application/service/exam/exam.service.js';
 import { ExamStartService } from '#application/service/exam/exam-start.service.js';
 import { ExamRunService } from '#application/service/exam/exam-run.service.js';
+import { FacilitatorQuestionMatcher } from '#application/service/exam/facilitator-question-matcher.js';
 import { FacilitatorService } from '#application/service/exam/facilitator.service.js';
 import { ProblemHintService } from '#application/service/exam/problem-hint.service.js';
 import { ReflectionService } from '#application/service/exam/reflection.service.js';
@@ -221,6 +222,7 @@ function selectScoringLevelReader(
     ExamStartService,
     ProblemHintService,
     FacilitatorService,
+    FacilitatorQuestionMatcher,
     SessionWorkspace,
     SessionRunner,
     WorkspaceService,
