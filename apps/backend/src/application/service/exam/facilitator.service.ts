@@ -1,21 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { ExamRuleViolationError } from '#domain/entity/exam/exam-rule-violation.error.js';
-import type { ClarificationItem, ExamPackage, MaterialItem } from '#domain/entity/exam/exam-package.entity.js';
-import type { ExamSession, ExamStage } from '#domain/entity/exam/exam-session.entity.js';
-import {
-  answerRuleOf,
-  composeFacilitatorAnswer,
-  EMPTY_MATCH,
-  type FacilitatorMatch,
-  matchByTerms,
-  matcherPrompt,
-  parseMatcherReply,
-} from '#domain/model/exam/facilitator-answer.js';
+import type { ExamPackage, MaterialItem } from '#domain/entity/exam/exam-package.entity.js';
+import type { ExamSession, ExamStage, MatcherTrace } from '#domain/entity/exam/exam-session.entity.js';
+import { answerRuleOf, composeFacilitatorAnswer } from '#domain/model/exam/facilitator-answer.js';
+import { MATCHER_UNAVAILABLE_ANSWER } from '#domain/model/exam/facilitator-matcher.js';
 import { findMaterial, remainingMaterialRequests, requestedMaterialIds } from '#domain/model/exam/facilitator-rules.js';
-import { BLOCKED_TOPIC_ID } from '#domain/model/exam/question-topics.js';
+import { BLOCKED_TOPIC_ID, ERROR_TOPIC_ID } from '#domain/model/exam/question-topics.js';
 import { BLOCK_MESSAGES, detectBlockReason } from '#domain/model/assistant/safety-filter.js';
-import { LLM_CLIENT, type LlmClient } from '#domain/repository/assistant/llm-client.repository.js';
 import {
   EXAM_PACKAGE_REPOSITORY,
   type ExamPackageRepository,
@@ -26,16 +18,22 @@ import {
 } from '#domain/repository/exam/exam-session.repository.js';
 import { assertSessionOpen, assertStageUnlocked } from '#domain/model/exam/session-rules.js';
 
+import { BLOCKED_MATCHER_TRACE, FacilitatorQuestionMatcher } from './facilitator-question-matcher.js';
 import { answerableItemsOf, blockedItemIdsOf, lockableUnitIdsOf } from './problem-view.js';
 import { nowIso, requireSessionContext } from './session-access.js';
 
 const MAX_QUESTION_LENGTH = 1000;
-const MATCHER_SYSTEM_PROMPT =
-  '너는 코딩 테스트 진행자의 질문 판별기다. 답변 규칙에 따라 ANSWER <id> · TOPIC <id> 줄 또는 NONE 만 출력한다.';
 
 export interface MaterialResult {
   readonly material: MaterialItem;
   readonly remaining: number | null;
+}
+
+interface QuestionEntry {
+  readonly question: string;
+  readonly topicId: string | null;
+  readonly answer: string;
+  readonly matcher: MatcherTrace;
 }
 
 export interface QuestionResult {
@@ -53,7 +51,7 @@ export class FacilitatorService {
   constructor(
     @Inject(EXAM_PACKAGE_REPOSITORY) private readonly packages: ExamPackageRepository,
     @Inject(EXAM_SESSION_REPOSITORY) private readonly sessions: ExamSessionRepository,
-    @Inject(LLM_CLIENT) private readonly llm: LlmClient,
+    private readonly matcher: FacilitatorQuestionMatcher,
   ) {}
 
   async requestMaterial(
@@ -91,17 +89,23 @@ export class FacilitatorService {
     }
     const blockReason = detectBlockReason(question, exam.assistantBlockedTerms, blockedItemIdsOf(exam));
     if (blockReason !== null) {
-      return this.record(session, { question, topicId: BLOCKED_TOPIC_ID, answer: BLOCK_MESSAGES[blockReason] }, []);
+      const answer = BLOCK_MESSAGES[blockReason];
+      return this.record(session, { question, topicId: BLOCKED_TOPIC_ID, answer, matcher: BLOCKED_MATCHER_TRACE }, []);
     }
     const items = answerableItemsOf(exam);
-    const match = await this.match(items, answerRuleOf(exam.stageOne), question);
-    const { answer, topicId, revealedIds } = composeFacilitatorAnswer(items, match);
-    return this.record(session, { question, topicId, answer }, lockableUnitIdsOf(exam, revealedIds));
+    const outcome = await this.matcher.match(items, answerRuleOf(exam.stageOne), question);
+    if (outcome.failed) {
+      const answer = MATCHER_UNAVAILABLE_ANSWER;
+      return this.record(session, { question, topicId: ERROR_TOPIC_ID, answer, matcher: outcome.trace }, []);
+    }
+    const { answer, topicId, revealedIds } = composeFacilitatorAnswer(items, outcome.match);
+    const unitIds = lockableUnitIdsOf(exam, revealedIds);
+    return this.record(session, { question, topicId, answer, matcher: outcome.trace }, unitIds);
   }
 
   private async record(
     session: ExamSession,
-    entry: { question: string; topicId: string | null; answer: string },
+    entry: QuestionEntry,
     unitIds: readonly string[],
   ): Promise<QuestionResult> {
     const askedAt = nowIso();
@@ -113,16 +117,5 @@ export class FacilitatorService {
       revealedUnitIds.map((unitId) => ({ unitId, revealedAt: askedAt, questionId })),
     );
     return { answer: entry.answer, revealedUnitIds };
-  }
-
-  private async match(items: readonly ClarificationItem[], rule: string, question: string): Promise<FacilitatorMatch> {
-    if (items.length === 0) {
-      return EMPTY_MATCH;
-    }
-    if (!this.llm.isConfigured()) {
-      return matchByTerms(items, question);
-    }
-    const reply = await this.llm.complete(MATCHER_SYSTEM_PROMPT, matcherPrompt(items, rule, question));
-    return parseMatcherReply(items, reply);
   }
 }

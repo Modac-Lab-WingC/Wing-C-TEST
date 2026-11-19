@@ -80,6 +80,7 @@ curl 'http://localhost/api/admin/evaluations/<sessionId>/logs?agent=coding&stage
 | `logs.problemQuestions[]`                       | 배열                                    | 문제 에이전트(진행자)에게 한 질문                                                                                                                                                                                                                                                                                                                                                                                   |
 | └ `questionId` · `question` · `answer`          | string                                  | 질문 ID, 질문, 받은 답(마크다운)                                                                                                                                                                                                                                                                                                                                                                                    |
 | └ `topicId` · `askedAt`                         | string·null, string                     | 연결된 설명 주제, 시각                                                                                                                                                                                                                                                                                                                                                                                              |
+| └ `matcher`                                     | object·null                             | 판별 근거 `{ mode, model, promptVersion, rawReply, answerIds, topicIds, ignoredLines, durationMs, error }`. 칸이 생기기 전 행·힌트는 null                                                                                                                                                                                                                                                                           |
 | └ `revealedUnitIds`                             | string[]                                | 이 질문으로 새로 공개된 문제 조각                                                                                                                                                                                                                                                                                                                                                                                   |
 | `logs.revealedUnits[]`                          | 배열                                    | 공개된 README 조각                                                                                                                                                                                                                                                                                                                                                                                                  |
 | └ `unitId` · `section`                          | string, string·null                     | `req-1`(요구 사항)·`acc-1`(공개 수용 기준)·`api-1`(화면·API 계약)                                                                                                                                                                                                                                                                                                                                                   |
@@ -183,7 +184,18 @@ curl 'http://localhost/api/admin/evaluations/<sessionId>/logs?agent=coding&stage
         "answer": "**요구 사항** …",
         "topicId": null,
         "askedAt": "2026-11-13T16:41:30.751Z",
-        "revealedUnitIds": ["req-1", "acc-1", "req-2"]
+        "revealedUnitIds": ["req-1", "acc-1", "req-2"],
+        "matcher": {
+          "mode": "llm",
+          "model": "gemini-3.8-flash",
+          "promptVersion": "facilitator-matcher-v2",
+          "rawReply": "ANSWER req-1\nANSWER req-2",
+          "answerIds": ["req-1", "req-2"],
+          "topicIds": [],
+          "ignoredLines": 0,
+          "durationMs": 4120,
+          "error": null
+        }
       }
     ],
     "revealedUnits": [
@@ -424,7 +436,7 @@ DB 를 직접 읽지 말고 이 API 를 쓴다. 테이블 구조는 바뀔 수 �
 
 2026-11-17 변경 (양식·필드는 그대로, 값의 뜻만 바뀜):
 
-- 문제정의 답은 Task API facilitator(`stage1.facts`·`clarifications`)와 README 잠금 항목에서 나온다. `answer` 는 데이터 문장 그대로(마크다운 절 머리 없음), `topicId` 는 답한 항목 id(`f1`·`c1`·`req-2`·`env-1`)이거나 `hint`·`trap`·`blocked`·null.
+- 문제정의 답은 Task API facilitator(`stage1.facts`·`clarifications`)와 README 잠금 항목에서 나온다. `answer` 는 데이터 문장 그대로(마크다운 절 머리 없음), `topicId` 는 답한 항목 id(`f1`·`c1`·`req-2`·`env-1`)이거나 `hint`·`trap`·`blocked`·`error`(판별 호출 실패, 공개 없음)·null.
 - `revealedUnits.unitId` 는 `req-N`(요구 사항)·`env-N`(입력 환경, `section: '입력 환경'`)만 생긴다. 공개 수용 기준·API 계약은 처음부터 보이므로 `acc-N`·`api-N` 은 새로 생기지 않는다. 구체 답을 받을 때만 기록되고, 힌트는 항목을 열지 않는다.
 - 힌트 기록은 `question = "힌트: <facts 주제>"`, `answer` = 그 항목의 `answer_hint`.
 - 항목 번호(`f1`·`c2`·`r1` …)로 물은 질문은 `topicId = blocked`, 코딩 에이전트 쪽은 `payload.response.blockReason = 'item_reference'`.

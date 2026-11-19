@@ -59,6 +59,7 @@ export interface ProblemQuestionResponse {
   topicId: string | null;
   askedAt: string;
   revealedUnitIds: string[];
+  matcher: Readonly<Record<string, unknown>> | null;
 }
 
 export interface RevealedUnitResponse {

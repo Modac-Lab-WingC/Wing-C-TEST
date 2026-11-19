@@ -46,6 +46,7 @@ export interface EvaluationProblemQuestion {
   readonly topicId: string | null;
   readonly askedAt: Date;
   readonly revealedUnitIds: readonly string[];
+  readonly matcher: Readonly<Record<string, unknown>> | null;
 }
 
 export interface EvaluationRevealedUnit {
