@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 POD="${WING_POD:-wing}"
 BIND="${WING_BIND:-127.0.0.1:8080}"
 STATE="${WING_STATE:-$HOME/.config/wing}"
-RUN_ENV="$STATE/run.env"
+RUN_ENV="${WING_RUN_ENV:-$PWD/.deploy/.env}"
 if [[ -f "$RUN_ENV" ]]; then
   source "$RUN_ENV"
 fi
