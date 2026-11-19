@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { BuildListTable } from '@/features/build/components/build-list-table';
 import { BUILD_STATUS_FILTERS, BUILD_STATUS_LABEL, BUILD_STATUSES } from '@/features/build/constants/build-labels';
 import type { BuildStatus, BuildSummary } from '@/features/build/types/build';
+import type { CareerFilter } from '@/shared/types/career-level';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { CompanyLink } from '@/shared/ui/company-link';
+import { CAREER_FILTER_CHOICES, matchesCareerFilter } from '@/shared/utils/career-level';
 import { countSummary, groupByCompany } from '@/shared/utils/company-groups';
 
 type BuildListView = 'company' | 'recent';
@@ -67,12 +69,21 @@ function CompanyGroups({ rows }: { rows: BuildSummary[] }) {
 export function BuildList({ builds }: { builds: BuildSummary[] }) {
   const [view, setView] = useState<BuildListView>('company');
   const [filter, setFilter] = useState<BuildStatus | null>(null);
-  const rows = filter === null ? builds : builds.filter((build) => build.status === filter);
+  const [career, setCareer] = useState<CareerFilter>('all');
+  const rows = builds.filter(
+    (build) => (filter === null || build.status === filter) && matchesCareerFilter(build, career),
+  );
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <ChoiceButtons<BuildListView> label="보기" choices={VIEW_CHOICES} value={view} onChange={setView} />
         <StatusFilter value={filter} onChange={setFilter} />
+        <ChoiceButtons<CareerFilter>
+          label="신입·경력"
+          choices={CAREER_FILTER_CHOICES}
+          value={career}
+          onChange={setCareer}
+        />
         <span className="text-xs text-muted-foreground">
           {rows.length} / {builds.length}
         </span>

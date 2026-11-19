@@ -4,6 +4,7 @@ import { confirmPosting, type SuggestInput, suggestPosting } from '@/features/sp
 import { UPLOAD_MAX_BYTES } from '@/features/spec/constants/spec-labels';
 import type { ConfirmRequest, ConfirmResponse, SuggestResponse } from '@/features/spec/types/spec';
 import { rememberPostingLabel } from '@/features/spec/utils/posting-labels';
+import type { CareerLevel, CareerLevelInfo } from '@/shared/types/career-level';
 import type { FormMessageValue } from '@/shared/ui/form-parts';
 import { messageOf } from '@/shared/utils/error-message';
 import { CONFIRMER_NAME_KEY, loadRememberedName, rememberName } from '@/shared/utils/remembered-name';
@@ -22,6 +23,13 @@ export interface PostingChoice {
   sub: string;
   industry: string;
   confirmer: string;
+  career: CareerLevel | null;
+}
+
+const UNSET_CAREER: CareerLevelInfo = { career_level: null, career_level_source: null };
+
+function confirmedCareerOf(career: CareerLevel | null): CareerLevelInfo {
+  return career === null ? UNSET_CAREER : { career_level: career, career_level_source: 'confirmed' };
 }
 
 const EMPTY_DRAFT: PostingDraft = { company: '', title: '', bodyKind: 'text', text: '', file: null };
@@ -52,6 +60,7 @@ function confirmRequestOf(suggestion: SuggestResponse, choice: PostingChoice): C
     sub: choice.sub,
     industry_id: choice.industry,
     confirmed_by: choice.confirmer.trim(),
+    career_level: choice.career,
   };
 }
 
@@ -66,8 +75,10 @@ export function usePostingRegister() {
     sub: '',
     industry: '',
     confirmer: loadRememberedName(CONFIRMER_NAME_KEY),
+    career: null,
   }));
   const [confirmed, setConfirmed] = useState<ConfirmResponse | null>(null);
+  const [confirmedCareer, setConfirmedCareer] = useState<CareerLevelInfo>(UNSET_CAREER);
   const [busy, setBusy] = useState<'suggest' | 'confirm' | null>(null);
   const [message, setMessage] = useState<FormMessageValue | null>(null);
 
@@ -97,6 +108,7 @@ export function usePostingRegister() {
           ...previous,
           sub: result.sub_candidates[0]?.id ?? '',
           industry: result.industry_candidates[0]?.id ?? '',
+          career: result.career_level_candidate ?? null,
         }));
         setMessage(null);
       }, fail)
@@ -116,6 +128,7 @@ export function usePostingRegister() {
     confirmPosting(confirmRequestOf(suggestion, choice))
       .then((result) => {
         setConfirmed(result);
+        setConfirmedCareer(confirmedCareerOf(choice.career));
         rememberPostingLabel(result.posting_id, draftLabel(draft));
         setMessage(null);
       }, fail)
@@ -133,6 +146,7 @@ export function usePostingRegister() {
       setChoice((previous) => ({ ...previous, ...patch }));
     },
     confirmed,
+    confirmedCareer,
     busy,
     message,
     suggest,

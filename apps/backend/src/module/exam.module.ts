@@ -48,7 +48,7 @@ import { WORKSPACE_FILES } from '#domain/repository/exam/workspace-files.reposit
 import { REPORT_POSTING_READER } from '#domain/repository/report/report-posting.repository.js';
 import { REPORT_RECORD_REPOSITORY } from '#domain/repository/report/report-record.repository.js';
 import { PROCESS_SCORING_REPOSITORY } from '#domain/repository/scoring/process-scoring.repository.js';
-import { SCORING_LEVEL_READER } from '#domain/repository/scoring/scoring-level.repository.js';
+import { SCORING_LEVEL_READER, type ScoringLevelReader } from '#domain/repository/scoring/scoring-level.repository.js';
 import { SCORING_MODEL_READER } from '#domain/repository/scoring/scoring-model.repository.js';
 import { GeminiLlmClient } from '#infrastructure/assistant/gemini-llm-client.js';
 import { CryptoSessionAccessTokens } from '#infrastructure/exam/crypto-session-access-tokens.js';
@@ -95,6 +95,7 @@ import { ProcessScoringOrmEntity } from '#infrastructure/persistence/scoring/pro
 import { TypeOrmProcessScoringRepository } from '#infrastructure/persistence/scoring/typeorm-process-scoring.repository.js';
 import { TaskApiPostingReader } from '#infrastructure/report/task-api-posting.reader.js';
 import { ConfigScoringLevelReader } from '#infrastructure/scoring/config-scoring-level.reader.js';
+import { TaskBuildScoringLevelReader } from '#infrastructure/scoring/task-build-scoring-level.reader.js';
 import { ConfigScoringModelReader } from '#infrastructure/scoring/config-scoring-model.reader.js';
 import { AssistantController } from '#presentation/controller/assistant/assistant.controller.js';
 import { ExamController } from '#presentation/controller/exam/exam.controller.js';
@@ -113,6 +114,14 @@ function selectExamPackageRepository(
   taskApi: TaskApiExamPackageRepository,
 ): ExamPackageRepository {
   return config.isEnabled() ? taskApi : local;
+}
+
+function selectScoringLevelReader(
+  config: TaskApiConfig,
+  fromConfig: ConfigScoringLevelReader,
+  fromBuild: TaskBuildScoringLevelReader,
+): ScoringLevelReader {
+  return config.isEnabled() ? fromBuild : fromConfig;
 }
 
 @Module({
@@ -184,7 +193,13 @@ function selectExamPackageRepository(
     ExamBuildLookup,
     { provide: REFLECTION_QUESTION_READER, useClass: TypeOrmReflectionQuestionReader },
     { provide: REPORT_RECORD_REPOSITORY, useClass: TypeOrmReportRecordRepository },
-    { provide: SCORING_LEVEL_READER, useClass: ConfigScoringLevelReader },
+    ConfigScoringLevelReader,
+    TaskBuildScoringLevelReader,
+    {
+      provide: SCORING_LEVEL_READER,
+      inject: [TaskApiConfig, ConfigScoringLevelReader, TaskBuildScoringLevelReader],
+      useFactory: selectScoringLevelReader,
+    },
     ScoringExamContextLoader,
     ScoringSourceReader,
     ScoringInputCollector,

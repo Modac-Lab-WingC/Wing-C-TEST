@@ -29,6 +29,7 @@ export class ScoringExamContextLoader {
 
   async load(sessionId: string): Promise<ScoringExamContext> {
     const { session, exam } = await requireSessionContext(this.sessions, this.packages, sessionId);
-    return { exam, level: this.levels.levelOf(exam.id), stageTwoSkipped: session.stageTwoStartedAt === null };
+    const level = await this.levels.levelOf(exam.id);
+    return { exam, level, stageTwoSkipped: session.stageTwoStartedAt === null };
   }
 }
