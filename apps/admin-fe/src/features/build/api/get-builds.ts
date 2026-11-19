@@ -1,6 +1,7 @@
 import type {
   ArtifactView,
   BuildCases,
+  BuildCasesResult,
   BuildDetail,
   BuildPage,
   BuildSummary,
@@ -9,7 +10,11 @@ import type {
   FacilitatorView,
   ReadmeView,
 } from '@/features/build/types/build';
-import { isTaskApiNotFound, taskApiGet } from '@/shared/api/task-api-client';
+import { isTaskApiNotFound, isTaskApiUnauthorized, taskApiErrorCode, taskApiGet } from '@/shared/api/task-api-client';
+import { hasBuildContent } from '@/features/build/utils/build-format';
+import { messageOf } from '@/shared/utils/error-message';
+
+const CASES_ERROR = '테스트 정보를 읽지 못했습니다.';
 
 function buildPath(buildId: string, resource = ''): string {
   return `/builds/${encodeURIComponent(buildId)}${resource}`;
@@ -43,11 +48,29 @@ export function getDeliveryTargets(): Promise<DeliveryTarget[]> {
   return deliveryTargets.value;
 }
 
+async function casesOf(build: BuildDetail): Promise<BuildCasesResult> {
+  if (!hasBuildContent(build.status)) {
+    return { kind: 'not_available', status: build.status };
+  }
+  try {
+    return { kind: 'ok', cases: await taskApiGet<BuildCases>(buildPath(build.build_id, '/cases')) };
+  } catch (error) {
+    if (taskApiErrorCode(error) === 'cases_not_available') {
+      return { kind: 'not_available', status: build.status };
+    }
+    if (isTaskApiUnauthorized(error)) {
+      throw error;
+    }
+    return { kind: 'error', message: messageOf(error, CASES_ERROR) };
+  }
+}
+
 export async function getBuildPage(buildId: string): Promise<BuildPage | null> {
   try {
+    const buildRequest = getBuild(buildId);
     const [build, cases, artifacts, deliveries, targets] = await Promise.all([
-      getBuild(buildId),
-      taskApiGet<BuildCases>(buildPath(buildId, '/cases')).catch(() => null),
+      buildRequest,
+      buildRequest.then(casesOf),
       taskApiGet<ArtifactView[]>(buildPath(buildId, '/artifacts')),
       taskApiGet<Delivery[]>(buildPath(buildId, '/deliveries')),
       getDeliveryTargets(),

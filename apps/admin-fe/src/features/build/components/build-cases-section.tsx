@@ -1,6 +1,7 @@
 import { BuildCasesTable } from '@/features/build/components/build-cases-table';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
-import type { AcceptanceView, BuildCases, DesignView } from '@/features/build/types/build';
+import type { AcceptanceView, BuildCases, BuildCasesResult, DesignView } from '@/features/build/types/build';
+import { buildStatusLabel } from '@/features/build/utils/build-format';
 import { hasCaseResults, looseAcceptance, unexpectedCount } from '@/features/build/utils/case-results';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
@@ -72,10 +73,25 @@ function asideOf(cases: BuildCases | null): string {
   return count === 0 ? '모든 칸이 기대대로입니다' : `기대와 다른 칸 ${String(count)}개`;
 }
 
-export function BuildCasesSection({ cases }: { cases: BuildCases | null }) {
+function CasesResultBody({ result }: { result: BuildCasesResult }) {
+  switch (result.kind) {
+    case 'ok':
+      return <CasesBody cases={result.cases} />;
+    case 'not_available':
+      return <Placeholder>아직 테스트 정보가 없는 상태입니다 ({buildStatusLabel(result.status)}).</Placeholder>;
+    case 'error':
+      return <p className="text-sm text-destructive">테스트 정보를 읽지 못했습니다 — {result.message}</p>;
+  }
+}
+
+export function BuildCasesSection({ result }: { result: BuildCasesResult }) {
   return (
-    <PageSection id={BUILD_SECTION_IDS.cases} title="테스트" aside={asideOf(cases)}>
-      {cases === null ? <Placeholder>테스트 정보를 읽지 못했습니다.</Placeholder> : <CasesBody cases={cases} />}
+    <PageSection
+      id={BUILD_SECTION_IDS.cases}
+      title="테스트"
+      aside={asideOf(result.kind === 'ok' ? result.cases : null)}
+    >
+      <CasesResultBody result={result} />
     </PageSection>
   );
 }
