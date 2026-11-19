@@ -33,6 +33,7 @@ function toHeader(summary: TaskBuildSummary): TaskBuildHeader {
     status: summary.status,
     title: summary.title,
     templateRef: summary.templateRef,
+    careerLevel: summary.careerLevel,
   };
 }
 

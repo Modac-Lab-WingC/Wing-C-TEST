@@ -28,6 +28,10 @@ export function isTaskApiNotFound(error: unknown): boolean {
   return error instanceof TaskApiError && error.status === NOT_FOUND_STATUS;
 }
 
+export function taskApiErrorCode(error: unknown): string | null {
+  return error instanceof TaskApiError ? error.code : null;
+}
+
 function baseUrl(): string {
   const value = (import.meta.env.VITE_TASK_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
   if (value === '') {
@@ -61,7 +65,7 @@ function isAbortError(reason: unknown): boolean {
 }
 
 interface SendOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   body?: BodyInit;
   contentType?: string;
   signal?: AbortSignal;
@@ -106,6 +110,10 @@ export function taskApiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export function taskApiPostJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'POST', body: JSON.stringify(body), contentType: 'application/json' });
+}
+
+export function taskApiPutJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'PUT', body: JSON.stringify(body), contentType: 'application/json' });
 }
 
 export function taskApiPostForm<T>(path: string, form: FormData): Promise<T> {

@@ -1,5 +1,12 @@
-import type { ConfirmRequest, ConfirmResponse, PostingHit, SuggestResponse } from '@/features/spec/types/spec';
-import { taskApiGet, taskApiPostForm, taskApiPostJson } from '@/shared/api/task-api-client';
+import type {
+  CareerLevelOut,
+  ConfirmRequest,
+  ConfirmResponse,
+  PostingHit,
+  SuggestResponse,
+} from '@/features/spec/types/spec';
+import { taskApiGet, taskApiPostForm, taskApiPostJson, taskApiPutJson } from '@/shared/api/task-api-client';
+import type { CareerLevel } from '@/shared/types/career-level';
 
 export const POSTING_SEARCH_LIMIT = 20;
 
@@ -32,4 +39,15 @@ export function suggestPosting({ company, title, body }: SuggestInput): Promise<
 
 export function confirmPosting(request: ConfirmRequest): Promise<ConfirmResponse> {
   return taskApiPostJson<ConfirmResponse>('/postings', request);
+}
+
+export function setPostingCareerLevel(
+  postingId: string,
+  careerLevel: CareerLevel | null,
+  setBy: string,
+): Promise<CareerLevelOut> {
+  return taskApiPutJson<CareerLevelOut>(`/postings/${encodeURIComponent(postingId)}/career-level`, {
+    career_level: careerLevel,
+    set_by: setBy.trim(),
+  });
 }

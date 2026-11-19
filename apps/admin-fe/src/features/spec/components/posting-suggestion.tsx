@@ -5,6 +5,8 @@ import { Input } from '@wing/ui/components/input';
 import { POSTING_SECTION_LABEL } from '@/features/spec/constants/spec-labels';
 import type { PostingRegister } from '@/features/spec/hooks/use-posting-register';
 import type { PostingSection, SuggestResponse } from '@/features/spec/types/spec';
+import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
+import { CareerLevelChoice } from '@/shared/ui/career-level-choice';
 import { LabeledField, NativeSelect } from '@/shared/ui/form-parts';
 
 const SUB_CANDIDATE_LIMIT = 5;
@@ -97,6 +99,20 @@ export function PostingSuggestion({
           ))}
         </NativeSelect>
       </LabeledField>
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">
+          신입·경력{' '}
+          {suggestion.career_level_candidate
+            ? `— 공고 문구로 ${suggestion.career_level_candidate}(으)로 추정했습니다`
+            : '— 공고 문구에서 찾지 못했습니다. 고르지 않으면 실행을 만들 때 고릅니다'}
+        </span>
+        <CareerLevelChoice
+          value={register.choice.career}
+          onChange={(career) => {
+            register.changeChoice({ career });
+          }}
+        />
+      </div>
       <div className="flex flex-wrap items-end gap-2">
         <LabeledField label="확인자" className="max-w-xs">
           <Input
@@ -112,8 +128,9 @@ export function PostingSuggestion({
         </Button>
       </div>
       {register.confirmed !== null && (
-        <div className="flex flex-wrap gap-2 rounded-lg border border-primary/40 p-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 p-2 text-sm">
           <span className="font-mono">{register.confirmed.posting_id}</span>
+          <CareerLevelBadge info={register.confirmedCareer} />
           <span>
             임시 공고 · 역량 {register.confirmed.competencies}개 · 매칭 안 된 문장 {register.confirmed.unmatched_lines}
             개

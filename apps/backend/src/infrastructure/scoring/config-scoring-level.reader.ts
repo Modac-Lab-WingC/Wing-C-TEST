@@ -12,7 +12,7 @@ export class ConfigScoringLevelReader implements ScoringLevelReader {
     this.level = parseScoringLevel(config.get<string>('EXAM_LEVEL'));
   }
 
-  levelOf(): ScoringLevel {
-    return this.level;
+  levelOf(): Promise<ScoringLevel> {
+    return Promise.resolve(this.level);
   }
 }

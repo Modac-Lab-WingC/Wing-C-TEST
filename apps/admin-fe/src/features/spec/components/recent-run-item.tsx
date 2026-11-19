@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
 import type { RecentRunRow, RunListItem } from '@/features/spec/types/spec';
 import { withoutCompany } from '@/features/spec/utils/posting-name';
+import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 
 const RUN_ID_PREVIEW_LENGTH = 8;
 const STALE_RUNNING_MS = 1_800_000;
@@ -48,7 +49,10 @@ export function RecentRunItem({ row, checkedAt, hideCompany = false }: RecentRun
           <span className="truncate text-xs text-muted-foreground">{runMeta(run)}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          <RunStatusBadge status={run.status} />
+          <span className="flex items-center gap-1">
+            <CareerLevelBadge info={run} />
+            <RunStatusBadge status={run.status} />
+          </span>
           {isStale(run, checkedAt) && <Badge variant="destructive">멈춤 의심</Badge>}
         </span>
       </Link>
