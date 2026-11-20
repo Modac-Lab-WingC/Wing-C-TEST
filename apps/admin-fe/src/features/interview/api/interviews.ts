@@ -6,6 +6,7 @@ import type {
   IncidentSources,
   Interview,
   InterviewBuild,
+  InterviewSummary,
   PublicIncident,
   RevisionRequest,
   StepDraft,
@@ -25,6 +26,10 @@ function interviewPath(interviewId: string, resource = ''): string {
 }
 
 type Revised<T> = T & { revision: number };
+
+export function listInterviews(company: string, signal?: AbortSignal): Promise<InterviewSummary[]> {
+  return taskApiGet<InterviewSummary[]>(`/interviews?${new URLSearchParams({ company }).toString()}`, signal);
+}
 
 export function startInterview(postingId: string): Promise<Interview> {
   return taskApiPostJson<Interview>('/interviews', { posting_id: postingId });
