@@ -26,6 +26,7 @@ function CompetencyPicker({ controller, options }: { controller: InterviewContro
     draft.change('ids', ids.includes(id) ? ids.filter((known) => known !== id) : [...ids, id]);
   };
   const generate = () => {
+    draft.cancelSave();
     void controller.run('과제를 만드는 중 — 1분 이상 걸릴 수 있습니다', async (revision) => {
       const selected = await selectCompetencies(interview.interview_id, { revision, competency_ids: ids });
       controller.apply(selected);

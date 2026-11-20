@@ -62,6 +62,7 @@ export function ChatStep({ controller, step, messages, stream }: ChatStepProps) 
     if (text === '') {
       return;
     }
+    draft.cancelSave();
     void chat.send(text).then((sent) => {
       if (sent) {
         draft.reset({ text: '' });

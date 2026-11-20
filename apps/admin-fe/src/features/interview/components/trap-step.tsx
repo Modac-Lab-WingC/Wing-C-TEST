@@ -29,6 +29,7 @@ export function TrapStep({ controller }: { controller: InterviewController }) {
   const disabled = controller.busy !== null || controller.readOnly;
   const complete = values.unknown || TRAP_FIELDS.every((field) => values[field.key].trim() !== '');
   const submit = () => {
+    draft.cancelSave();
     void controller.run('처음 대응을 저장하는 중', (revision) =>
       sendTrap(controller.interview.interview_id, {
         revision,
