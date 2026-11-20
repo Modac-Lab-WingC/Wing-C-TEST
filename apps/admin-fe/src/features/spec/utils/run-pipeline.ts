@@ -1,7 +1,6 @@
 import { NODE_ALIAS, NODE_ORDER } from '@/features/spec/constants/run-pipeline';
 import type { RunStatus } from '@/features/spec/types/spec';
-
-export type NodeState = 'wait' | 'done' | 'active' | 'failed';
+import type { PipelineNodeState } from '@/shared/types/pipeline';
 
 export function normalizeNode(node: string): string {
   return NODE_ALIAS[node] ?? node;
@@ -17,7 +16,7 @@ export function currentNodeIndex(currentNode: string | null | undefined, status:
   return status === 'rejected' ? NODE_ORDER.indexOf('approval') : -1;
 }
 
-export function nodeState(index: number, current: number, status: RunStatus): NodeState {
+export function nodeState(index: number, current: number, status: RunStatus): PipelineNodeState {
   if (status === 'done' || (current >= 0 && index < current)) {
     return 'done';
   }
@@ -34,7 +33,12 @@ export function finishedNodeCount(current: number, status: RunStatus): number {
   return status === 'done' ? NODE_ORDER.length : Math.max(0, current);
 }
 
-export function nodeTimeLabel(key: string, state: NodeState, status: RunStatus, duration: string | null): string {
+export function nodeTimeLabel(
+  key: string,
+  state: PipelineNodeState,
+  status: RunStatus,
+  duration: string | null,
+): string {
   if (state === 'failed') {
     return '멈춤';
   }
