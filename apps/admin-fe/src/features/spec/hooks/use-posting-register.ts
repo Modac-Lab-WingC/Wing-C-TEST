@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { confirmPosting, type SuggestInput, suggestPosting } from '@/features/spec/api/postings';
+import { type SuggestInput, suggestPosting } from '@/features/spec/api/postings';
 import { UPLOAD_MAX_BYTES } from '@/features/spec/constants/spec-labels';
-import type { ConfirmRequest, ConfirmResponse, SuggestResponse } from '@/features/spec/types/spec';
-import { rememberPostingLabel } from '@/features/spec/utils/posting-labels';
-import type { CareerLevel, CareerLevelInfo } from '@/shared/types/career-level';
+import { usePostingConfirm } from '@/features/spec/hooks/use-posting-confirm';
+import type { ConfirmRequest, SuggestResponse } from '@/features/spec/types/spec';
+import type { CareerLevel } from '@/shared/types/career-level';
 import type { FormMessageValue } from '@/shared/ui/form-parts';
 import { messageOf } from '@/shared/utils/error-message';
 import { CONFIRMER_NAME_KEY, loadRememberedName, rememberName } from '@/shared/utils/remembered-name';
@@ -24,12 +24,6 @@ export interface PostingChoice {
   industry: string;
   confirmer: string;
   career: CareerLevel | null;
-}
-
-const UNSET_CAREER: CareerLevelInfo = { career_level: null, career_level_source: null };
-
-function confirmedCareerOf(career: CareerLevel | null): CareerLevelInfo {
-  return career === null ? UNSET_CAREER : { career_level: career, career_level_source: 'confirmed' };
 }
 
 const EMPTY_DRAFT: PostingDraft = { company: '', title: '', bodyKind: 'text', text: '', file: null };
@@ -54,8 +48,9 @@ function choiceProblem(suggestion: SuggestResponse | null, choice: PostingChoice
   return choice.confirmer.trim() === '' ? '확인자 이름을 적으세요.' : null;
 }
 
-function confirmRequestOf(suggestion: SuggestResponse, choice: PostingChoice): ConfirmRequest {
+function confirmRequestOf(suggestion: SuggestResponse, choice: PostingChoice, allowDuplicate: boolean): ConfirmRequest {
   return {
+    allow_duplicate: allowDuplicate,
     suggestion_id: suggestion.suggestion_id,
     sub: choice.sub,
     industry_id: choice.industry,
@@ -76,10 +71,9 @@ export function usePostingRegister(lockedCompany?: string) {
   const [draft, setDraft] = useState<PostingDraft>(() => ({ ...EMPTY_DRAFT, company: lockedCompany ?? '' }));
   const [suggestion, setSuggestion] = useState<SuggestResponse | null>(null);
   const [choice, setChoice] = useState<PostingChoice>(initialChoice);
-  const [confirmed, setConfirmed] = useState<ConfirmResponse | null>(null);
-  const [confirmedCareer, setConfirmedCareer] = useState<CareerLevelInfo>(UNSET_CAREER);
   const [busy, setBusy] = useState<'suggest' | 'confirm' | null>(null);
   const [message, setMessage] = useState<FormMessageValue | null>(null);
+  const posting = usePostingConfirm({ setBusy, setMessage });
 
   const fail = (reason: unknown) => {
     setMessage({ kind: 'error', text: messageOf(reason, FALLBACK_ERROR) });
@@ -88,7 +82,7 @@ export function usePostingRegister(lockedCompany?: string) {
   const changeDraft = (patch: Partial<PostingDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch, company: lockedCompany ?? patch.company ?? previous.company }));
     setSuggestion(null);
-    setConfirmed(null);
+    posting.reset();
     setMessage(null);
   };
 
@@ -116,24 +110,14 @@ export function usePostingRegister(lockedCompany?: string) {
       });
   };
 
-  const confirm = () => {
+  const confirm = (allowDuplicate = false) => {
     const problem = choiceProblem(suggestion, choice);
     if (suggestion === null || problem !== null) {
       setMessage({ kind: 'error', text: problem ?? '' });
       return;
     }
     rememberName(CONFIRMER_NAME_KEY, choice.confirmer.trim());
-    setBusy('confirm');
-    confirmPosting(confirmRequestOf(suggestion, choice))
-      .then((result) => {
-        setConfirmed(result);
-        setConfirmedCareer(confirmedCareerOf(choice.career));
-        rememberPostingLabel(result.posting_id, draftLabel(draft));
-        setMessage(null);
-      }, fail)
-      .finally(() => {
-        setBusy(null);
-      });
+    posting.run(confirmRequestOf(suggestion, choice, allowDuplicate), draftLabel(draft));
   };
 
   return {
@@ -146,12 +130,18 @@ export function usePostingRegister(lockedCompany?: string) {
     changeChoice: (patch: Partial<PostingChoice>) => {
       setChoice((previous) => ({ ...previous, ...patch }));
     },
-    confirmed,
-    confirmedCareer,
+    confirmed: posting.confirmed,
+    confirmedCareer: posting.confirmedCareer,
+    duplicate: posting.duplicate,
     busy,
     message,
     suggest,
-    confirm,
+    confirm: () => {
+      confirm();
+    },
+    confirmAnyway: () => {
+      confirm(true);
+    },
   };
 }
 
