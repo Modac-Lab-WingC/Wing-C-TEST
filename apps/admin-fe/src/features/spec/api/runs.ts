@@ -101,12 +101,22 @@ export async function getRecentRuns(company?: string): Promise<RecentRuns> {
   return { rows, checkedAt: Date.now() };
 }
 
-export function createRun(postingId: string, resume: File, careerLevel: CareerLevel | null): Promise<RunAccepted> {
+export interface NewRunInput {
+  postingId: string;
+  resume: File;
+  careerLevel: CareerLevel | null;
+  commonId: string | null;
+}
+
+export function createRun({ postingId, resume, careerLevel, commonId }: NewRunInput): Promise<RunAccepted> {
   const form = new FormData();
   form.append('posting_id', postingId);
   form.append('resumes', resume, resume.name);
   if (careerLevel !== null) {
     form.append('career_level', careerLevel);
+  }
+  if (commonId !== null) {
+    form.append('common_id', commonId);
   }
   return taskApiPostForm<RunAccepted>('/runs', form);
 }

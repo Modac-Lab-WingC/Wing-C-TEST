@@ -52,3 +52,15 @@ export interface RecentRuns {
   rows: RecentRunRow[];
   checkedAt: number;
 }
+
+export interface PostingTask {
+  common_id: string;
+  posting_id: string;
+  title: string | null;
+  task_kind: TaskKind;
+  source_incident: string | null;
+  interview: boolean;
+  revision: number;
+  approved_by: string | null;
+  approved_at: string | null;
+}

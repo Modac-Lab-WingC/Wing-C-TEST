@@ -5,6 +5,7 @@ import { PostingRegister } from '@/features/spec/components/posting-register';
 import { PostingSearch } from '@/features/spec/components/posting-search';
 import { ResumeInput } from '@/features/spec/components/resume-input';
 import { RunCareerField } from '@/features/spec/components/run-career-field';
+import { RunTaskField } from '@/features/spec/components/run-task-field';
 import { type PostingMode, useNewRun } from '@/features/spec/hooks/use-new-run';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { FormMessage } from '@/shared/ui/form-parts';
@@ -54,6 +55,7 @@ export function NewRunForm() {
           />
         )}
         {run.career.needed && <RunCareerField career={run.career} />}
+        {run.task.needed && run.postingId !== null && <RunTaskField choice={run.task} postingId={run.postingId} />}
       </Step>
       <Step no={2} title="이력서">
         <ResumeInput resume={run.resume} onChange={run.setResume} />
