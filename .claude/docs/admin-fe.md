@@ -57,6 +57,7 @@ Task API 화면의 라우트 `errorComponent` 는 `shared/ui/task-api-load-error
 ### 관리자 로그인
 
 문지기는 nginx(`task-nginx`) Basic 인증이다. 새 계정 체계 없이 같은 htpasswd 계정을 브라우저 id/pw 창 대신 화면 폼으로 받는다.
+service-fe 응시 화면도 같은 방식이다 → [service-fe.md](./service-fe.md#접속-로그인).
 
 - `routes/__root.tsx` 가 `AdminAuthGate` 로 `AppLayout` 을 감싼다. 저장된 계정이 없으면 어느 주소로 들어와도(딥링크 포함) 주소는 그대로 두고
   로그인 폼만 보인다. 로그인하면 `router.invalidate()` 로 그 화면 loader 를 다시 돌린다.

@@ -1,5 +1,15 @@
 // ! 모든 API 호출은 여기를 거친다. /api 는 Vite proxy(로컬) 또는 nginx(compose) 가 backend 로 넘긴다.
+import {
+  basicAuthorization,
+  discardSiteCredentials,
+  loadSiteCredentials,
+  type SiteCredentials,
+} from '@/shared/api/site-credentials';
+
 const API_PREFIX = '/api';
+const UNAUTHORIZED = 401;
+const LOGIN_CHECK_PATH = '/health';
+const LOGIN_REQUIRED_CODE = 'login_required';
 
 export class HttpError extends Error {
   readonly status: number;
@@ -78,11 +88,43 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
   return response;
 }
 
+function requireCredentials(): SiteCredentials {
+  const credentials = loadSiteCredentials();
+  if (credentials === null) {
+    throw new HttpError(UNAUTHORIZED, '접속 계정으로 로그인하세요.', LOGIN_REQUIRED_CODE);
+  }
+  return credentials;
+}
+
+function isGateRejection(response: Response): boolean {
+  return response.status === UNAUTHORIZED && (response.headers.get('WWW-Authenticate') ?? '').startsWith('Basic');
+}
+
+async function gatedRequest(
+  url: string,
+  init: RequestInit,
+  credentials: SiteCredentials,
+  send: (url: string, init: RequestInit) => Promise<Response>,
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', basicAuthorization(credentials));
+  const response = await send(url, { ...init, headers, credentials: 'omit' });
+  if (isGateRejection(response)) {
+    discardSiteCredentials(credentials);
+  }
+  return response;
+}
+
 export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set('Accept', 'application/json');
 
-  const response = await fetchWithRetry(`${API_PREFIX}${path}`, { ...init, headers });
+  const response = await gatedRequest(
+    `${API_PREFIX}${path}`,
+    { ...init, headers },
+    requireCredentials(),
+    fetchWithRetry,
+  );
 
   if (!response.ok) {
     throw await toHttpError(response, `GET ${path} 실패 (${String(response.status)})`);
@@ -107,12 +149,12 @@ export async function sendJson<T>(
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
   headers.set('Content-Type', 'application/json');
-  const response = await request(`${API_PREFIX}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: options.signal,
-  });
+  const response = await gatedRequest(
+    `${API_PREFIX}${path}`,
+    { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: options.signal },
+    requireCredentials(),
+    request,
+  );
 
   if (!response.ok) {
     throw await toHttpError(response, `${method} ${path} 실패 (${String(response.status)})`);
@@ -123,4 +165,20 @@ export async function sendJson<T>(
   }
 
   return (await response.json()) as T;
+}
+
+export async function verifyCredentials(credentials: SiteCredentials): Promise<void> {
+  const response = await gatedRequest(
+    `${API_PREFIX}${LOGIN_CHECK_PATH}`,
+    { headers: { Accept: 'application/json' } },
+    credentials,
+    request,
+  );
+
+  if (response.status === UNAUTHORIZED) {
+    throw new HttpError(UNAUTHORIZED, '아이디나 비밀번호가 맞지 않습니다.');
+  }
+  if (!response.ok) {
+    throw await toHttpError(response, `로그인을 확인하지 못했습니다 (${String(response.status)})`);
+  }
 }
