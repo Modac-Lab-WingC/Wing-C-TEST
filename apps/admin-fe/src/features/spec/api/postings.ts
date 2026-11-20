@@ -3,6 +3,7 @@ import type {
   ConfirmRequest,
   ConfirmResponse,
   PostingHit,
+  PostingTask,
   SuggestResponse,
 } from '@/features/spec/types/spec';
 import { taskApiGet, taskApiPostForm, taskApiPostJson, taskApiPutJson } from '@/shared/api/task-api-client';
@@ -71,4 +72,8 @@ export function setPostingCareerLevel(
     career_level: careerLevel,
     set_by: setBy.trim(),
   });
+}
+
+export function getPostingTasks(postingId: string, signal?: AbortSignal): Promise<PostingTask[]> {
+  return taskApiGet<PostingTask[]>(`/postings/${encodeURIComponent(postingId)}/tasks`, signal);
 }
