@@ -4,8 +4,7 @@ import { getBuilds } from '@/features/build/api/get-builds';
 import { CompanyList } from '@/features/company/components/company-list';
 import { summarizeCompanies } from '@/features/company/utils/company-summary';
 import { getRunItems } from '@/features/spec/api/runs';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
-import { TaskApiLogoutButton } from '@/features/task-api-auth/components/task-api-logout-button';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 
 export const Route = createFileRoute('/companies/')({
   loader: async () => {
@@ -30,7 +29,6 @@ function RouteComponent() {
             회사를 고르면 그 회사의 명세 실행과 빌드를 함께 봅니다. 최근에 실행·빌드가 있었던 회사가 앞에 옵니다.
           </p>
         </div>
-        <TaskApiLogoutButton />
       </div>
       <CompanyList overview={overview} />
     </main>

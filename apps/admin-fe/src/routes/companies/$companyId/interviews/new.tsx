@@ -7,7 +7,7 @@ import { PostingRegister } from '@/features/spec/components/posting-register';
 import { PostingSearch } from '@/features/spec/components/posting-search';
 import { usePostingRegister } from '@/features/spec/hooks/use-posting-register';
 import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { PageSection } from '@/shared/ui/page-section';
 
