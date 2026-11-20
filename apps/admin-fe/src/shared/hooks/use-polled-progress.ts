@@ -15,6 +15,7 @@ interface PolledProgressOptions<V> {
   isActive: (view: V) => boolean;
   load: (signal: AbortSignal) => Promise<V>;
   onSettled: () => void;
+  immediate?: boolean;
 }
 
 export function usePolledProgress<V>(options: PolledProgressOptions<V>): PolledProgress<V> {
@@ -28,22 +29,29 @@ export function usePolledProgress<V>(options: PolledProgressOptions<V>): PolledP
   }, [options]);
 
   useEffect(() => {
-    if (!active) {
-      return undefined;
-    }
     const controller = new AbortController();
+    const wasActive = active;
     const apply = (view: V) => {
       const now = Date.now();
       setProgress((previous) => advanceProgress(previous, view, latest.current.nodeOf(view), now));
-      if (!latest.current.isActive(view)) {
+      if (wasActive && !latest.current.isActive(view)) {
         latest.current.onSettled();
       }
     };
-    const timer = window.setInterval(() => {
+    const tick = () => {
       if (!document.hidden) {
         latest.current.load(controller.signal).then(apply, ignoreFailure);
       }
-    }, POLL_INTERVAL_MS);
+    };
+    if (latest.current.immediate === true) {
+      tick();
+    }
+    if (!active) {
+      return () => {
+        controller.abort();
+      };
+    }
+    const timer = window.setInterval(tick, POLL_INTERVAL_MS);
     return () => {
       window.clearInterval(timer);
       controller.abort();

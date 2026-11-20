@@ -6,6 +6,7 @@ import { ApprovedPanel } from '@/features/interview/components/approved-panel';
 import { ChatStep } from '@/features/interview/components/chat-step';
 import { CompetenciesStep } from '@/features/interview/components/competencies-step';
 import { DiscardButton } from '@/features/interview/components/discard-button';
+import { GenerationStage } from '@/features/interview/components/generation-stage';
 import { IncidentReviewStep } from '@/features/interview/components/incident-review-step';
 import { IncidentStep } from '@/features/interview/components/incident-step';
 import { InterviewStatus, PseudonymText } from '@/features/interview/components/interview-parts';
@@ -19,6 +20,7 @@ import type { ChatMessage, Interview, InterviewStage } from '@/features/intervie
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
 const SCOPE_STEP = 2;
+const GENERATION_TITLE = '과제 만들기';
 
 function PastChat({ title, messages }: { title: string; messages: readonly ChatMessage[] }) {
   if (messages.length === 0) {
@@ -97,16 +99,40 @@ const STAGE_VIEW: Readonly<Record<InterviewStage, ComponentType<StageProps>>> = 
   discarded: DiscardedStep,
 };
 
+function StageSection({ controller, renderTask }: StageProps) {
+  const { interview } = controller;
+  const StageView = STAGE_VIEW[interview.stage];
+  const generation = interview.generation ?? null;
+  const stageView = <StageView controller={controller} renderTask={renderTask} />;
+  if (generation === null) {
+    return (
+      <PageSection id="interview-stage" title={STAGE_LABEL[interview.stage]}>
+        {stageView}
+      </PageSection>
+    );
+  }
+  return (
+    <PageSection id="interview-stage" title={GENERATION_TITLE}>
+      <GenerationStage
+        key={generation.thread_id}
+        controller={controller}
+        generation={generation}
+        competencyStep={interview.stage === 'competencies' ? stageView : null}
+      />
+    </PageSection>
+  );
+}
+
 export function InterviewWorkspace({ initial, renderTask }: { initial: Interview; renderTask: RenderTask }) {
   const controller = useInterview(initial);
   const { interview } = controller;
-  const StageView = STAGE_VIEW[interview.stage];
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold">{interview.title}</h1>
           <Badge variant={controller.readOnly ? 'outline' : 'secondary'}>{STAGE_LABEL[interview.stage]}</Badge>
+          {controller.generating && <Badge>과제 만드는 중</Badge>}
           <span className="ml-auto">
             <DiscardButton controller={controller} />
           </span>
@@ -117,9 +143,7 @@ export function InterviewWorkspace({ initial, renderTask }: { initial: Interview
         <InterviewStepper interview={interview} />
       </header>
       <InterviewStatus controller={controller} />
-      <PageSection id="interview-stage" title={STAGE_LABEL[interview.stage]}>
-        <StageView controller={controller} renderTask={renderTask} />
-      </PageSection>
+      <StageSection controller={controller} renderTask={renderTask} />
       {interview.stage !== 'scope_interview' && (
         <PastChat title="② 팀 맥락 대화" messages={interview.scope_messages ?? []} />
       )}
