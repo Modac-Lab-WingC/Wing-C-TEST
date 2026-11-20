@@ -168,6 +168,9 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
 - 회사 화면 인터뷰 목록은 `GET /interviews?company=<회사>`(P1 #273, company 필수, 최근 진행 순, 승인·폐기 포함 — 30일 방치는 `discard_reason: stale`).
   예전에 브라우저에 두던 목록(`localStorage` `wing.interviews`)은 회사 화면을 열 때 지운다. 대화·사례 본문은 브라우저에 두지 않는다 —
   입력 중인 칸은 P1 `PATCH /drafts`(하루)로만 임시 저장한다(`use-step-draft.ts`, 1.5초 뒤 저장).
+  - 판 번호(`draft_revision`)가 DB 와 다르면 409 다. 단계를 제출하면 서버가 그 단계 임시 저장을 지우고 판 번호를 올리므로, 훅은 인터뷰 응답의
+    `draft_revision` 이 바뀔 때마다 큰 값으로 맞춘다. 제출 버튼은 먼저 `cancelSave()` 로 대기 중인 저장을 취소한다(새 단계 제출 동작에도 넣는다).
+  - 409 등으로 실패하면 인터뷰를 다시 읽어 판 번호를 맞추고, 그 사이 제출·화면 이동·새 입력이 없었으면 같은 입력을 한 번 다시 저장한다.
 - 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed` 는 다시 불러와 안내,
   503 `service_unavailable` 은 "다시 시도" 버튼(같은 입력·같은 `message_id`), 그 밖은 메시지만(`utils/interview-errors.ts`). AI 단계는 경과 초를 보인다.
 - 단계 화면은 `stage` 하나로 고른다(`interview-workspace.tsx` 의 `STAGE_VIEW`). 지난 대화(②·③)는 아래에 접어 둔다.
