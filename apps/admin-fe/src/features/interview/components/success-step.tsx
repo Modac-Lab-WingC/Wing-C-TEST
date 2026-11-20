@@ -46,6 +46,7 @@ export function SuccessStep({ controller }: { controller: InterviewController })
   const field = (key: SuccessKey) => (values[key] ?? '').trim();
   const complete = SUCCESS_FIELDS.every((item) => !item.required || field(item.key) !== '');
   const submit = () => {
+    draft.cancelSave();
     void controller.run('기준 답안을 쓰고 검증하는 중', (revision) =>
       sendSuccess(interview.interview_id, {
         revision,
