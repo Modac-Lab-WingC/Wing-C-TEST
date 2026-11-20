@@ -97,6 +97,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   확인 칸 위에 알린다. 확정이 409 `posting_duplicate` 면 "그래도 따로 등록" 버튼 → `allow_duplicate: true` 로 다시 보낸다(`use-posting-confirm.ts`).
   명세 화면과 인터뷰의 "아직 공고가 없어요"가 같은 등록 칸을 쓴다. 이 두 칸은 `task-api.gen.ts` 를 다시 만들지 않고 `types/spec.ts` 에서 더했다
   (지금 OpenAPI 로 다시 만들면 `TaskItem` 이 Input/Output 으로 나뉘어 명세 화면 타입을 함께 고쳐야 한다).
+- 문제 고르기(P1 #274): 고른 공고로 `GET /postings/{id}/tasks`(이 공고와 이어진 공고에 승인된 문제, 최근 승인 순)를 읽고, 2개 이상이면 STEP 1 에
+  고르기 칸(`run-task-field.tsx`, `use-task-choice.ts`)을 띄워 `POST /runs` 에 `common_id` 로 보낸다. 고르지 않으면 보내지 않는다. 이어진 공고에만 하나 있으면
+  서버가 그것을 쓰므로 칸을 띄우지 않는다. 422 `common_task_choice_required` 면 칸을 띄우고, `common_task_not_choosable` 이면 다시 고르라고 안내한다.
+  실행 도중 고른 문제가 교체·삭제되면 승인이 409 `chosen_task_unavailable` 로 막힌다(메시지 그대로 보임). 공고 잇기(`PUT /postings/{id}/link`) 화면은 아직 없다.
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
 - 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고, 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
   같이 부른다. 명세·빌드 목록의 회사 묶음 제목도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.
@@ -178,7 +182,7 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.
 - 확인: P1 계약대로 답하는 임시 스텁(SSE 포함) + Playwright 로 18개 항목(다른 회사 공고 막기, 스트리밍·가명 표시, 503 다시 시도, 사례 고르기 패널, 보충 질문,
   재검증 요구, 생성, 답 초안, 교체 승인·빌드, 임시 저장, 409 다시 불러오기, 폐기)을 눌러 봤다. P1 배포 뒤 실제 API 로 다시 확인한다.
-- task-nginx 의 `/interviews/*/messages/stream` 은 `proxy_buffering off`(P1 #272). P1 에 요청할 것: 임시 공고를 실제 공고와 잇기(P1 PR B — 공고 잇기·문제 고르기, 배포되면 실행 만들기에 `GET /postings/{id}/tasks`·422 `common_task_choice_required` 처리).
+- task-nginx 의 `/interviews/*/messages/stream` 은 `proxy_buffering off`(P1 #272). 임시 공고를 실제 공고와 잇는 API 는 P1 #274(`PUT/DELETE /postings/{id}/link`) — Wing 화면은 아직 없다.
 
 ### report feature — 현재 상태
 
