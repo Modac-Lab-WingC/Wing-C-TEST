@@ -58,11 +58,11 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 
 - 호출: `shared/api/task-api-client.ts` 의 `taskApiGet`·`taskApiPostJson`·`taskApiPostForm` 이 `VITE_TASK_API_BASE_URL` + 경로를 부른다(Wing `/api` 를 거치지 않음 →
   [architecture.md](./architecture.md#요청-흐름)). `apps/admin-fe/.env.example` 을 `.env` 로 복사해서 쓴다. 운영 빌드는
-  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(기본 `https://180.80.194.21`, `WING_TASK_API_URL`)로 넣는다.
+  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(기본 `https://180.80.194.21/task-api`, `WING_TASK_API_URL`)로 넣는다.
 - 로그인: 계정이 없거나 틀려 401 이면 라우트 `errorComponent` 자리에 로그인 폼이 뜬다. 맞는지 `GET /builds?limit=1` 로 확인한 뒤
   `sessionStorage`(`wing.taskApi.credentials`)에 두고 요청마다 `Authorization: Basic` 으로 보낸다(`credentials: 'omit'`). 탭을 닫으면 지워진다.
 - 타입: `shared/types/task-api.gen.ts` 는 Task API OpenAPI 에서 만든 생성물이다(lint·prettier 제외). Task API 가 바뀌면
-  `curl -u <계정> https://180.80.194.21/openapi.json -o /tmp/task-api.json` 후
+  `curl -u <계정> https://180.80.194.21/task-api/openapi.json -o /tmp/task-api.json` 후
   `pnpm --filter admin-fe task-api:types /tmp/task-api.json`. 화면 타입은 `features/{build,spec}/types/*.ts` 에서 이름만 붙여 쓴다.
 - 명세 생성(`/specs`): 공고는 새로 등록(`POST /postings/suggest` → 직군·업종·확인자 → `POST /postings`, 임시 공고)하거나
   찾아서 고른다(`GET /postings`, 입력 뒤 250ms). 이력서는 파일(pdf·docx·hwpx·txt, 10MB) 또는 텍스트(`resume.txt` 로 보냄) → `POST /runs`.
@@ -131,7 +131,7 @@ P1 명세 `wing-company-incident-spec.md`(회사 결정적 사건 화면)를 따
 (`features/incident/types/incident.ts` — P1 OpenAPI 에 들어오면 `task-api.gen.ts` 에서 이름만 붙여 바꾼다).
 
 - 호출: 다른 Task API 화면과 같이 브라우저에서 `task-api-client` 로 직접 부른다. 명세는 Wing 서버 프록시를 권하지만, 브라우저가 이미 Task API 계정을
-  갖고 있고 task-nginx 가 Wing 출처를 CORS 로 허용하므로 프록시로는 회사 칸막이가 생기지 않는다 — 칸막이는 Wing 관리자 로그인 + P1 인증과 함께 만든다.
+  갖고 있고 같은 출처(443 의 `/task-api/`)로 바로 부를 수 있으므로 프록시로는 회사 칸막이가 생기지 않는다 — 칸막이는 Wing 관리자 로그인 + P1 인증과 함께 만든다.
 - **회사 = 화면에서 고른 회사(운영자 작업 맥락), 보안 칸막이 아님.** 회사 화면 `companyId` 로 목록(`GET /incidents?company=`)·등록(`company`)을 하고,
   상세는 응답 `company_id` 가 주소의 회사와 다르면 열지 않는다(실수 방지). 화면에도 같은 안내를 둔다.
 - 목록(`company-incidents.tsx`): 회사 화면 맨 위 구역(회사 이름 바로 아래). 상태 필터는 화면에서(최대 500건 한 번에), 행 전체 클릭, `used_by` 가 2 이상이면 "새 사례 등록 권장",

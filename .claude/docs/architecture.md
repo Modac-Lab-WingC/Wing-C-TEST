@@ -51,15 +51,15 @@ lint·build 가 막고, service-fe 서버(5173)로 들어온 `/admin` 요청은 
   `API_PROXY_TARGET`(기본 `http://localhost:3000`)으로 넘긴다.
 - **Docker**: 브라우저 → nginx(80) → `/api/` backend:3000, `/admin/` admin-fe:5174, 나머지 service-fe:5173.
   Vite 컨테이너의 proxy target 은 `http://backend:3000`. HMR WebSocket 도 nginx 를 거친다.
-- **운영**: 브라우저 → `task-nginx`(`https://<서버 IP>:8443`, TLS + Basic 인증) → pod `wing` 의 `wing-web`(127.0.0.1:8080) →
+- **운영**: 브라우저 → `task-nginx`(`https://<서버 IP>`, TLS + Basic 인증) → pod `wing` 의 `wing-web`(127.0.0.1:8080) →
   `/api/` 는 같은 pod 의 backend(127.0.0.1:3000), `/admin/` 은 admin-fe 정적 파일, 나머지는 service-fe 정적 파일
   → [tooling.md](./tooling.md#운영-배포-deploy-rootless-podman).
 - 그래서 프론트 코드는 항상 상대 경로 `/api/...` 로만 호출한다. 백엔드 호스트를 하드코딩하지 않는다.
 - **예외 — admin-fe → Task API**: admin-fe 의 빌드·명세 화면은 Wing backend 를 거치지 않고 브라우저에서
-  Task API(`VITE_TASK_API_BASE_URL`, 운영·로컬 모두 `https://180.80.194.21`)를 바로 부른다(`shared/api/task-api-client.ts`).
-  다른 출처라 Task API `task-nginx` 의 CORS 허용 목록(그 레포 `docker/nginx/.allow_list`)에 Wing 주소가 있어야 한다:
-  운영 `https://180.80.194.21:8443`, 로컬 `http://localhost:5174`(pnpm dev)·`http://localhost`(docker). 인증은 관리자가 화면에서 넣은
-  Task API 계정(8443 과 같은 htpasswd)을 `Authorization` 헤더로 보낸다. 이력서·공고 원문이 Wing 서버를 지나지 않는다.
+  Task API(`VITE_TASK_API_BASE_URL`, 운영·로컬 모두 `https://180.80.194.21/task-api`)를 바로 부른다(`shared/api/task-api-client.ts`).
+  운영은 Wing 과 같은 443 의 `/task-api/` 라 같은 출처다. 로컬은 다른 출처라 Task API `task-nginx` 의 CORS 허용 목록
+  (그 레포 `docker/nginx/.allow_list`)에 `http://localhost:5174`(pnpm dev)·`http://localhost`(docker)가 있어야 한다. 인증은 관리자가 화면에서 넣은
+  Task API 계정(Wing 과 같은 htpasswd)을 `Authorization` 헤더로 보낸다. 이력서·공고 원문이 Wing 서버를 지나지 않는다.
   service-fe 는 Task API 를 부르지 않는다.
 
 ## 백엔드 API

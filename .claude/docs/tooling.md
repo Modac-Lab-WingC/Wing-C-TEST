@@ -85,8 +85,9 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - 다시 실행하면 backend·web 만 새 이미지로 바꾸고 mysql·볼륨은 그대로 둔다. 마이그레이션은 backend 부팅 때 적용된다.
 - `--restart always` 라 재부팅 후에는 사용자 `podman-restart.service` 가 다시 띄운다.
 - 외부 공개는 서버의 공용 nginx 컨테이너 `task-nginx`(다른 레포 `p1-task-spec/docker/nginx/nginx.conf`) 가 맡는다:
-  `https://<서버 IP>:8443` → TLS(task-spec 과 같은 IP 인증서) + Basic 인증(같은 htpasswd) → `127.0.0.1:8080`.
-  http 로 8443 에 들어오면 https 로 301. 외부 접속에는 ufw 의 `8443/tcp` 허용이 필요하다.
+  `https://<서버 IP>` (443) → TLS(task-spec 과 같은 IP 인증서) + Basic 인증(같은 htpasswd) → `127.0.0.1:8080`.
+  Task API 는 같은 443 의 `/task-api/` 아래에 있다(앞의 `/task-api` 를 떼고 넘김). 옛 주소 `https://<서버 IP>:8443` 은 443 으로 301.
+  80 으로 들어오면 https 로 301.
 - `task-nginx` 는 `nginx.conf` 파일 하나를 바인드 마운트한다. 파일을 새 파일로 바꾸는 편집(git checkout 등)은
   컨테이너에 보이지 않으므로, 그때는 그 레포의 `docker/nginx/run.sh` 로 컨테이너를 다시 만든다.
 - 코딩 테스트(→ [exam.md](./exam.md)): backend 는 `docker` CLI 를 **rootless podman 소켓**에 붙여 응시·채점 컨테이너를 띄운다
@@ -107,8 +108,9 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - 로컬 폴더 모드에서 Task API 모드로 바꾸면 시험 id 가 폴더 이름(`…-rb2`, `…-r1`)에서 `build_id`(`…-b2`)로 바뀐다. 기존 세션의
   `exam_sessions`·`exam_submissions`·`exam_assistant_turns.examId` 를 같은 묶음(`SHA256SUMS` 일치 확인)의 `build_id` 로 바꿔야 이어서 응시·채점이 된다.
 - admin-fe 가 브라우저에서 부를 Task API 주소는 빌드 때 들어간다: `run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`
-  (기본 `https://180.80.194.21`, 바꾸려면 `WING_TASK_API_URL`)을 넘긴다. 이 주소의 CORS 허용 목록에 `https://<서버 IP>:8443` 이 있어야 한다.
-- 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 8443 의 `proxy_read_timeout` 은 1300s 다.
+  (기본 `https://180.80.194.21/task-api`, 바꾸려면 `WING_TASK_API_URL`)을 넘긴다. 운영 Wing 과 같은 출처라 CORS 는 필요 없다.
+  backend 의 `TASK_API_BASE_URL`(`apps/backend/.env`)도 같은 주소다.
+- 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 443 `/` 의 `proxy_read_timeout` 은 1300s 다.
 - 미리보기: 응시자 앱은 루트(`/`)·절대 경로 `/api/v1`·루트 범위 MSW service worker 를 전제로 하고 그 파일들이 잠겨 있어,
   경로 prefix 로는 못 붙인다(Wing 과 같은 출처가 되면 Wing API·화면까지 건드린다). 그래서 **미리보기마다 별도 호스트명**을 쓴다.
   backend 가 `EXAM_PREVIEW_PORTS=20000-20019` 에서 빈 포트를 골라 `127.0.0.1:<포트>` 에 붙이고
