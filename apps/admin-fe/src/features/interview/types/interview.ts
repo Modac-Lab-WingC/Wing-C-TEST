@@ -25,11 +25,32 @@ export interface StepDraft {
   applied?: Record<string, DraftValue>;
 }
 
+export type GenerationStatus = 'running' | 'failed' | 'interrupted';
+
+export type GenerationNode = 'seed' | 'feature' | 'request' | 'slots' | 'finish';
+
+export interface InterviewGeneration {
+  status: GenerationStatus;
+  thread_id: string;
+  started_at: string;
+  competency_ids: string[];
+  reason: string | null;
+}
+
+export interface GenerationView {
+  status: GenerationStatus | 'idle';
+  current_node: GenerationNode | null;
+  started_at: string | null;
+  reason: string | null;
+  revision: number;
+}
+
 export type Interview = InterviewState & {
   interview_id: string;
   revision: number;
   ui_drafts: Record<string, StepDraft>;
   draft_revision: number;
+  generation?: InterviewGeneration | null;
 };
 
 export interface IncidentSourceItem {

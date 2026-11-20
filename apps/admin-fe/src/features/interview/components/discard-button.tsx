@@ -16,7 +16,14 @@ export function DiscardButton({ controller }: { controller: InterviewController 
     void controller.run('폐기하는 중', () => discardInterview(controller.interview.interview_id));
   };
   return (
-    <Button type="button" variant="ghost" size="sm" disabled={controller.busy !== null} onClick={discard}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={controller.busy !== null || controller.generating}
+      title={controller.generating ? '과제를 만드는 중에는 폐기할 수 없습니다' : undefined}
+      onClick={discard}
+    >
       인터뷰 폐기
     </Button>
   );
