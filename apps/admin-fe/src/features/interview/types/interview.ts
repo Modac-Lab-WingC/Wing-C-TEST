@@ -95,3 +95,18 @@ export interface InterviewBuild {
   status: string;
   created: boolean;
 }
+
+export interface InterviewSummary {
+  interview_id: string;
+  company: string;
+  company_id: string | null;
+  posting_id: string;
+  title: string;
+  stage: InterviewStage;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+  approval: { reviewer: string; at: string } | null;
+  discarded_at: string | null;
+  discard_reason: 'recruiter' | 'stale' | null;
+}

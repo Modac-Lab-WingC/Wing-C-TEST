@@ -43,6 +43,43 @@ function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
   );
 }
 
+function DuplicateNotice({ register, suggestion }: { register: PostingRegister; suggestion: SuggestResponse }) {
+  const existing = suggestion.existing_posting_ids ?? [];
+  const similar = suggestion.similar_posting_ids ?? [];
+  if (existing.length === 0 && similar.length === 0 && !register.duplicate) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/50 p-3 text-sm">
+      {existing.length > 0 && (
+        <span>
+          같은 회사·같은 원문으로 이미 확정한 공고가 있습니다: <span className="font-mono">{existing.join(', ')}</span>.
+          그 공고를 고르면 됩니다.
+        </span>
+      )}
+      {similar.length > 0 && (
+        <span className="text-muted-foreground">
+          같은 제목인데 원문이 다른 공고: <span className="font-mono">{similar.join(', ')}</span> — 고쳐 올린 같은
+          공고인지 확인하세요.
+        </span>
+      )}
+      {register.duplicate && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={register.busy !== null}
+            onClick={register.confirmAnyway}
+          >
+            그래도 따로 등록 (같은 공고로 다른 문제를 만들 때)
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SubCandidates({ register, suggestion }: { register: PostingRegister; suggestion: SuggestResponse }) {
   const candidates = suggestion.sub_candidates.slice(0, SUB_CANDIDATE_LIMIT);
   if (candidates.length === 0) {
@@ -83,6 +120,7 @@ export function PostingSuggestion({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border p-3">
+      <DuplicateNotice register={register} suggestion={suggestion} />
       <SegmentedLines suggestion={suggestion} />
       <SubCandidates register={register} suggestion={suggestion} />
       <LabeledField label="업종">
