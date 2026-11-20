@@ -4,7 +4,7 @@ import { getInterview } from '@/features/interview/api/interviews';
 import { InterviewWorkspace } from '@/features/interview/components/interview-workspace';
 import { FeatureTask } from '@/features/spec/components/feature-task';
 import { IncidentTask } from '@/features/spec/components/incident-task';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 
 export const Route = createFileRoute('/companies/$companyId/interviews/$interviewId')({
   loader: async ({ params, abortController }) => ({

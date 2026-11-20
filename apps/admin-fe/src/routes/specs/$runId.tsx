@@ -4,7 +4,7 @@ import { BuildRequestPanel } from '@/features/build/components/build-request-pan
 import { getRunPage } from '@/features/spec/api/runs';
 import { RunDetail } from '@/features/spec/components/run-detail';
 import { buildableTasks } from '@/features/spec/utils/buildable-tasks';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
 
 export const Route = createFileRoute('/specs/$runId')({

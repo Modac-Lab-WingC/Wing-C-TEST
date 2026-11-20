@@ -1,5 +1,6 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+import type { ReactNode } from 'react';
 
 import { APP_NAME } from '@/shared/config/app';
 
@@ -12,7 +13,11 @@ const NAV_ITEMS = [
   { to: '/about', label: '소개' },
 ] as const;
 
-export function AppLayout() {
+interface AppLayoutProps {
+  actions: ReactNode;
+}
+
+export function AppLayout({ actions }: AppLayoutProps) {
   return (
     <div className="min-h-svh">
       <header className="border-b print:hidden">
@@ -28,6 +33,7 @@ export function AppLayout() {
               {item.label}
             </Link>
           ))}
+          <div className="ml-auto">{actions}</div>
         </nav>
       </header>
       <Outlet />
