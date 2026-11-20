@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { startInterview } from '@/features/interview/api/interviews';
 import { sameCompany } from '@/features/interview/utils/company-match';
 import { interviewFailure } from '@/features/interview/utils/interview-errors';
-import { rememberInterview } from '@/features/interview/utils/remembered-interviews';
 import { FormMessage, type FormMessageValue } from '@/shared/ui/form-parts';
 
 export interface InterviewPosting {
@@ -40,18 +39,12 @@ export function InterviewStartPanel({ companyId, posting }: { companyId: string;
     setStarting(true);
     setMessage(null);
     startInterview(posting.id)
-      .then((interview) => {
-        rememberInterview({
-          interviewId: interview.interview_id,
-          companyId,
-          title: interview.title || posting.label,
-          startedAt: new Date().toISOString(),
-        });
-        return navigate({
+      .then((interview) =>
+        navigate({
           to: '/companies/$companyId/interviews/$interviewId',
           params: { companyId, interviewId: interview.interview_id },
-        });
-      })
+        }),
+      )
       .catch((reason: unknown) => {
         setMessage({ kind: 'error', text: interviewFailure(reason).text });
       })

@@ -26,9 +26,12 @@ export type ReviseTarget = NonNullable<ApprovalDecision['revise_target']>;
 export type PostingHit = Schemas['PostingHit'];
 export type PostingProfile = Schemas['PostingProfileView'];
 export type CareerLevelOut = Schemas['CareerLevelOut'];
-export type SuggestResponse = Schemas['SuggestResponse'];
+export type SuggestResponse = Schemas['SuggestResponse'] & {
+  existing_posting_ids?: string[];
+  similar_posting_ids?: string[];
+};
 export type PostingSection = Schemas['PostingLineIn']['section'];
-export type ConfirmRequest = Schemas['ConfirmRequest'];
+export type ConfirmRequest = Schemas['ConfirmRequest'] & { allow_duplicate?: boolean };
 export type ConfirmResponse = Schemas['ConfirmResponse'];
 
 export interface RunPage {
