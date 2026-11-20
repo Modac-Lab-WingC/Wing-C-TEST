@@ -69,6 +69,8 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   이력서·공고 원문은 브라우저에서 Task API 로 바로 가고 Wing 서버를 지나지 않는다. 화면 상태 외에는 저장하지 않는다.
 - 진행: SSE(`/runs/{id}/events`)는 쓰지 않는다 — `EventSource` 는 `Authorization` 헤더를 실을 수 없다. 실행 중이면 2.5초마다
   `GET /runs/{id}` 를 읽고(`use-run-progress.ts`), 승인 대기·끝나면 페이지를 다시 읽는다. 노드별 시간은 페이지에서 본 전환만 잰다.
+  폴링·노드별 시간(`shared/hooks/use-polled-progress.ts`)과 단계 표시(`shared/ui/pipeline-progress.tsx`)는 공용이다 — 명세 쪽은 노드 목록(`RUN_PHASES`)과
+  명세 규칙(노드 별칭·승인 대기·반려, `features/spec/utils/run-pipeline.ts`)만 넘긴다. 인터뷰 과제 생성(P1 #280)도 같은 부품에 노드 목록만 바꿔 쓴다.
 - 명세 화면 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토할 것 N건·섹션 이동·승인하러 가기), 끝난 실행은 진행을 한 줄로 접고,
   요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
   `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
