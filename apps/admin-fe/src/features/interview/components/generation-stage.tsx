@@ -2,7 +2,7 @@ import { Button } from '@wing/ui/components/button';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { resumeGeneration } from '@/features/interview/api/interviews';
-import { GENERATION_PHASES, GENERATION_TYPICAL_DURATION } from '@/features/interview/constants/generation-phases';
+import { GENERATION_PHASES } from '@/features/interview/constants/generation-phases';
 import { useGenerationProgress } from '@/features/interview/hooks/use-generation-progress';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import type { InterviewGeneration } from '@/features/interview/types/interview';
@@ -51,8 +51,7 @@ function GenerationProgressView({ controller, generation, actions }: GenerationP
     <div className="flex flex-col gap-3">
       {running && (
         <p className="text-sm text-muted-foreground">
-          과제를 만드는 중입니다 — {GENERATION_TYPICAL_DURATION} 걸립니다. 시작 {formatKst(startedAt)} ·{' '}
-          <ElapsedSince since={startedAt} /> 지남. 창을 닫거나 새로고침해도 서버에서 계속 만듭니다.
+          시작 {formatKst(startedAt)} · <ElapsedSince since={startedAt} />
         </p>
       )}
       {reason !== null && (
