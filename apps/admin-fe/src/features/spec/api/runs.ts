@@ -62,6 +62,10 @@ export function approveRun(runId: string, decision: ApprovalDecision): Promise<R
   return taskApiPostJson<RunAccepted>(runPath(runId, '/approve'), decision);
 }
 
+export function resumeRun(runId: string): Promise<RunAccepted> {
+  return taskApiPostJson<RunAccepted>(runPath(runId, '/resume'), {});
+}
+
 async function postingNameOf(postingId: string): Promise<string> {
   try {
     const name = postingName(await getPosting(postingId));
@@ -98,7 +102,7 @@ export async function getRecentRuns(company?: string): Promise<RecentRuns> {
     run,
     postingLabel: run.posting_id ? (labels.get(run.posting_id) ?? run.posting_id) : '공고 정보 없음',
   }));
-  return { rows, checkedAt: Date.now() };
+  return { rows };
 }
 
 export interface NewRunInput {

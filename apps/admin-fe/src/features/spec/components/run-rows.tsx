@@ -9,7 +9,7 @@ export function RunRows({ data, hideCompany = false }: { data: RecentRuns; hideC
   return (
     <ul className="flex flex-col gap-1">
       {data.rows.map((row) => (
-        <RecentRunItem key={row.run.run_id} row={row} checkedAt={data.checkedAt} hideCompany={hideCompany} />
+        <RecentRunItem key={row.run.run_id} row={row} hideCompany={hideCompany} />
       ))}
     </ul>
   );

@@ -11,6 +11,7 @@ const STATUS_VARIANT: Record<RunStatus, BadgeVariant> = {
   done: 'secondary',
   rejected: 'outline',
   failed: 'destructive',
+  interrupted: 'destructive',
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
