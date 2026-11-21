@@ -1,14 +1,4 @@
-export interface PipelineNode {
-  key: string;
-  label: string;
-}
-
-export interface PipelinePhase {
-  no: string;
-  name: string;
-  nodes: PipelineNode[];
-  llmFrom?: string;
-}
+import type { PipelinePhase } from '@/shared/types/pipeline';
 
 export const RUN_PHASES: readonly PipelinePhase[] = [
   { no: '①', name: '공고 프로필', nodes: [{ key: 'posting_profile', label: '공고 역량 조회' }] },

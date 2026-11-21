@@ -3,6 +3,7 @@ import type {
   ApprovalView,
   ApproveRequest,
   CompetencyOptions,
+  GenerationView,
   IncidentSources,
   Interview,
   InterviewBuild,
@@ -104,6 +105,14 @@ export function selectCompetencies(
 
 export function generateTask(interviewId: string, body: Revised<{ competency_ids: string[] }>): Promise<Interview> {
   return taskApiPostJson<Interview>(interviewPath(interviewId, '/generate'), body);
+}
+
+export function getGeneration(interviewId: string, signal?: AbortSignal): Promise<GenerationView> {
+  return taskApiGet<GenerationView>(interviewPath(interviewId, '/generation'), signal);
+}
+
+export function resumeGeneration(interviewId: string, body: { revision: number }): Promise<Interview> {
+  return taskApiPostJson<Interview>(interviewPath(interviewId, '/generation/resume'), body);
 }
 
 export function saveAnswers(

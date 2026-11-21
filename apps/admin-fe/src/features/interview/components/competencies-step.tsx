@@ -3,6 +3,7 @@ import { Button } from '@wing/ui/components/button';
 import { cn } from '@wing/ui/lib/utils';
 
 import { generateTask, getCompetencyOptions, selectCompetencies } from '@/features/interview/api/interviews';
+import { GENERATION_TYPICAL_DURATION } from '@/features/interview/constants/generation-phases';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import { useStepDraft } from '@/features/interview/hooks/use-step-draft';
 import type { CompetencyOptions } from '@/features/interview/types/interview';
@@ -26,7 +27,8 @@ function CompetencyPicker({ controller, options }: { controller: InterviewContro
     draft.change('ids', ids.includes(id) ? ids.filter((known) => known !== id) : [...ids, id]);
   };
   const generate = () => {
-    void controller.run('과제를 만드는 중 — 1분 이상 걸릴 수 있습니다', async (revision) => {
+    draft.cancelSave();
+    void controller.run('과제 만들기를 시작하는 중', async (revision) => {
       const selected = await selectCompetencies(interview.interview_id, { revision, competency_ids: ids });
       controller.apply(selected);
       return generateTask(interview.interview_id, { revision: selected.revision, competency_ids: ids });
@@ -66,7 +68,10 @@ function CompetencyPicker({ controller, options }: { controller: InterviewContro
         <Button type="button" disabled={disabled || !valid} onClick={generate}>
           이 역량으로 과제 만들기
         </Button>
-        <span className="text-xs text-muted-foreground">{String(ids.length)}개 고름 · 가장 오래 걸리는 단계입니다</span>
+        <span className="text-xs text-muted-foreground">
+          {String(ids.length)}개 고름 · {GENERATION_TYPICAL_DURATION} 걸립니다. 시작하면 창을 닫아도 서버에서 계속
+          만듭니다
+        </span>
       </div>
     </div>
   );
