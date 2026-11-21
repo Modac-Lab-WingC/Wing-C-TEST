@@ -69,6 +69,8 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   이력서·공고 원문은 브라우저에서 Task API 로 바로 가고 Wing 서버를 지나지 않는다. 화면 상태 외에는 저장하지 않는다.
 - 진행: SSE(`/runs/{id}/events`)는 쓰지 않는다 — `EventSource` 는 `Authorization` 헤더를 실을 수 없다. 실행 중이면 2.5초마다
   `GET /runs/{id}` 를 읽고(`use-run-progress.ts`), 승인 대기·끝나면 페이지를 다시 읽는다. 노드별 시간은 페이지에서 본 전환만 잰다.
+  폴링·노드별 시간(`shared/hooks/use-polled-progress.ts`)과 단계 표시(`shared/ui/pipeline-progress.tsx`)는 공용이다 — 명세 쪽은 노드 목록(`RUN_PHASES`)과
+  명세 규칙(노드 별칭·승인 대기·반려, `features/spec/utils/run-pipeline.ts`)만 넘긴다. 인터뷰 과제 생성(P1 #280)도 같은 부품에 노드 목록만 바꿔 쓴다.
 - 명세 화면 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토할 것 N건·섹션 이동·승인하러 가기), 끝난 실행은 진행을 한 줄로 접고,
   요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
   `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
@@ -166,7 +168,10 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
 - 회사 화면 인터뷰 목록은 `GET /interviews?company=<회사>`(P1 #273, company 필수, 최근 진행 순, 승인·폐기 포함 — 30일 방치는 `discard_reason: stale`).
   예전에 브라우저에 두던 목록(`localStorage` `wing.interviews`)은 회사 화면을 열 때 지운다. 대화·사례 본문은 브라우저에 두지 않는다 —
   입력 중인 칸은 P1 `PATCH /drafts`(하루)로만 임시 저장한다(`use-step-draft.ts`, 1.5초 뒤 저장).
-- 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed` 는 다시 불러와 안내,
+  - 판 번호(`draft_revision`)가 DB 와 다르면 409 다. 단계를 제출하면 서버가 그 단계 임시 저장을 지우고 판 번호를 올리므로, 훅은 인터뷰 응답의
+    `draft_revision` 이 바뀔 때마다 큰 값으로 맞춘다. 제출 버튼은 먼저 `cancelSave()` 로 대기 중인 저장을 취소한다(새 단계 제출 동작에도 넣는다).
+  - 409 등으로 실패하면 인터뷰를 다시 읽어 판 번호를 맞추고, 그 사이 제출·화면 이동·새 입력이 없었으면 같은 입력을 한 번 다시 저장한다.
+- 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed`·`interview_generating` 은 다시 불러와 안내,
   503 `service_unavailable` 은 "다시 시도" 버튼(같은 입력·같은 `message_id`), 그 밖은 메시지만(`utils/interview-errors.ts`). AI 단계는 경과 초를 보인다.
 - 단계 화면은 `stage` 하나로 고른다(`interview-workspace.tsx` 의 `STAGE_VIEW`). 지난 대화(②·③)는 아래에 접어 둔다.
   - ② 팀 맥락: `/messages`. ③ 사례 대화: `/messages/stream` SSE 를 `fetch` 로 읽는다(`taskApiPostStream` — `EventSource` 는 `Authorization` 을 못 싣는다).
@@ -176,7 +181,14 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
   - ④ 처음 대응(세 칸 또는 "모릅니다"), ⑤ 성공 기준(필수 네 칸 + 보충 질문 답을 `clarification_answers` 로 같은 칸과 함께 다시 보냄).
   - ⑥ 사례·답안 확인: 인터뷰 사례는 칸을 고칠 수 있고, 고치면 다시 검증(`/incident/validate`)해야 확인할 수 있다. 검증 실패도 확인을 막는다.
     기준 답안은 "지원자에게 보이지 않는 채점 기준". 공개·회사 사례는 읽기만 하고 받은 그대로 확인한다.
-  - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`(1분 이상). ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
+  - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`. ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
+  - 과제 만들기(P1 #280): `/generate` 는 202 + 인터뷰(`generation.status: running`)로 바로 돌아오고 서버가 뒤에서 만든다(운영 약 12분).
+    인터뷰에 `generation` 이 있으면 단계 화면 대신 `generation-stage.tsx` 를 띄운다 — 새로고침·탭을 다시 열어도 같다.
+    `GET /generation` 을 2.5초마다(탭이 숨겨지면 쉼, 처음 뜰 때 한 번 바로) 읽어 단계 표(`seed`→`feature`→`request`→`slots`→`finish`, 공용 `PipelineProgress`)와
+    `started_at` 부터 걸린 시간을 보이고, 응답의 `revision` 을 컨트롤러 판 번호에 반영한다. `running` 이 끝나면 인터뷰를 다시 읽는다(끝났으면 ⑧ 과제 검토).
+    `failed` 는 `reason`, `interrupted` 는 "서버가 다시 시작돼 …"를 보이고 [이어서 하기](`POST /generation/resume`)와 [역량 다시 고르기](역량 칸을 아래에 펼침 —
+    다시 고르면 서버가 멈춘 생성을 버리고 처음부터)를 둔다. 생성 중에는 폐기 버튼을 잠근다(그 밖의 버튼은 단계 화면이 가려져 보이지 않음).
+    타입(`GenerationView`·`InterviewGeneration`)은 P1 계약대로 `types/interview.ts` 에 손으로 썼다 — P1 배포 뒤 `interview-api.gen.ts` 를 다시 만들면 옮긴다.
     `review_flags` 는 맨 위 빨간 상자. 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장. 고치기는 앞 단계로 돌아가기·과제 다시 만들기만(과제·질문 직접 편집은 아직 없음).
   - ⑨ 승인: 펼칠 때 `GET /approval`(승인 대기를 시작하므로 loader 에 넣지 않음). `problems` 가 있으면 승인 막음, `current` 가 있으면 "교체" 체크 뒤에만 `replaces` 를
     보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.

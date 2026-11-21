@@ -41,7 +41,7 @@ export function useInterview(initial: Interview) {
 
   const fail = (reason: unknown, retry: () => void) => {
     const failure = interviewFailure(reason);
-    if (failure.kind === 'conflict' || failure.kind === 'closed') {
+    if (failure.kind === 'conflict' || failure.kind === 'closed' || failure.kind === 'generating') {
       reload(failure.text);
       return;
     }
@@ -69,13 +69,19 @@ export function useInterview(initial: Interview) {
     return attempt();
   };
 
+  const noteRevision = (revision: number) => {
+    revisionRef.current = Math.max(revisionRef.current, revision);
+  };
+
   return {
     interview,
     busy,
     error,
     notice,
     readOnly: CLOSED_STAGES.has(interview.stage),
+    generating: interview.generation?.status === 'running',
     revision: () => revisionRef.current,
+    noteRevision,
     apply,
     run,
     fail,

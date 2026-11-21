@@ -84,6 +84,7 @@ export function TargetedAnswers({ controller, spec }: { controller: InterviewCon
       });
   };
   const save = () => {
+    draft.cancelSave();
     const answers = Object.fromEntries(
       questions.map((question) => [question.question_id, (draft.values[question.question_id] ?? '').trim()]),
     );

@@ -64,6 +64,7 @@ function ReviewBody({ controller, incident }: { controller: InterviewController;
     );
   };
   const confirm = () => {
+    draft.cancelSave();
     rememberName(REVIEWER_NAME_KEY, reviewer.trim());
     void controller.run('사례를 확인하는 중', (revision) =>
       confirmIncident(interview.interview_id, { revision, incident, reviewer: reviewer.trim() }),
