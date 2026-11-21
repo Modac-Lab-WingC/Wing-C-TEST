@@ -3,8 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { NewRunForm } from '@/features/spec/components/new-run-form';
 import { RecentRuns } from '@/features/spec/components/recent-runs';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
-import { TaskApiLogoutButton } from '@/features/task-api-auth/components/task-api-logout-button';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 
 export const Route = createFileRoute('/specs/')({
   loader: () => getRecentRuns(),
@@ -24,7 +23,6 @@ function RouteComponent() {
             요청합니다.
           </p>
         </div>
-        <TaskApiLogoutButton />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <NewRunForm />

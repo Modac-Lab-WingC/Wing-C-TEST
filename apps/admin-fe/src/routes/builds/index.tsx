@@ -3,8 +3,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 
 import { getBuilds } from '@/features/build/api/get-builds';
 import { BuildList } from '@/features/build/components/build-list';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
-import { TaskApiLogoutButton } from '@/features/task-api-auth/components/task-api-logout-button';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 
 export const Route = createFileRoute('/builds/')({
   loader: () => getBuilds(),
@@ -33,7 +32,6 @@ function RouteComponent() {
         >
           새로 고침
         </Button>
-        <TaskApiLogoutButton />
       </div>
       <BuildList builds={builds} />
     </main>

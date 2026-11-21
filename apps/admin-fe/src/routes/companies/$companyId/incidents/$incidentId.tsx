@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 
 import { getIncident } from '@/features/incident/api/incidents';
 import { IncidentDetail } from '@/features/incident/components/incident-detail';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { Placeholder } from '@/shared/ui/page-section';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
 

@@ -7,7 +7,7 @@ import { CompanyIncidents } from '@/features/incident/components/company-inciden
 import { CompanyInterviews } from '@/features/interview/components/company-interviews';
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { RunRows } from '@/features/spec/components/run-rows';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { PageSection } from '@/shared/ui/page-section';
 
 export const Route = createFileRoute('/companies/$companyId/')({

@@ -36,12 +36,26 @@
 | `/exam-sessions/$sessionId` | `src/routes/exam-sessions/$sessionId.tsx` | 응시 화면 (질문·IDE·AI) → [exam.md](./exam.md) |
 | (not found)                 | `src/routes/__root.tsx`                   | `shared/ui/route-not-found`                    |
 
-| feature  | 내용                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------- |
-| `layout` | `AppLayout` — 헤더 없음, 전체 높이 Outlet, devtools                                           |
-| `exam`   | 과제 목록·응시 화면 — 질문·파일 트리·Monaco·테스트·AI 도우미 · 최종 제출 후 마무리 질문 3~4개 |
+| feature       | 내용                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `layout`      | `AppLayout` — 헤더 없음, 전체 높이 Outlet, devtools                                           |
+| `exam`        | 과제 목록·응시 화면 — 질문·파일 트리·Monaco·테스트·AI 도우미 · 최종 제출 후 마무리 질문 3~4개 |
+| `site-access` | 접속 로그인 폼·게이트(`SiteAccessGate`) → 아래 "접속 로그인"                                  |
 
 화면·feature 를 추가하면 이 표를 갱신한다.
+
+## 접속 로그인
+
+응시 화면도 nginx(`task-nginx`) Basic 인증 뒤에 있다. admin-fe 와 같은 방식으로 브라우저 id/pw 창 대신 화면 폼으로 받는다
+(→ [admin-fe.md](./admin-fe.md#관리자-로그인)). 응시자 ID 확인보다 먼저 뜬다.
+
+- `routes/__root.tsx` 가 `SiteAccessGate` 로 `AppLayout` 을 감싼다. 이 탭에서 아직 로그인하지 않았으면 폼만 보인다.
+- 로그인한 뒤 접속이 끊기면(계정 삭제) 화면을 내리지 않고 그 위에 다시 로그인 덮개를 띄운다 — 응시 화면의 저장 안 된 코드(자동 저장 1.5초)·열린 탭을 잃지 않게.
+  다시 로그인하면 그대로 이어진다.
+- 확인은 입력값으로 `GET /api/health`(`verifyCredentials`). 저장은 메모리 + `sessionStorage`(`wing.site.credentials`, `shared/api/site-credentials.ts`). 탭을 닫으면 지워진다.
+- `http-client` 의 모든 요청에 `Authorization: Basic` + `credentials: 'omit'`(빼면 nginx 401 의 `WWW-Authenticate` 로 브라우저 창이 뜬다). 응시 토큰 헤더(`X-Exam-Session-Token`)와 함께 간다.
+- 계정을 지우는 건 **`WWW-Authenticate: Basic` 이 붙은 401 만**이다(nginx). backend 의 401(응시 토큰 없음 `unauthorized`)에는 이 헤더가 없어 로그인은 그대로 둔다.
+- 운영 nginx 는 `/api/` 전체를 Basic 으로 잠가야 한다(`/api/exams`·`/api/exam-sessions` 도 연다면 이 로그인이 뜻이 없다). 정적 파일 `/` 는 열어도 된다.
 
 ## 코드 에디터 하이라이트
 
