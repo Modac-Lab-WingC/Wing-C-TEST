@@ -1,8 +1,12 @@
-import { loadTaskApiCredentials, type TaskApiCredentials } from '@/shared/api/task-api-credentials';
+import {
+  type AdminCredentials,
+  basicAuthorization,
+  discardAdminCredentials,
+  loadAdminCredentials,
+} from '@/shared/api/admin-credentials';
 
 const UNAUTHORIZED_STATUS = 401;
 const NOT_FOUND_STATUS = 404;
-const LOGIN_CHECK_PATH = '/builds?limit=1';
 
 export class TaskApiError extends Error {
   readonly status: number;
@@ -40,15 +44,10 @@ function baseUrl(): string {
   return value;
 }
 
-function basicAuthorization({ username, password }: TaskApiCredentials): string {
-  const bytes = new TextEncoder().encode(`${username}:${password}`);
-  return `Basic ${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))}`;
-}
-
 async function toTaskApiError(response: Response): Promise<TaskApiError> {
   const fallback =
     response.status === UNAUTHORIZED_STATUS
-      ? 'Task API 계정이 맞지 않습니다.'
+      ? '관리자 계정이 맞지 않습니다.'
       : `Task API 요청이 실패했습니다 (${String(response.status)})`;
   try {
     const { error } = (await response.json()) as ErrorBody;
@@ -72,18 +71,9 @@ interface SendOptions {
   signal?: AbortSignal;
 }
 
-async function send(path: string, credentials: TaskApiCredentials, options: SendOptions = {}): Promise<Response> {
-  const headers = new Headers({
-    Accept: options.accept ?? 'application/json',
-    Authorization: basicAuthorization(credentials),
-  });
-  if (options.contentType !== undefined) {
-    headers.set('Content-Type', options.contentType);
-  }
-  const url = `${baseUrl()}${path}`;
-  const init: RequestInit = { method: options.method ?? 'GET', headers, body: options.body, credentials: 'omit' };
+async function fetchTaskApi(url: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, { ...init, signal: options.signal });
+    return await fetch(url, init);
   } catch (reason) {
     if (isAbortError(reason)) {
       throw reason;
@@ -92,16 +82,39 @@ async function send(path: string, credentials: TaskApiCredentials, options: Send
   }
 }
 
-function requireCredentials(): TaskApiCredentials {
-  const credentials = loadTaskApiCredentials();
+function requireCredentials(): AdminCredentials {
+  const credentials = loadAdminCredentials();
   if (credentials === null) {
-    throw new TaskApiError(UNAUTHORIZED_STATUS, 'Task API 계정으로 로그인하세요.', 'login_required');
+    throw new TaskApiError(UNAUTHORIZED_STATUS, '관리자 계정으로 로그인하세요.', 'login_required');
   }
   return credentials;
 }
 
+async function send(path: string, options: SendOptions = {}): Promise<Response> {
+  const credentials = requireCredentials();
+  const headers = new Headers({
+    Accept: options.accept ?? 'application/json',
+    Authorization: basicAuthorization(credentials),
+  });
+  if (options.contentType !== undefined) {
+    headers.set('Content-Type', options.contentType);
+  }
+  const url = `${baseUrl()}${path}`;
+  const response = await fetchTaskApi(url, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body,
+    credentials: 'omit',
+    signal: options.signal,
+  });
+  if (response.status === UNAUTHORIZED_STATUS) {
+    discardAdminCredentials(credentials);
+  }
+  return response;
+}
+
 async function request<T>(path: string, options: SendOptions): Promise<T> {
-  const response = await send(path, requireCredentials(), options);
+  const response = await send(path, options);
   if (!response.ok) {
     throw await toTaskApiError(response);
   }
@@ -186,7 +199,7 @@ export async function taskApiPostStream(
   onEvent: (event: TaskApiStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await send(path, requireCredentials(), {
+  const response = await send(path, {
     method: 'POST',
     body: JSON.stringify(body),
     contentType: 'application/json',
@@ -203,11 +216,4 @@ export async function taskApiPostStream(
 
 export function taskApiPostForm<T>(path: string, form: FormData): Promise<T> {
   return request<T>(path, { method: 'POST', body: form });
-}
-
-export async function verifyTaskApiCredentials(credentials: TaskApiCredentials): Promise<void> {
-  const response = await send(LOGIN_CHECK_PATH, credentials);
-  if (!response.ok) {
-    throw await toTaskApiError(response);
-  }
 }

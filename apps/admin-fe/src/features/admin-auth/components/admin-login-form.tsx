@@ -2,16 +2,16 @@ import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
 import { useState } from 'react';
 
-import { verifyTaskApiCredentials } from '@/shared/api/task-api-client';
-import { saveTaskApiCredentials } from '@/shared/api/task-api-credentials';
+import { saveAdminCredentials } from '@/shared/api/admin-credentials';
+import { verifyCredentials } from '@/shared/api/http-client';
 
 const FALLBACK_ERROR = '로그인하지 못했습니다.';
 
-interface TaskApiLoginFormProps {
+interface AdminLoginFormProps {
   onLoggedIn: () => void;
 }
 
-export function TaskApiLoginForm({ onLoggedIn }: TaskApiLoginFormProps) {
+export function AdminLoginForm({ onLoggedIn }: AdminLoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -21,9 +21,9 @@ export function TaskApiLoginForm({ onLoggedIn }: TaskApiLoginFormProps) {
     const credentials = { username: username.trim(), password };
     setSubmitting(true);
     setError(null);
-    verifyTaskApiCredentials(credentials).then(
+    verifyCredentials(credentials).then(
       () => {
-        saveTaskApiCredentials(credentials);
+        saveAdminCredentials(credentials);
         onLoggedIn();
       },
       (reason: unknown) => {
@@ -42,10 +42,8 @@ export function TaskApiLoginForm({ onLoggedIn }: TaskApiLoginFormProps) {
       }}
     >
       <div className="flex flex-col gap-1">
-        <h1 className="text-base font-semibold">Task API 로그인</h1>
-        <p className="text-xs text-muted-foreground">
-          이 화면에 들어올 때 쓴 계정과 같습니다. 이 탭을 닫으면 지워집니다.
-        </p>
+        <h1 className="text-base font-semibold">관리자 로그인</h1>
+        <p className="text-xs text-muted-foreground">Wing·Task API 관리자 계정입니다. 이 탭을 닫으면 지워집니다.</p>
       </div>
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         아이디

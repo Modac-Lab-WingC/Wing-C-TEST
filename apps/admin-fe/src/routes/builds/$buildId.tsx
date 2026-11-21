@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { getBuildPage } from '@/features/build/api/get-builds';
 import { BuildDetail } from '@/features/build/components/build-detail';
-import { TaskApiLoadError } from '@/features/task-api-auth/components/task-api-load-error';
+import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
 
 export const Route = createFileRoute('/builds/$buildId')({
