@@ -13,6 +13,7 @@ import { postingName } from '@/features/spec/utils/posting-name';
 import {
   isTaskApiNotFound,
   isTaskApiUnauthorized,
+  taskApiDelete,
   taskApiGet,
   taskApiPostForm,
   taskApiPostJson,
@@ -60,6 +61,10 @@ export async function getRunPage(runId: string): Promise<RunPage | null> {
 
 export function approveRun(runId: string, decision: ApprovalDecision): Promise<RunAccepted> {
   return taskApiPostJson<RunAccepted>(runPath(runId, '/approve'), decision);
+}
+
+export function deleteRun(runId: string): Promise<void> {
+  return taskApiDelete(runPath(runId));
 }
 
 export function resumeRun(runId: string): Promise<RunAccepted> {
