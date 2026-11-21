@@ -1,28 +1,22 @@
-import { Badge } from '@wing/ui/components/badge';
 import { Link } from '@tanstack/react-router';
 
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
-import type { RecentRunRow, RunListItem } from '@/features/spec/types/spec';
+import type { RecentRunRow, RunListItem, RunStatus } from '@/features/spec/types/spec';
 import { withoutCompany } from '@/features/spec/utils/posting-name';
+import { nodeLabel } from '@/features/spec/utils/run-pipeline';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 
 const RUN_ID_PREVIEW_LENGTH = 8;
-const STALE_RUNNING_MS = 1_800_000;
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' });
 
-function isStale(run: RunListItem, checkedAt: number): boolean {
-  if (run.status !== 'running' || !run.updated_at) {
-    return false;
-  }
-  return checkedAt - Date.parse(run.updated_at) > STALE_RUNNING_MS;
-}
+const STATUSES_WITH_NODE: readonly RunStatus[] = ['running', 'interrupted', 'failed'];
 
 function runMeta(run: RunListItem): string {
   return [
     run.started_at ? DATE_TIME_FORMAT.format(new Date(run.started_at)) : null,
     `실행 ${run.run_id.slice(0, RUN_ID_PREVIEW_LENGTH)}`,
     run.revision ? `${String(run.revision)}판` : null,
-    run.status === 'running' ? run.current_node : null,
+    STATUSES_WITH_NODE.includes(run.status) && run.current_node ? nodeLabel(run.current_node) : null,
   ]
     .filter((part): part is string => Boolean(part))
     .join(' · ');
@@ -30,11 +24,10 @@ function runMeta(run: RunListItem): string {
 
 interface RecentRunItemProps {
   row: RecentRunRow;
-  checkedAt: number;
   hideCompany?: boolean;
 }
 
-export function RecentRunItem({ row, checkedAt, hideCompany = false }: RecentRunItemProps) {
+export function RecentRunItem({ row, hideCompany = false }: RecentRunItemProps) {
   const { run } = row;
   const label = hideCompany ? withoutCompany(row.postingLabel, run.company) : row.postingLabel;
   return (
@@ -48,12 +41,9 @@ export function RecentRunItem({ row, checkedAt, hideCompany = false }: RecentRun
           <span className="truncate font-medium">{label}</span>
           <span className="truncate text-xs text-muted-foreground">{runMeta(run)}</span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          <span className="flex items-center gap-1">
-            <CareerLevelBadge info={run} />
-            <RunStatusBadge status={run.status} />
-          </span>
-          {isStale(run, checkedAt) && <Badge variant="destructive">멈춤 의심</Badge>}
+        <span className="flex shrink-0 items-center gap-1">
+          <CareerLevelBadge info={run} />
+          <RunStatusBadge status={run.status} />
         </span>
       </Link>
     </li>

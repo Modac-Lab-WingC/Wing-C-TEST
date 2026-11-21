@@ -1,9 +1,16 @@
-import { NODE_ALIAS, NODE_ORDER } from '@/features/spec/constants/run-pipeline';
+import { NODE_ALIAS, NODE_ORDER, RUN_PHASES } from '@/features/spec/constants/run-pipeline';
+import { RESUMABLE_RUN_STATUSES } from '@/features/spec/constants/spec-labels';
 import type { RunStatus } from '@/features/spec/types/spec';
 import type { PipelineNodeState } from '@/shared/types/pipeline';
 
 export function normalizeNode(node: string): string {
   return NODE_ALIAS[node] ?? node;
+}
+
+export function nodeLabel(node: string): string {
+  const key = normalizeNode(node);
+  const found = RUN_PHASES.flatMap((phase) => phase.nodes).find((item) => item.key === key);
+  return found?.label ?? node;
 }
 
 export function currentNodeIndex(currentNode: string | null | undefined, status: RunStatus): number {
@@ -23,7 +30,7 @@ export function nodeState(index: number, current: number, status: RunStatus): Pi
   if (index !== current) {
     return 'wait';
   }
-  if (status === 'failed') {
+  if (RESUMABLE_RUN_STATUSES.includes(status)) {
     return 'failed';
   }
   return status === 'rejected' ? 'done' : 'active';
@@ -40,7 +47,7 @@ export function nodeTimeLabel(
   duration: string | null,
 ): string {
   if (state === 'failed') {
-    return '멈춤';
+    return status === 'interrupted' ? '중단' : '멈춤';
   }
   if (state !== 'active') {
     return duration ?? '';

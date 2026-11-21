@@ -103,8 +103,13 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
   회사 묶음 안과 회사 화면에서는 공고 이름 앞의 회사 이름을 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
-  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
-  (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
+  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). 상태 필터(전체·승인 대기·진행 중·중단됨·완료·반려·실패)는 받은 목록을 화면에서 거른다
+  (`utils/run-groups.ts` — 서버 `?status=` 와 같은 계산이라 결과가 같다). 진행 중·중단됨·실패 줄에는 멈춘 단계 이름을 붙인다.
+- 중단·실패·이어서 하기(P1 #280 E): 재시작·배포로 끊긴 실행은 `interrupted`("중단됨")로 온다 — 예전 "멈춤 의심"(30분 넘게 그대로인 `running`) 배지는 없앴다.
+  `interrupted`·`failed` 는 `TERMINAL_RUN_STATUSES` 이고 폴링도 멈춘다. 승인 칸에 멈춘 단계(`current_node`)·오류 종류(`failure`, `failed` 일 때 이름만)와
+  [이어서 하기](`POST /runs/{id}/resume`, `run-stopped-panel.tsx`·`use-run-resume.ts`)를 둔다. 202 면 페이지를 다시 읽어 `running` 으로 폴링을 다시 시작하고,
+  409 `run_not_resumable`(다른 요청이 먼저 이었음 등)이면 다시 읽기만 한다. 단계 표의 멈춘 노드는 `failed` 면 "멈춤", `interrupted` 면 "중단".
+  `interrupted`·`failure` 는 `task-api.gen.ts` 를 다시 만들지 않고 `types/spec.ts` 에서 더했다.
 - 신입·경력(Task API 2026-11-19): 공고마다 한 번 정하고 같은 공고의 실행·과제·빌드가 같은 값을 쓴다. 응답의 `career_level`(`신입`·`경력`·null)과
   `career_level_source`(`confirmed` 사람이 정함 · `posting_text` 공고 문구로 추정 · null)를 `shared/ui/career-level-badge.tsx` 로 보인다 —
   추정이면 "○○ · 추정", 없으면 "미정". 빌드 목록·최근 실행·공고 찾기 결과에 배지, 빌드 목록·최근 실행에 신입/경력/미정 필터(`shared/utils/career-level.ts`).

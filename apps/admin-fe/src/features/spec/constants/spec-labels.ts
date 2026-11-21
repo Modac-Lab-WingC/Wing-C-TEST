@@ -14,9 +14,12 @@ export const RUN_STATUS_LABEL: Record<RunStatus, string> = {
   done: '완료',
   rejected: '반려',
   failed: '실패',
+  interrupted: '중단됨',
 };
 
-export const TERMINAL_RUN_STATUSES: readonly RunStatus[] = ['done', 'rejected', 'failed'];
+export const TERMINAL_RUN_STATUSES: readonly RunStatus[] = ['done', 'rejected', 'failed', 'interrupted'];
+
+export const RESUMABLE_RUN_STATUSES: readonly RunStatus[] = ['failed', 'interrupted'];
 
 export const POSTING_SECTION_LABEL: Record<PostingSection, string> = {
   duties: '담당업무',
