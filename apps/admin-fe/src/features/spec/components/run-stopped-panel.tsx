@@ -1,5 +1,6 @@
 import { Button } from '@wing/ui/components/button';
 
+import { useRunDelete } from '@/features/spec/hooks/use-run-delete';
 import { useRunResume } from '@/features/spec/hooks/use-run-resume';
 import type { RunView } from '@/features/spec/types/spec';
 import { nodeLabel } from '@/features/spec/utils/run-pipeline';
@@ -30,19 +31,28 @@ function StoppedNotice({ view }: { view: RunView }) {
 }
 
 export function RunStoppedPanel({ view }: { view: RunView }) {
-  const { resume, submitting, error } = useRunResume(view.run_id);
+  const resume = useRunResume(view.run_id);
+  const removal = useRunDelete(view.run_id);
   const resumable = Boolean(view.current_node);
+  const busy = resume.submitting || removal.deleting;
+  const error = resume.error ?? removal.error;
   return (
     <div className="flex flex-col gap-2">
       <StoppedNotice view={view} />
-      {resumable && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" disabled={submitting} onClick={resume}>
-            {submitting ? '이어서 시작하는 중' : '이어서 하기'}
+      <div className="flex flex-wrap items-center gap-2">
+        {resumable && (
+          <Button type="button" disabled={busy} onClick={resume.resume}>
+            {resume.submitting ? '이어서 시작하는 중' : '이어서 하기'}
           </Button>
-          <span className="text-xs text-muted-foreground">멈춘 단계부터 같은 입력으로 다시 돌립니다.</span>
-        </div>
-      )}
+        )}
+        <Button type="button" variant="outline" disabled={busy} onClick={removal.remove}>
+          {removal.deleting ? '지우는 중' : '실행 지우기'}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {resumable ? '이어서 하면 멈춘 단계부터 같은 입력으로 다시 돌립니다. ' : ''}지우면 지원자 문서도 함께
+          지워집니다.
+        </span>
+      </div>
       {error !== null && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );

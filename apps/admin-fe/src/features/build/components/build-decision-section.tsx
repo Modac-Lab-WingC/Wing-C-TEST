@@ -1,4 +1,5 @@
 import { BuildApprovalForm } from '@/features/build/components/build-approval-form';
+import { BuildDeleteButton } from '@/features/build/components/build-delete-button';
 import { BuildRequestAgain } from '@/features/build/components/build-request-again';
 import { BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { BuildDetail } from '@/features/build/types/build';
@@ -21,9 +22,10 @@ export function BuildDecisionSection({ build }: { build: BuildDetail }) {
       <PageSection
         id={BUILD_SECTION_IDS.decision}
         title="다시 요청"
-        aside="실패·반려된 빌드는 같은 공통 과제로 새로 만들 수 있습니다 (LLM 비용 발생)"
+        aside="실패·반려된 빌드는 같은 공통 과제로 새로 만들 수 있습니다 (LLM 비용 발생) · 필요 없으면 목록에서 지웁니다"
       >
         <BuildRequestAgain commonId={build.common_id} />
+        <BuildDeleteButton buildId={build.build_id} />
       </PageSection>
     );
   }

@@ -4,7 +4,7 @@ import type {
   BuildRequestOut,
   BuildSummary,
 } from '@/features/build/types/build';
-import { taskApiGet, taskApiPostJson } from '@/shared/api/task-api-client';
+import { taskApiDelete, taskApiGet, taskApiPostJson } from '@/shared/api/task-api-client';
 
 export function getBuildApproval(buildId: string, signal?: AbortSignal): Promise<BuildApprovalView> {
   return taskApiGet<BuildApprovalView>(`/builds/${encodeURIComponent(buildId)}/approval`, signal);
@@ -12,6 +12,10 @@ export function getBuildApproval(buildId: string, signal?: AbortSignal): Promise
 
 export function approveBuild(buildId: string, decision: BuildApprovalDecision): Promise<BuildApprovalView> {
   return taskApiPostJson<BuildApprovalView>(`/builds/${encodeURIComponent(buildId)}/approve`, decision);
+}
+
+export function deleteBuild(buildId: string): Promise<void> {
+  return taskApiDelete(`/builds/${encodeURIComponent(buildId)}`);
 }
 
 export function requestBuild(commonId: string, requestedBy: string): Promise<BuildRequestOut> {

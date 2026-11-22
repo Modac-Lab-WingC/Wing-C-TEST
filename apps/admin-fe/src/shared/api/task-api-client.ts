@@ -64,7 +64,7 @@ function isAbortError(reason: unknown): boolean {
 }
 
 interface SendOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: BodyInit;
   contentType?: string;
   accept?: string;
@@ -135,6 +135,13 @@ export function taskApiPutJson<T>(path: string, body: unknown): Promise<T> {
 
 export function taskApiPatchJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'PATCH', body: JSON.stringify(body), contentType: 'application/json' });
+}
+
+export async function taskApiDelete(path: string): Promise<void> {
+  const response = await send(path, { method: 'DELETE' });
+  if (!response.ok) {
+    throw await toTaskApiError(response);
+  }
 }
 
 export interface TaskApiStreamEvent {

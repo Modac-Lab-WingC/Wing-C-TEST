@@ -5,6 +5,7 @@ import { ApprovalPanel } from '@/features/interview/components/approval-panel';
 import { ApprovedPanel } from '@/features/interview/components/approved-panel';
 import { ChatStep } from '@/features/interview/components/chat-step';
 import { CompetenciesStep } from '@/features/interview/components/competencies-step';
+import { DeleteInterviewButton } from '@/features/interview/components/delete-interview-button';
 import { DiscardButton } from '@/features/interview/components/discard-button';
 import { GenerationStage } from '@/features/interview/components/generation-stage';
 import { IncidentReviewStep } from '@/features/interview/components/incident-review-step';
@@ -123,7 +124,13 @@ function StageSection({ controller, renderTask }: StageProps) {
   );
 }
 
-export function InterviewWorkspace({ initial, renderTask }: { initial: Interview; renderTask: RenderTask }) {
+interface InterviewWorkspaceProps {
+  initial: Interview;
+  renderTask: RenderTask;
+  onDeleted: () => void;
+}
+
+export function InterviewWorkspace({ initial, renderTask, onDeleted }: InterviewWorkspaceProps) {
   const controller = useInterview(initial);
   const { interview } = controller;
   return (
@@ -133,8 +140,9 @@ export function InterviewWorkspace({ initial, renderTask }: { initial: Interview
           <h1 className="text-2xl font-semibold">{interview.title}</h1>
           <Badge variant={controller.readOnly ? 'outline' : 'secondary'}>{STAGE_LABEL[interview.stage]}</Badge>
           {controller.generating && <Badge>과제 만드는 중</Badge>}
-          <span className="ml-auto">
+          <span className="ml-auto flex gap-1">
             <DiscardButton controller={controller} />
+            <DeleteInterviewButton controller={controller} onDeleted={onDeleted} />
           </span>
         </div>
         <span className="font-mono text-xs text-muted-foreground">
