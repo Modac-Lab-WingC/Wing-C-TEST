@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { type InterviewPosting, InterviewStartPanel } from '@/features/interview/components/interview-start-panel';
@@ -10,8 +10,21 @@ import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { PageSection } from '@/shared/ui/page-section';
+import { Page, PageHeader } from '@/shared/ui/page';
 
 export const Route = createFileRoute('/companies/$companyId/interviews/new')({
+  staticData: {
+    breadcrumb: (params) => [
+      { label: '회사', to: '/companies' },
+      {
+        label: params.companyId ?? '',
+        to: '/companies/$companyId',
+        companyId: params.companyId ?? '',
+        tab: 'interviews',
+      },
+      { label: '인터뷰 시작' },
+    ],
+  },
   component: RouteComponent,
   errorComponent: TaskApiLoadError,
 });
@@ -69,23 +82,15 @@ function RouteComponent() {
   const { companyId } = Route.useParams();
   const [mode, setMode] = useState<PostingMode>('pick');
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
-      <Link
-        to="/companies/$companyId"
-        params={{ companyId }}
-        hash="company-interviews"
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← {companyId}
-      </Link>
-      <h1 className="text-2xl font-semibold">인터뷰로 과제 만들기</h1>
-      <p className="text-sm text-muted-foreground">
-        공고를 고르면 AI 가 팀 맥락과 실제 사례를 묻고, 그 답으로 과제를 만듭니다. {PSEUDONYM_NOTICE}
-      </p>
+    <Page width="form">
+      <PageHeader
+        title="인터뷰로 과제 만들기"
+        description={<>공고를 고르면 AI 가 팀 맥락과 실제 사례를 묻고, 그 답으로 과제를 만듭니다. {PSEUDONYM_NOTICE}</>}
+      />
       <PageSection id="interview-posting" title="① 공고" aside={`${companyId} 공고만`}>
         <ChoiceButtons<PostingMode> label="공고" choices={MODE_CHOICES} value={mode} onChange={setMode} />
         {mode === 'pick' ? <PickPosting companyId={companyId} /> : <RegisterPosting companyId={companyId} />}
       </PageSection>
-    </main>
+    </Page>
   );
 }

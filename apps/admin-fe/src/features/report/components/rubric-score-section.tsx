@@ -5,6 +5,7 @@ import { EvidenceChips } from '@/features/report/components/evidence-chips';
 import { ReportSection } from '@/features/report/components/report-section';
 import type { RubricScore, TimelineEvent } from '@/features/report/types/report';
 import { formatScore } from '@/features/report/utils/report-format';
+import { Placeholder } from '@/shared/ui/page-section';
 
 interface RubricScoreSectionProps {
   title: string;
@@ -18,7 +19,7 @@ export function RubricScoreSection({ title, source, scores, timeline, summary }:
   if (scores.length === 0) {
     return (
       <ReportSection title={title} source={source} isAssumption>
-        <p className="text-sm text-muted-foreground">아직 채점 전입니다.</p>
+        <Placeholder>아직 채점 전입니다.</Placeholder>
       </ReportSection>
     );
   }

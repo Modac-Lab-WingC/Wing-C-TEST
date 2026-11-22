@@ -62,3 +62,9 @@ export function stackOf(templateRef: string | null | undefined): string {
   const name = (templateRef ?? '').split('@')[0]?.split('/').pop() ?? '';
   return name === '' ? '–' : name;
 }
+
+const DECISION_STATUSES: readonly string[] = ['review', 'failed'];
+
+export function hasBuildDecision(status: string): boolean {
+  return DECISION_STATUSES.includes(status);
+}

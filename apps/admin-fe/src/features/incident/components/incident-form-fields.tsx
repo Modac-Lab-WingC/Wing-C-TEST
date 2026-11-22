@@ -43,7 +43,7 @@ function TextField({ form, spec }: { form: IncidentFormState; spec: TextFieldSpe
           form.changeText(spec.key, event.target.value);
         }}
       />
-      {blocked && <span className="text-xs text-destructive">연락처·주소로 보이는 표현이 있습니다.</span>}
+      {blocked && <span className="text-sm text-destructive">연락처·주소로 보이는 표현이 있습니다.</span>}
     </label>
   );
 }
@@ -69,7 +69,7 @@ function ListField({ form, spec }: { form: IncidentFormState; spec: ListFieldSpe
           form.changeList(spec.key, event.target.value);
         }}
       />
-      {blocked && <span className="text-xs text-destructive">연락처·주소로 보이는 표현이 있습니다.</span>}
+      {blocked && <span className="text-sm text-destructive">연락처·주소로 보이는 표현이 있습니다.</span>}
     </label>
   );
 }

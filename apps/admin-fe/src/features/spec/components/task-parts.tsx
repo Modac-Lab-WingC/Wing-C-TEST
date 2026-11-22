@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ARTIFACT_ROLE_LABEL, TASK_KIND_LABEL } from '@/features/spec/constants/spec-labels';
 import type { BehavioralAnchors, TargetCompetency, TaskArtifact, TaskItem } from '@/features/spec/types/spec';
 import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 export function BlockHead({ title, note }: { title: string; note?: string }) {
   return (
@@ -85,21 +86,24 @@ export function TaskArtifactList({
   return (
     <div className="grid gap-1 md:grid-cols-2">
       {artifacts.map((artifact) => (
-        <details
+        <Disclosure
           key={`${artifact.artifact_id}-${String(expanded)}`}
           id={anchorOf?.(artifact.artifact_id)}
-          open={expanded}
+          defaultOpen={expanded}
           className={cn('rounded-lg border bg-background px-3 py-2 text-sm', anchorOf && ANCHOR_CLASS)}
+          summaryClassName="flex flex-wrap items-center gap-2"
+          summary={
+            <>
+              <span className="font-mono text-xs">{artifact.artifact_id}</span>
+              <Badge variant="outline">{ARTIFACT_ROLE_LABEL[artifact.role]}</Badge>
+              <span>{artifact.title}</span>
+            </>
+          }
         >
-          <summary className="flex cursor-pointer flex-wrap items-center gap-2">
-            <span className="font-mono text-xs">{artifact.artifact_id}</span>
-            <Badge variant="outline">{ARTIFACT_ROLE_LABEL[artifact.role]}</Badge>
-            <span>{artifact.title}</span>
-          </summary>
           <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap">
             {artifact.content}
           </pre>
-        </details>
+        </Disclosure>
       ))}
     </div>
   );
@@ -185,9 +189,7 @@ export function AnchorsBlock({ anchors }: { anchors: BehavioralAnchors | null | 
           <div key={key} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
             <span className="text-xs font-medium">수준 {level}</span>
             <p>{anchors[key].behavior}</p>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {anchors[key].criterion_ids.join(' · ')}
-            </span>
+            <span className="font-mono text-xs text-muted-foreground">{anchors[key].criterion_ids.join(' · ')}</span>
           </div>
         ))}
       </div>

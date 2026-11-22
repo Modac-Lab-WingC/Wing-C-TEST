@@ -2,6 +2,10 @@ import { ReportSection } from '@/features/report/components/report-section';
 import { useReportProblem } from '@/features/report/hooks/use-report-problem';
 import type { ReportProblem } from '@/features/report/types/report-problem';
 import { MarkdownView } from '@/shared/ui/markdown-view';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
+import { Placeholder } from '@/shared/ui/page-section';
 
 const LEADING_HEADING = /^#{1,6}\s+[^\n]*\n+/u;
 
@@ -41,10 +45,14 @@ function DocumentSection({ problem }: { problem: ReportProblem }) {
     <ReportSection title="과제 문서" source="지원자에게 처음부터 보이는 내용">
       <MarkdownView source={problem.intro} />
       {problem.visibleSections.map((section) => (
-        <details key={section.title} className="mt-3 rounded-md border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">{section.title}</summary>
+        <Disclosure
+          key={section.title}
+          className="mt-3 rounded-md border px-3 py-2"
+          summaryClassName="text-sm font-medium"
+          summary={section.title}
+        >
           <MarkdownView source={section.markdown.replace(LEADING_HEADING, '')} className="mt-2" />
-        </details>
+        </Disclosure>
       ))}
     </ReportSection>
   );
@@ -96,7 +104,7 @@ function StageTwoSection({ problem }: { problem: ReportProblem }) {
 function TrapSection({ problem }: { problem: ReportProblem }) {
   return (
     <ReportSection title="함정" source="평가자 전용 · 지원자에게 공개 금지">
-      {problem.traps.length === 0 && <p className="text-sm text-muted-foreground">없음</p>}
+      {problem.traps.length === 0 && <Placeholder>없음</Placeholder>}
       <ul className="flex flex-col gap-3 text-sm">
         {problem.traps.map((trap) => (
           <li key={trap.trapId}>
@@ -119,10 +127,22 @@ function TrapSection({ problem }: { problem: ReportProblem }) {
 export function ProblemInfoTab({ sessionId }: ProblemInfoTabProps) {
   const state = useReportProblem(sessionId);
   if (state.status === 'loading') {
-    return <p className="p-4 text-sm text-muted-foreground">문제 정보를 불러오는 중입니다.</p>;
+    return <LoadingBlock label="문제 정보를 불러오는 중" rows={5} />;
+  }
+  if (state.status === 'missing') {
+    return (
+      <Placeholder>
+        이 응시에 연결된 과제 빌드 정보를 찾지 못해 문제 정보를 보여 줄 수 없습니다. 예전 샘플 응시이거나 과제 빌드가
+        지워졌을 수 있습니다.
+      </Placeholder>
+    );
   }
   if (state.status === 'error') {
-    return <p className="p-4 text-sm text-destructive">문제 정보를 불러오지 못했습니다. ({state.message})</p>;
+    return (
+      <Notice tone="risk" title="문제 정보를 불러오지 못했습니다">
+        {state.message} — 잠시 뒤 탭을 다시 열어 보세요.
+      </Notice>
+    );
   }
   const { problem } = state;
   return (

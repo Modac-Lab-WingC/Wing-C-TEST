@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { Badge } from '@wing/ui/components/badge';
 import { cn } from '@wing/ui/lib/utils';
 
@@ -12,6 +13,7 @@ import {
 } from '@/features/build/utils/verify-targets';
 import { Notice } from '@/shared/ui/notice';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 function VerifySummaryLine({ rows }: { rows: VerifyRow[] }) {
   const off = rows.filter((row) => row.problems.length > 0);
@@ -28,51 +30,53 @@ function VerifySummaryLine({ rows }: { rows: VerifyRow[] }) {
 function VerifyTableRow({ row }: { row: VerifyRow }) {
   const asExpected = row.problems.length === 0;
   return (
-    <tr className={cn('border-b last:border-b-0', !asExpected && 'bg-destructive/5')}>
-      <td className="px-3 py-2">
+    <TableRow className={cn(!asExpected && 'bg-destructive/5')}>
+      <TableCell className="whitespace-normal">
         <span className="font-medium">{row.name}</span>{' '}
         <span className="text-xs text-muted-foreground">{TARGET_KIND_LABEL[row.kind]}</span>
-      </td>
-      <td className={cn('px-3 py-2 tabular-nums', !row.hiddenOk && 'font-medium text-destructive')}>
+      </TableCell>
+      <TableCell className={cn('whitespace-normal tabular-nums', !row.hiddenOk && 'font-medium text-destructive')}>
         통과 {row.summary.hidden_passed}/{row.summary.hidden_total}
-      </td>
-      <td className={cn('px-3 py-2 tabular-nums', !row.publicOk && 'font-medium text-destructive')}>
+      </TableCell>
+      <TableCell className={cn('whitespace-normal tabular-nums', !row.publicOk && 'font-medium text-destructive')}>
         통과 {row.summary.public_passed}/{row.summary.public_total}
-      </td>
-      <td className="px-3 py-2 text-xs text-muted-foreground">{TARGET_EXPECTATION[row.kind]}</td>
-      <td className="px-3 py-2">
+      </TableCell>
+      <TableCell className="hidden text-xs whitespace-normal text-muted-foreground md:table-cell">
+        {TARGET_EXPECTATION[row.kind]}
+      </TableCell>
+      <TableCell className="whitespace-normal">
         {asExpected ? (
           <Badge variant="secondary">완료</Badge>
         ) : (
           <div className="flex flex-col gap-0.5">
             <Badge variant="destructive">기대 밖</Badge>
-            <span className="text-xs text-destructive">{row.problems.join(', ')}</span>
+            <span className="text-sm text-destructive">{row.problems.join(', ')}</span>
           </div>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
 function VerifyTable({ rows }: { rows: VerifyRow[] }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            <th className="px-3 py-2 font-medium">대상</th>
-            <th className="px-3 py-2 font-medium">숨은 테스트</th>
-            <th className="px-3 py-2 font-medium">공개 테스트</th>
-            <th className="px-3 py-2 font-medium">기대</th>
-            <th className="px-3 py-2 font-medium">결과</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader className="bg-muted/40">
+          <TableRow>
+            <TableHead>대상</TableHead>
+            <TableHead>숨은 테스트</TableHead>
+            <TableHead>공개 테스트</TableHead>
+            <TableHead className="hidden md:table-cell">기대</TableHead>
+            <TableHead>결과</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => (
             <VerifyTableRow key={row.name} row={row} />
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -91,8 +95,11 @@ function TechnicalDetails({ build }: { build: BuildDetail }) {
     { label: '온톨로지', value: build.ontology_version },
   ];
   return (
-    <details className="text-xs">
-      <summary className="cursor-pointer text-muted-foreground">세부 정보 (오버레이 파일·수리·해시·온톨로지)</summary>
+    <Disclosure
+      className="text-xs"
+      summaryClassName="text-muted-foreground"
+      summary="세부 정보 (오버레이 파일·수리·해시·온톨로지)"
+    >
       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
         {facts.map(({ label, value }) => (
           <div key={label} className="contents">
@@ -101,7 +108,7 @@ function TechnicalDetails({ build }: { build: BuildDetail }) {
           </div>
         ))}
       </dl>
-    </details>
+    </Disclosure>
   );
 }
 

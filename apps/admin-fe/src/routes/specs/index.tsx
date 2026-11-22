@@ -1,11 +1,35 @@
+import { Badge } from '@wing/ui/components/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { NewRunForm } from '@/features/spec/components/new-run-form';
 import { RecentRuns } from '@/features/spec/components/recent-runs';
+import type { RunStatus } from '@/features/spec/types/spec';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
+import { Page, PageHeader } from '@/shared/ui/page';
+import { RefreshButton } from '@/shared/ui/refresh-button';
+
+type SpecsTab = 'runs' | 'new';
+
+interface SpecsSearch {
+  tab?: SpecsTab;
+  status?: RunStatus;
+}
+
+const RUN_STATUSES: readonly RunStatus[] = ['running', 'awaiting_approval', 'done', 'rejected', 'failed'];
+
+function parseSpecsSearch(search: Record<string, unknown>): SpecsSearch {
+  const status = RUN_STATUSES.find((value) => value === search.status);
+  return {
+    ...(search.tab === 'new' ? { tab: 'new' as const } : {}),
+    ...(status ? { status } : {}),
+  };
+}
 
 export const Route = createFileRoute('/specs/')({
+  staticData: { breadcrumb: () => [{ label: '명세' }] },
+  validateSearch: parseSpecsSearch,
   loader: () => getRecentRuns(),
   component: RouteComponent,
   errorComponent: TaskApiLoadError,
@@ -13,21 +37,43 @@ export const Route = createFileRoute('/specs/')({
 
 function RouteComponent() {
   const recent = Route.useLoaderData();
+  const { tab = 'runs', status } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const awaiting = recent.rows.filter((row) => row.run.status === 'awaiting_approval').length;
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="flex flex-1 flex-col gap-1">
-          <h1 className="text-2xl font-semibold">명세 생성</h1>
-          <p className="text-sm text-muted-foreground">
-            공고를 고르고 이력서를 넣으면 Task API 가 과제 명세 초안을 만듭니다. 초안이 나오면 승인하거나 수정을
-            요청합니다.
-          </p>
-        </div>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <NewRunForm />
-        <RecentRuns data={recent} />
-      </div>
-    </main>
+    <Page>
+      <PageHeader
+        title="명세"
+        description="공고와 이력서로 과제 명세 초안을 만들고, 초안이 나오면 승인하거나 수정을 요청합니다."
+        actions={<RefreshButton />}
+      />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          void navigate({ search: parseSpecsSearch({ tab: value, status }), replace: true });
+        }}
+        className="gap-4"
+      >
+        <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsTrigger value="runs">
+            실행 목록
+            {awaiting > 0 && <Badge className="ml-1">승인 대기 {awaiting}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="new">새 명세 만들기</TabsTrigger>
+        </TabsList>
+        <TabsContent value="runs">
+          <RecentRuns
+            data={recent}
+            status={status ?? 'all'}
+            onStatusChange={(next) => {
+              void navigate({ search: next === 'all' ? {} : { status: next }, replace: true });
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="new" className="max-w-4xl">
+          <NewRunForm />
+        </TabsContent>
+      </Tabs>
+    </Page>
   );
 }

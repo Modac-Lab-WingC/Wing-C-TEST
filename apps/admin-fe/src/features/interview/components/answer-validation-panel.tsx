@@ -2,6 +2,7 @@ import { Badge } from '@wing/ui/components/badge';
 
 import { PseudonymText } from '@/features/interview/components/interview-parts';
 import type { AnswerValidation } from '@/features/interview/types/interview';
+import { Placeholder } from '@/shared/ui/page-section';
 
 type CheckStatus = AnswerValidation['claims'][number]['status'];
 
@@ -28,7 +29,7 @@ const TOPIC_LABEL: Readonly<Record<AnswerValidation['checks'][number]['topic'], 
 
 export function AnswerValidationPanel({ validation }: { validation: AnswerValidation | null }) {
   if (validation === null) {
-    return <p className="text-sm text-muted-foreground">아직 검증 결과가 없습니다.</p>;
+    return <Placeholder>아직 검증 결과가 없습니다.</Placeholder>;
   }
   return (
     <div className="flex flex-col gap-2 text-sm">

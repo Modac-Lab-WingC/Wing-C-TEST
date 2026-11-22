@@ -8,6 +8,7 @@ import { CONFIRM_GRID_CLASS_NAME, ScoreConfirmRow } from '@/features/report/comp
 import { type ConfirmNotice, useScoreConfirm } from '@/features/report/hooks/use-score-confirm';
 import type { CandidateReport } from '@/features/report/types/report';
 import { type WeightedTotal, weightedTotal } from '@/features/report/utils/process-total';
+import { Placeholder } from '@/shared/ui/page-section';
 
 interface ScoreConfirmFormProps {
   report: CandidateReport;
@@ -74,7 +75,9 @@ export function ScoreConfirmForm({ report }: ScoreConfirmFormProps) {
   if (form.criteria.length === 0) {
     return (
       <ReportSection title="점수 확정" source="평가자">
-        <p className="text-sm text-muted-foreground">AI 채점이 끝나면 점수를 확정할 수 있습니다.</p>
+        <Placeholder>
+          AI 채점이 끝나면 점수를 확정할 수 있습니다. 위의 &quot;AI 다시 채점&quot;으로 채점을 시작할 수 있습니다.
+        </Placeholder>
       </ReportSection>
     );
   }

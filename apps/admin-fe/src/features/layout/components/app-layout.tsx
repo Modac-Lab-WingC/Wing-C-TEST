@@ -1,17 +1,26 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { Separator } from '@wing/ui/components/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@wing/ui/components/sidebar';
+import { TooltipProvider } from '@wing/ui/components/tooltip';
+import { Outlet } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import type { ReactNode } from 'react';
 
-import { APP_NAME } from '@/shared/config/app';
+import { AppSidebar } from '@/features/layout/components/app-sidebar';
+import { CurrentSectionTitle } from '@/features/layout/components/current-section-title';
 
-const NAV_ITEMS = [
-  { to: '/', label: '홈' },
-  { to: '/candidates', label: '지원자' },
-  { to: '/companies', label: '회사' },
-  { to: '/specs', label: '명세' },
-  { to: '/builds', label: '빌드' },
-  { to: '/about', label: '소개' },
-] as const;
+const SIDEBAR_COOKIE = 'sidebar_state';
+const WIDE_SCREEN_PX = 1280;
+
+function initialSidebarOpen(): boolean {
+  const saved = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${SIDEBAR_COOKIE}=`))
+    ?.split('=')[1];
+  if (saved === 'true' || saved === 'false') {
+    return saved === 'true';
+  }
+  return window.innerWidth >= WIDE_SCREEN_PX;
+}
 
 interface AppLayoutProps {
   actions: ReactNode;
@@ -19,30 +28,23 @@ interface AppLayoutProps {
 
 export function AppLayout({ actions }: AppLayoutProps) {
   return (
-    <div className="min-h-svh">
-      <header className="border-b print:hidden">
-        <nav className="mx-auto flex max-w-5xl items-center gap-6 p-4 text-sm">
-          <span className="font-semibold">{APP_NAME}</span>
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: true }}
-              className="text-muted-foreground data-[status=active]:font-medium data-[status=active]:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
-          <div className="ml-auto">{actions}</div>
-        </nav>
-      </header>
-      <Outlet />
-      {/* ! 개발 서버에서만 보인다. 운영 빌드에서는 TanStack 이 no-op 으로 바꾼다. */}
+    <TooltipProvider delayDuration={0}>
+      <SidebarProvider defaultOpen={initialSidebarOpen()}>
+        <AppSidebar footer={actions} />
+        <SidebarInset className="min-w-0">
+          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur print:hidden">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+            <CurrentSectionTitle />
+          </header>
+          <Outlet />
+        </SidebarInset>
+      </SidebarProvider>
       {import.meta.env.DEV && (
         <div className="print:hidden">
           <TanStackRouterDevtools position="bottom-right" />
         </div>
       )}
-    </div>
+    </TooltipProvider>
   );
 }

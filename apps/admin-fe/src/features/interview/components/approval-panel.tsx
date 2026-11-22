@@ -1,3 +1,4 @@
+import { Checkbox } from '@wing/ui/components/checkbox';
 import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
 import { Textarea } from '@wing/ui/components/textarea';
@@ -7,8 +8,10 @@ import type { InterviewController } from '@/features/interview/hooks/use-intervi
 import { type Decision, useInterviewApproval } from '@/features/interview/hooks/use-interview-approval';
 import type { ApprovalCurrent, ApprovalView } from '@/features/interview/types/interview';
 import { LabeledField } from '@/shared/ui/form-parts';
-import { Placeholder } from '@/shared/ui/page-section';
 import { loadRememberedName, rememberName, REVIEWER_NAME_KEY } from '@/shared/utils/remembered-name';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 const COMMENT_MAX = 2000;
 const NAME_MAX = 50;
@@ -22,14 +25,13 @@ function AwaitingSummary({ view }: { view: ApprovalView }) {
       </span>
       <span>검토 표시 {String(view.review_flag_count ?? 0)}건 — 위 "승인자가 꼭 볼 표시"를 확인했는지 보세요.</span>
       {problems.length > 0 && (
-        <div className="rounded-lg border border-destructive/50 p-3 text-destructive">
-          <strong>승인할 수 없습니다.</strong> 반려는 할 수 있습니다.
+        <Notice tone="risk" title="승인할 수 없습니다 — 반려는 할 수 있습니다">
           <ul className="mt-1 list-disc pl-5">
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
       {view.error && <p className="text-destructive">{view.error}</p>}
     </div>
@@ -47,11 +49,10 @@ function ReplaceConfirm({
 }) {
   return (
     <label className="flex items-start gap-2 rounded-lg border border-destructive/50 p-3 text-sm">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
-        onChange={(event) => {
-          onChange(event.target.checked);
+        onCheckedChange={(next) => {
+          onChange(next === true);
         }}
       />
       <span>
@@ -143,7 +144,7 @@ function ApprovalBody({ controller }: { controller: InterviewController }) {
     <div className="flex flex-col gap-3">
       {approval.message !== null && <p className="text-sm text-destructive">{approval.message}</p>}
       {error !== null && <p className="text-sm text-destructive">{error}</p>}
-      {data === null && error === null && <Placeholder>승인 대기를 시작하는 중…</Placeholder>}
+      {data === null && error === null && <LoadingBlock label="승인 대기를 시작하는 중" rows={2} />}
       {data !== null && <AwaitingSummary view={data} />}
       {data?.state === 'awaiting' && <DecisionForm view={data} disabled={disabled} onDecide={approval.decide} />}
       <div>
@@ -158,15 +159,14 @@ function ApprovalBody({ controller }: { controller: InterviewController }) {
 export function ApprovalPanel({ controller }: { controller: InterviewController }) {
   const [open, setOpen] = useState(false);
   return (
-    <details
+    <Disclosure
       id="interview-approval"
       className="rounded-lg border-2 border-primary/40 p-3"
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
+      onOpenChange={setOpen}
+      summaryClassName="text-sm font-semibold"
+      summary="⑨ 승인하기"
     >
-      <summary className="cursor-pointer text-sm font-semibold">⑨ 승인하기</summary>
       <div className="mt-3">{open && <ApprovalBody controller={controller} />}</div>
-    </details>
+    </Disclosure>
   );
 }

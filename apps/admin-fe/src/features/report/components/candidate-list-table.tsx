@@ -1,3 +1,5 @@
+import { Badge } from '@wing/ui/components/badge';
+import { Table, TableBody, TableCell, TableRow } from '@wing/ui/components/table';
 import { Link } from '@tanstack/react-router';
 
 import { CandidateListHeader } from '@/features/report/components/candidate-list-header';
@@ -13,21 +15,37 @@ const SCORE_SOURCE_LABEL: Record<ReportStatus, string> = {
   confirmed: '확정',
 };
 
+const STATUS_VARIANT: Record<ReportStatus, 'default' | 'secondary' | 'outline'> = {
+  in_progress: 'outline',
+  submitted: 'secondary',
+  scored: 'default',
+  confirmed: 'secondary',
+};
+
 const FIXED_COLUMN_COUNT = 6;
 
 function ScoreCell({ summary, criterionId }: { summary: CandidateSummary; criterionId: string }) {
   const found = findScore(summary, criterionId);
   if (!found) {
-    return <td className="px-2 py-3 text-center text-muted-foreground">-</td>;
+    return <TableCell className="hidden text-center text-muted-foreground lg:table-cell">-</TableCell>;
   }
   if (found.score === null) {
     return (
-      <td className="px-2 py-3 text-center">
-        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{HELD_SCORE_LABEL}</span>
-      </td>
+      <TableCell className="hidden text-center lg:table-cell">
+        <Badge variant="outline" className="text-muted-foreground">
+          {HELD_SCORE_LABEL}
+        </Badge>
+      </TableCell>
     );
   }
-  return <td className="px-2 py-3 text-center font-semibold tabular-nums">{found.score}</td>;
+  return <TableCell className="hidden text-center font-semibold tabular-nums lg:table-cell">{found.score}</TableCell>;
+}
+
+function TotalCell({ value }: { value: number | null }) {
+  if (value === null) {
+    return <TableCell className="text-muted-foreground">-</TableCell>;
+  }
+  return <TableCell className="font-semibold tabular-nums">{value} / 100</TableCell>;
 }
 
 interface CandidateListTableProps {
@@ -37,61 +55,58 @@ interface CandidateListTableProps {
   onToggleSort: (key: SortKey) => void;
 }
 
-function TotalCell({ value }: { value: number | null }) {
-  if (value === null) {
-    return <td className="px-4 py-3 text-muted-foreground">-</td>;
-  }
-  return <td className="px-4 py-3 font-semibold whitespace-nowrap tabular-nums">{value} / 100</td>;
-}
-
 export function CandidateListTable({ columns, rows, sort, onToggleSort }: CandidateListTableProps) {
   const criterionColumns = [...columns.result, ...columns.process];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="w-full text-sm">
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <Table>
         <CandidateListHeader columns={columns} sort={sort} onToggleSort={onToggleSort} />
-        <tbody>
+        <TableBody>
           {rows.length === 0 && (
-            <tr>
-              <td
+            <TableRow>
+              <TableCell
                 colSpan={FIXED_COLUMN_COUNT + criterionColumns.length}
-                className="px-4 py-8 text-center text-muted-foreground"
+                className="h-24 text-center text-muted-foreground"
               >
                 조건에 맞는 지원자가 없습니다.
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           )}
           {rows.map((summary) => (
-            <tr key={summary.sessionId} className="border-b last:border-b-0 hover:bg-muted/50">
-              <td className="px-4 py-3">
+            <TableRow key={summary.sessionId} className="relative has-[a:focus-visible]:bg-muted/60">
+              <TableCell className="max-w-64">
                 <Link
                   to="/candidates/$sessionId"
                   params={{ sessionId: summary.sessionId }}
-                  className="flex flex-col gap-1 underline-offset-4 hover:underline"
+                  className="flex items-center gap-2 font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
                 >
-                  <span className="text-sm font-semibold break-all text-foreground">{summary.candidateId}</span>
-                  <span className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                  <Badge variant="secondary" className="shrink-0 tabular-nums">
                     {summary.displayId}
-                  </span>
+                  </Badge>
+                  <span className="truncate">{summary.candidateId}</span>
                 </Link>
-              </td>
-              <td className="px-4 py-3">
-                <div>{summary.jobTitle}</div>
-                <div className="text-xs text-muted-foreground">{summary.taskTitle}</div>
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap">{STATUS_LABEL[summary.status]}</td>
+              </TableCell>
+              <TableCell className="hidden max-w-56 md:table-cell">
+                <div className="truncate" title={`${summary.jobTitle} — ${summary.taskTitle}`}>
+                  {summary.jobTitle}
+                  <span className="text-muted-foreground"> / {summary.taskTitle}</span>
+                </div>
+              </TableCell>
+              <TableCell>
+                <Badge variant={STATUS_VARIANT[summary.status]}>{STATUS_LABEL[summary.status]}</Badge>
+              </TableCell>
               <TotalCell value={summary.resultTotal} />
               <TotalCell value={summary.processTotal} />
               {criterionColumns.map((column) => (
                 <ScoreCell key={column.criterionId} summary={summary} criterionId={column.criterionId} />
               ))}
-              <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+              <TableCell className="hidden text-muted-foreground md:table-cell">
                 {SCORE_SOURCE_LABEL[summary.status]}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

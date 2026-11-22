@@ -1,64 +1,82 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { Link } from '@tanstack/react-router';
 
 import { BuildStatusBadge } from '@/features/build/components/build-status-badge';
 import type { BuildSummary } from '@/features/build/types/build';
 import { formatDateTime, isRunningStatus, stackOf } from '@/features/build/utils/build-format';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
+import { CompanyLink } from '@/shared/ui/company-link';
 
-const COLUMN_COUNT = 3;
+const FULL_COLUMN_COUNT = 6;
 
-function BuildRow({ build }: { build: BuildSummary }) {
+function BuildRow({ build, hideCompany }: { build: BuildSummary; hideCompany: boolean }) {
   const showStage = Boolean(build.stage) && build.status !== 'pending' && isRunningStatus(build.status);
   return (
-    <tr className="relative cursor-pointer border-b last:border-b-0 focus-within:bg-muted/50 hover:bg-muted/50">
-      <td className="px-4 py-3">
+    <TableRow className="relative has-[a:focus-visible]:bg-muted/60">
+      <TableCell className="max-w-52 sm:max-w-96">
         <Link
           to="/builds/$buildId"
           params={{ buildId: build.build_id }}
-          className="font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
+          title={[build.build_id, build.posting_id].filter(Boolean).join('\n')}
+          className="block truncate font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
         >
           {build.title ?? build.common_id}
         </Link>
-        <div className="font-mono text-xs text-muted-foreground">
-          {[build.build_id, stackOf(build.template_ref), build.posting_id].filter(Boolean).join(' · ')}
-        </div>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      </TableCell>
+      {!hideCompany && (
+        <TableCell className="relative z-10 hidden max-w-40 truncate sm:table-cell">
+          {build.company_id ? (
+            <CompanyLink companyId={build.company_id} name={build.company ?? build.company_id} />
+          ) : (
+            <span className="text-muted-foreground">회사 정보 없음</span>
+          )}
+        </TableCell>
+      )}
+      <TableCell className="hidden text-muted-foreground lg:table-cell">{stackOf(build.template_ref)}</TableCell>
+      <TableCell className="hidden md:table-cell">
+        <CareerLevelBadge info={build} />
+      </TableCell>
+      <TableCell>
         <div className="flex items-center gap-2">
           <BuildStatusBadge status={build.status} />
-          <CareerLevelBadge info={build} />
           {showStage && <span className="text-xs text-muted-foreground">{build.stage}</span>}
         </div>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{formatDateTime(build.created_at)}</td>
-    </tr>
+      </TableCell>
+      <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">
+        {formatDateTime(build.created_at)}
+      </TableCell>
+    </TableRow>
   );
 }
 
-export function BuildListTable({ rows }: { rows: BuildSummary[] }) {
+export function BuildListTable({ rows, hideCompany = false }: { rows: BuildSummary[]; hideCompany?: boolean }) {
+  const columnCount = hideCompany ? FULL_COLUMN_COUNT - 1 : FULL_COLUMN_COUNT;
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="w-full text-sm">
-        <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2 font-medium">빌드</th>
-            <th className="px-4 py-2 font-medium">상태</th>
-            <th className="px-4 py-2 font-medium">만든 시각</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <Table>
+        <TableHeader className="bg-muted/40">
+          <TableRow>
+            <TableHead>빌드</TableHead>
+            {!hideCompany && <TableHead className="hidden sm:table-cell">회사</TableHead>}
+            <TableHead className="hidden lg:table-cell">스택</TableHead>
+            <TableHead className="hidden md:table-cell">신입·경력</TableHead>
+            <TableHead>상태</TableHead>
+            <TableHead className="hidden text-right md:table-cell">만든 시각</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.length === 0 && (
-            <tr>
-              <td colSpan={COLUMN_COUNT} className="px-4 py-8 text-center text-muted-foreground">
+            <TableRow>
+              <TableCell colSpan={columnCount} className="h-24 text-center text-muted-foreground">
                 조건에 맞는 빌드가 없습니다.
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           )}
           {rows.map((build) => (
-            <BuildRow key={build.build_id} build={build} />
+            <BuildRow key={build.build_id} build={build} hideCompany={hideCompany} />
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

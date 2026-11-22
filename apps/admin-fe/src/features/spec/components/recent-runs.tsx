@@ -1,85 +1,93 @@
-import { Badge } from '@wing/ui/components/badge';
+import { Input } from '@wing/ui/components/input';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 
-import { RecentRunItem } from '@/features/spec/components/recent-run-item';
-import { RunRows } from '@/features/spec/components/run-rows';
-import type { RecentRuns as RecentRunsData } from '@/features/spec/types/spec';
-import { groupRunsByCompany, type RunCompanyGroup, runStatusSummary } from '@/features/spec/utils/run-groups';
+import { RunTable } from '@/features/spec/components/run-table';
+import { RUN_STATUS_LABEL } from '@/features/spec/constants/spec-labels';
+import type { RecentRunRow, RecentRuns as RecentRunsData, RunStatus } from '@/features/spec/types/spec';
+import { usePagination } from '@/shared/hooks/use-pagination';
 import type { CareerFilter } from '@/shared/types/career-level';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
-import { CompanyLink } from '@/shared/ui/company-link';
-import { Placeholder } from '@/shared/ui/page-section';
+import { CompanySelect } from '@/shared/ui/company-select';
+import { ListPagination } from '@/shared/ui/list-pagination';
 import { CAREER_FILTER_CHOICES, matchesCareerFilter } from '@/shared/utils/career-level';
+import { ALL_COMPANIES, matchesCompany } from '@/shared/utils/company-groups';
 
-type RecentView = 'company' | 'recent';
+type StatusChoice = RunStatus | 'all';
 
-const VIEW_CHOICES = [
-  { value: 'company', label: '회사별' },
-  { value: 'recent', label: '최근 순' },
-] as const;
+const STATUS_ORDER: RunStatus[] = ['awaiting_approval', 'running', 'done', 'rejected', 'failed'];
 
-function CompanyGroupItem({ group, checkedAt }: { group: RunCompanyGroup; checkedAt: number }) {
-  return (
-    <li>
-      <details open className="flex flex-col gap-1">
-        <summary className="flex cursor-pointer flex-wrap items-center gap-2 py-1 text-sm">
-          <CompanyLink companyId={group.key} name={group.company} />
-          {group.known === false && <Badge variant="outline">온톨로지에 없는 회사</Badge>}
-          <span className="text-xs text-muted-foreground">
-            {group.items.length}건 · {runStatusSummary(group.items)}
-          </span>
-        </summary>
-        <ul className="mt-1 flex flex-col gap-1">
-          {group.items.map((row) => (
-            <RecentRunItem key={row.run.run_id} row={row} checkedAt={checkedAt} hideCompany />
-          ))}
-        </ul>
-      </details>
-    </li>
-  );
+function statusChoices(rows: RecentRunRow[]): Array<{ value: StatusChoice; label: string }> {
+  return [
+    { value: 'all', label: `전체 ${String(rows.length)}` },
+    ...STATUS_ORDER.flatMap((status) => {
+      const count = rows.filter((row) => row.run.status === status).length;
+      return count > 0 ? [{ value: status, label: `${RUN_STATUS_LABEL[status]} ${String(count)}` }] : [];
+    }),
+  ];
 }
 
-function RunList({ data, view }: { data: RecentRunsData; view: RecentView }) {
-  if (view === 'recent') {
-    return <RunRows data={data} />;
+function matchesQuery(row: RecentRunRow, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') {
+    return true;
   }
-  return (
-    <ul className="flex flex-col gap-2">
-      {groupRunsByCompany(data.rows).map((group) => (
-        <CompanyGroupItem key={group.key} group={group} checkedAt={data.checkedAt} />
-      ))}
-    </ul>
-  );
+  return [row.postingLabel, row.run.run_id, row.run.company, row.run.posting_id]
+    .filter((value): value is string => typeof value === 'string')
+    .some((value) => value.toLowerCase().includes(needle));
 }
 
-export function RecentRuns({ data }: { data: RecentRunsData }) {
-  const [view, setView] = useState<RecentView>('company');
+interface RecentRunsProps {
+  data: RecentRunsData;
+  status: StatusChoice;
+  onStatusChange: (status: StatusChoice) => void;
+}
+
+export function RecentRuns({ data, status, onStatusChange: setStatus }: RecentRunsProps) {
+  const [query, setQuery] = useState('');
   const [career, setCareer] = useState<CareerFilter>('all');
-  const shown = { ...data, rows: data.rows.filter((row) => matchesCareerFilter(row.run, career)) };
+  const [company, setCompany] = useState(ALL_COMPANIES);
+  const rows = data.rows.filter(
+    (row) =>
+      (status === 'all' || row.run.status === status) &&
+      matchesCareerFilter(row.run, career) &&
+      matchesCompany(row.run, company) &&
+      matchesQuery(row, query),
+  );
+  const pagination = usePagination(rows, [query, status, career, company].join('|'));
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-base font-semibold">최근 실행</h2>
-        <span className="text-xs text-muted-foreground">
-          전체 {data.rows.length}건 · 30분 넘게 진행이 없는 실행은 멈춤 의심으로 표시합니다
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <ChoiceButtons<RecentView> label="보기" choices={VIEW_CHOICES} value={view} onChange={setView} />
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="실행 검색"
+            value={query}
+            placeholder="공고, 회사, 실행 ID"
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
+            className="w-64 pl-8"
+          />
+        </div>
+        <ChoiceButtons<StatusChoice>
+          label="상태"
+          choices={statusChoices(data.rows)}
+          value={status}
+          onChange={setStatus}
+        />
         <ChoiceButtons<CareerFilter>
           label="신입·경력"
           choices={CAREER_FILTER_CHOICES}
           value={career}
           onChange={setCareer}
         />
+        <CompanySelect items={data.rows.map((row) => row.run)} value={company} onChange={setCompany} />
       </div>
-      {shown.rows.length === 0 ? (
-        <Placeholder>{data.rows.length === 0 ? '아직 없습니다.' : '조건에 맞는 실행이 없습니다.'}</Placeholder>
-      ) : (
-        <div className="max-h-[70svh] overflow-y-auto">
-          <RunList data={shown} view={view} />
-        </div>
-      )}
-    </section>
+      <RunTable rows={pagination.pageItems} checkedAt={data.checkedAt} />
+      <ListPagination pagination={pagination} unit="건" />
+      <p className="text-xs text-muted-foreground">30분 넘게 진행이 없는 실행은 멈춤 의심으로 표시합니다.</p>
+    </div>
   );
 }

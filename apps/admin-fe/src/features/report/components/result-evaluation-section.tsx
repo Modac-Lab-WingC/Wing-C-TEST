@@ -1,21 +1,25 @@
-import { cn } from '@wing/ui/lib/utils';
+import { Badge } from '@wing/ui/components/badge';
 
 import { ReportSection } from '@/features/report/components/report-section';
 import type { ResultEvaluation, ResultHiddenCase, ResultPublicCase } from '@/features/report/types/report';
+import { Notice } from '@/shared/ui/notice';
+import { Placeholder } from '@/shared/ui/page-section';
 
 const SETUP_LABEL: Record<string, string> = {
   grading: '채점 중입니다. 잠시 뒤 새로고침해 주세요.',
   grade_failed: '채점에 실패했습니다. 아래 결과는 믿을 수 없습니다.',
 };
 
-const OUTCOME_LABEL: Record<string, { mark: string; text: string; className: string }> = {
-  passed: { mark: '✓', text: '통과', className: 'text-emerald-600' },
-  failed: { mark: '✗', text: '실패', className: 'text-destructive' },
-  error: { mark: '!', text: '실행 오류', className: 'text-amber-600' },
+type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
+
+const OUTCOME_LABEL: Record<string, { text: string; variant: BadgeVariant }> = {
+  passed: { text: '통과', variant: 'secondary' },
+  failed: { text: '실패', variant: 'destructive' },
+  error: { text: '실행 오류', variant: 'outline' },
 };
 
 function outcomeOf(outcome: string) {
-  return OUTCOME_LABEL[outcome] ?? { mark: '?', text: outcome, className: 'text-muted-foreground' };
+  return OUTCOME_LABEL[outcome] ?? { text: outcome, variant: 'outline' as const };
 }
 
 function RateCard({
@@ -57,8 +61,8 @@ function CaseRow({
   return (
     <li className="grid grid-cols-[3rem_4.5rem_minmax(0,1fr)] gap-2 py-2 text-sm">
       <span className="text-muted-foreground tabular-nums">{id}</span>
-      <span className={cn('font-medium', label.className)}>
-        {label.mark} {label.text}
+      <span>
+        <Badge variant={label.variant}>{label.text}</Badge>
       </span>
       <div className="flex flex-col gap-0.5">
         <span>{title}</span>
@@ -85,8 +89,8 @@ function publicDetail(item: ResultPublicCase): string | null {
 export function ResultEvaluationSection({ result }: { result: ResultEvaluation | null }) {
   if (result === null) {
     return (
-      <ReportSection title="① 결과 평가" source="테스트 케이스 · 최종 제출">
-        <p className="text-sm text-muted-foreground">아직 제출이 없습니다.</p>
+      <ReportSection title="결과 평가" source="테스트 케이스 · 최종 제출">
+        <Placeholder>아직 제출이 없습니다.</Placeholder>
       </ReportSection>
     );
   }
@@ -94,11 +98,11 @@ export function ResultEvaluationSection({ result }: { result: ResultEvaluation |
   const hasError = [...result.publicCases, ...result.hiddenCases].some((item) => item.outcome === 'error');
   return (
     <ReportSection
-      title="① 결과 평가"
+      title="결과 평가"
       source={result.isFinal ? '테스트 케이스 · 최종 제출' : '테스트 케이스 · 마지막 제출'}
     >
       {notice !== null && <p className="mb-2 text-sm text-destructive">{notice}</p>}
-      <div className="mb-3 flex flex-wrap gap-3">
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
         <div className="flex flex-1 flex-col gap-1 rounded-lg border border-primary bg-primary/5 p-3">
           <span className="text-xs text-muted-foreground">결과 점수 (전체 케이스 통과율)</span>
           <span className="text-2xl font-semibold tabular-nums">
@@ -119,9 +123,9 @@ export function ResultEvaluationSection({ result }: { result: ResultEvaluation |
         />
       </div>
       {hasError && (
-        <p className="mb-2 text-xs text-amber-600">
-          &apos;실행 오류&apos;는 지원자 코드가 틀렸다기보다 테스트가 제대로 돌지 못한 경우일 수 있습니다.
-        </p>
+        <Notice tone="info" title="실행 오류가 있습니다">
+          지원자 코드가 틀렸다기보다 테스트가 제대로 돌지 못한 경우일 수 있습니다.
+        </Notice>
       )}
       <h3 className="mt-2 text-sm font-medium">공개 케이스</h3>
       <ul className="divide-y">

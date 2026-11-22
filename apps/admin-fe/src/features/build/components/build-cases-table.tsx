@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { cn } from '@wing/ui/lib/utils';
 
 import type { BuildCases, CaseView } from '@/features/build/types/build';
@@ -26,24 +27,24 @@ function cellText(cell: CaseCell): string {
 
 function ResultCell({ cell }: { cell: CaseCell | null }) {
   if (cell === null) {
-    return <td className="px-3 py-2 text-muted-foreground">–</td>;
+    return <TableCell className="align-top text-muted-foreground">–</TableCell>;
   }
   return (
-    <td
+    <TableCell
       title={cell.message}
       className={cn(
-        'px-3 py-2 align-top',
+        'align-top whitespace-normal',
         !cell.good && 'bg-destructive/10 font-medium text-destructive',
         cell.good && !cell.passed && 'text-muted-foreground',
       )}
     >
       <div>{cellText(cell)}</div>
       {!cell.passed && cell.reason && (
-        <div className="font-mono text-[11px] font-normal">
+        <div className="font-mono text-xs font-normal">
           {cell.intended ? `의도한 사유 ${cell.reason}` : cell.reason}
         </div>
       )}
-    </td>
+    </TableCell>
   );
 }
 
@@ -69,70 +70,72 @@ function CaseDescription({ cases, caseView }: { cases: BuildCases; caseView: Cas
 
 function CaseRow({ cases, caseView, targets }: { cases: BuildCases; caseView: CaseView; targets: string[] }) {
   return (
-    <tr className="border-b align-top last:border-b-0">
-      <td className="px-3 py-2">
+    <TableRow className="align-top hover:bg-transparent">
+      <TableCell className="align-top whitespace-normal">
         <div className="font-mono font-medium break-all">{caseView.id}</div>
         <div className="text-xs text-muted-foreground">
           {[kindLabel(caseView.kind), caseView.trap_id ? `함정 ${caseView.trap_id}` : null].filter(Boolean).join(' · ')}
         </div>
-      </td>
-      <td className="px-3 py-2">
+      </TableCell>
+      <TableCell className="align-top whitespace-normal">
         <CaseDescription cases={cases} caseView={caseView} />
-      </td>
+      </TableCell>
       {targets.map((target) => (
         <ResultCell key={target} cell={caseCell(cases, target, caseView)} />
       ))}
-    </tr>
+    </TableRow>
   );
 }
 
 function UnmatchedRow({ cases, result, targets }: { cases: BuildCases; result: UnmatchedResult; targets: string[] }) {
   return (
-    <tr className="border-b align-top last:border-b-0">
-      <td className="px-3 py-2">
+    <TableRow className="align-top hover:bg-transparent">
+      <TableCell className="align-top whitespace-normal">
         <div className="font-mono font-medium break-all">{result.id}</div>
         <div className="text-xs text-muted-foreground">{kindLabel(result.kind)}</div>
-      </td>
-      <td className="px-3 py-2 text-xs text-muted-foreground">계약에 없는 테스트 (구현 쪽 테스트 클래스)</td>
+      </TableCell>
+      <TableCell className="align-top text-xs whitespace-normal text-muted-foreground">
+        계약에 없는 테스트 (구현 쪽 테스트 클래스)
+      </TableCell>
       {targets.map((target) => (
         <ResultCell key={target} cell={unmatchedCell(cases, target, result.id)} />
       ))}
-    </tr>
+    </TableRow>
   );
 }
 
 function TargetHead({ target }: { target: string }) {
   const kind = targetKindOf(target);
   return (
-    <th className="px-3 py-2 font-medium">
+    <TableHead className="whitespace-normal">
       {TARGET_KIND_LABEL[kind]}
       {kind === 'accepted' && <span className="ml-1 font-mono">{target}</span>}
-    </th>
+    </TableHead>
   );
 }
 
 export function BuildCasesTable({ cases }: { cases: BuildCases }) {
   const targets = hasCaseResults(cases) ? resultTargets(cases) : [];
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[56rem] table-fixed text-sm">
+    <div className="overflow-hidden rounded-lg border">
+      <Table className="min-w-[40rem] table-fixed">
         <colgroup>
-          <col className="w-36" />
+          <col className="w-20" />
           <col />
           {targets.map((target) => (
-            <col key={target} className="w-28" />
+            <col key={target} className="w-20" />
           ))}
         </colgroup>
-        <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            <th className="px-3 py-2 font-medium">케이스</th>
-            <th className="px-3 py-2 font-medium">무엇을 확인하나</th>
+        <TableHeader className="bg-muted/40 text-xs">
+          <TableRow>
+            <TableHead className="whitespace-normal">케이스</TableHead>
+            <TableHead className="whitespace-normal">무엇을 확인하나</TableHead>
             {targets.map((target) => (
               <TargetHead key={target} target={target} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {cases.cases.map((caseView) => (
             <CaseRow key={caseView.id} cases={cases} caseView={caseView} targets={targets} />
           ))}
@@ -140,8 +143,8 @@ export function BuildCasesTable({ cases }: { cases: BuildCases }) {
             unmatchedResults(cases).map((result) => (
               <UnmatchedRow key={result.id} cases={cases} result={result} targets={targets} />
             ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

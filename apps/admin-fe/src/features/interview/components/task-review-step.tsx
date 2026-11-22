@@ -11,7 +11,7 @@ export type RenderTask = (task: TaskItem) => ReactNode;
 
 export function ReviewFlags({ flags }: { flags: readonly string[] }) {
   if (flags.length === 0) {
-    return <p className="rounded-lg border p-3 text-sm text-muted-foreground">승인자가 꼭 볼 표시가 없습니다.</p>;
+    return <Placeholder>승인자가 꼭 볼 표시가 없습니다.</Placeholder>;
   }
   return (
     <div className="rounded-lg border-2 border-destructive/60 p-3">
