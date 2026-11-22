@@ -1,7 +1,9 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@wing/ui/components/card';
 import { cn } from '@wing/ui/lib/utils';
 import { Fragment } from 'react';
 
 import type { PipelineNode, PipelineNodeState, PipelinePhase } from '@/shared/types/pipeline';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 const DOT_CLASS: Record<PipelineNodeState, string> = {
   wait: 'border bg-background',
@@ -60,7 +62,7 @@ export function PipelineProgress({ phases, live, finishedCount, stateOf, timeOf 
             return (
               <Fragment key={node.key}>
                 {phase.llmFrom === node.key && (
-                  <div className="border-t border-dashed pt-1 text-[11px] text-muted-foreground">여기부터 외부 LLM</div>
+                  <div className="border-t border-dashed pt-1 text-xs text-muted-foreground">여기부터 외부 LLM</div>
                 )}
                 <NodeRow node={node} state={state} time={timeOf(node.key, state)} />
               </Fragment>
@@ -73,22 +75,27 @@ export function PipelineProgress({ phases, live, finishedCount, stateOf, timeOf 
   const summary = `${String(total)}단계 중 ${String(finishedCount)}단계 끝남`;
   if (!live) {
     return (
-      <details className="rounded-xl border bg-card px-5 py-3 text-card-foreground">
-        <summary className="cursor-pointer text-sm">
-          <span className="font-semibold">진행</span>{' '}
-          <span className="text-muted-foreground">{summary} · 단계 보기</span>
-        </summary>
+      <Disclosure
+        className="rounded-xl border bg-card px-5 py-3 text-card-foreground"
+        summaryClassName="text-sm"
+        summary={
+          <>
+            <span className="font-semibold">진행</span>{' '}
+            <span className="text-muted-foreground">{summary} · 단계 보기</span>
+          </>
+        }
+      >
         <div className="mt-3">{grid}</div>
-      </details>
+      </Disclosure>
     );
   }
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-base font-semibold">진행</h2>
-        <span className="text-xs text-muted-foreground">{summary}</span>
-      </div>
-      {grid}
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle>진행</CardTitle>
+        <CardDescription>{summary}</CardDescription>
+      </CardHeader>
+      <CardContent>{grid}</CardContent>
+    </Card>
   );
 }

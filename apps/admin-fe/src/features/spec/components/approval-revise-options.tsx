@@ -1,3 +1,4 @@
+import { Checkbox } from '@wing/ui/components/checkbox';
 import type { useRunApprovalForm } from '@/features/spec/hooks/use-run-approval-form';
 import {
   REVISE_TARGET_OPTIONS,
@@ -35,15 +36,14 @@ function OverlapGroup({ title, checks, tag, selected, onToggle }: OverlapGroupPr
     return null;
   }
   return (
-    <fieldset className="flex flex-col gap-1 md:col-span-2">
+    <fieldset className="flex flex-col gap-1 @lg:col-span-2">
       <legend className="text-xs font-medium text-muted-foreground">{title}</legend>
       {checks.map((check) => (
         <label key={check.competency_id} className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={selected.includes(check.competency_id)}
-            onChange={(event) => {
-              onToggle(check.competency_id, event.target.checked);
+            onCheckedChange={(checked) => {
+              onToggle(check.competency_id, checked === true);
             }}
           />
           {check.label}
@@ -61,7 +61,7 @@ function ReassignOptions({ form, spec }: { form: ApprovalForm; spec: TaskSpec })
     return null;
   }
   return (
-    <fieldset className="flex flex-col gap-1 md:col-span-2">
+    <fieldset className="flex flex-col gap-1 @lg:col-span-2">
       <legend className="text-xs font-medium text-muted-foreground">슬롯 배정 바꾸기 (선택)</legend>
       {assignments.map((assignment) => (
         <label key={assignment.claim_id} className="flex flex-wrap items-center gap-2 text-sm">

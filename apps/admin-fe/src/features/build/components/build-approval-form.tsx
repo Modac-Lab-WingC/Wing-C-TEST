@@ -11,6 +11,8 @@ import type { FlagInput } from '@/features/build/utils/build-approval';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { FormMessage, LabeledField, NativeSelect } from '@/shared/ui/form-parts';
 import { Placeholder } from '@/shared/ui/page-section';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 const VERDICTS = Object.keys(FLAG_VERDICT_LABEL) as FlagVerdict[];
 
@@ -132,10 +134,14 @@ function AwaitingApprovalForm({ buildId, view }: { buildId: string; view: BuildA
 export function BuildApprovalForm({ buildId }: { buildId: string }) {
   const approval = useAsyncResource(`approval:${buildId}`, (signal) => getBuildApproval(buildId, signal));
   if (approval.error !== null) {
-    return <p className="text-sm text-destructive">{approval.error}</p>;
+    return (
+      <Notice tone="risk" title="승인 정보를 불러오지 못했습니다">
+        {approval.error}
+      </Notice>
+    );
   }
   if (approval.data === null) {
-    return <Placeholder>읽는 중…</Placeholder>;
+    return <LoadingBlock label="승인 정보를 불러오는 중" rows={4} />;
   }
   if (approval.data.state !== 'awaiting') {
     return <Placeholder>승인 대기가 아닙니다 ({approval.data.state}).</Placeholder>;

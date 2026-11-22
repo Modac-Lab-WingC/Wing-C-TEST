@@ -197,6 +197,14 @@ export function createReactAppConfig({ tsconfigRootDir, ignores = [], reservedPa
  * 레이어·크기·이름 규칙은 빼고, 타입 안전성과 hooks 규칙만 건다.
  * @param {{ tsconfigRootDir: string }} options
  */
+const SHADCN_REGISTRY_STYLE_ALLOWANCES = {
+  '@typescript-eslint/restrict-template-expressions': 'off',
+  '@typescript-eslint/no-confusing-void-expression': 'off',
+  'react-hooks/set-state-in-effect': 'off',
+  '@typescript-eslint/prefer-nullish-coalescing': 'off',
+  '@typescript-eslint/no-import-type-side-effects': 'off',
+};
+
 export function createReactLibraryConfig({ tsconfigRootDir }) {
   return defineConfig([
     globalIgnores(commonIgnores),
@@ -207,6 +215,7 @@ export function createReactLibraryConfig({ tsconfigRootDir }) {
         ...reactRules,
         // ! shadcn 컴포넌트는 variants 객체와 컴포넌트를 한 파일에서 함께 export 한다.
         'react-refresh/only-export-components': 'off',
+        ...SHADCN_REGISTRY_STYLE_ALLOWANCES,
       },
     },
     eslintConfigPrettier,

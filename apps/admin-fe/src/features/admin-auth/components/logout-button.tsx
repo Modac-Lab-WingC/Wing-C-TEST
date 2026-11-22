@@ -1,17 +1,20 @@
-import { Button } from '@wing/ui/components/button';
+import { SidebarMenuButton, SidebarMenuItem } from '@wing/ui/components/sidebar';
+import { LogOut } from 'lucide-react';
 
 import { clearAdminCredentials } from '@/shared/api/admin-credentials';
 
 export function LogoutButton() {
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => {
-        clearAdminCredentials();
-      }}
-    >
-      로그아웃
-    </Button>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip="로그아웃"
+        onClick={() => {
+          clearAdminCredentials();
+        }}
+      >
+        <LogOut />
+        <span>로그아웃</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

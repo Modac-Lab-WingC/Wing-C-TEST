@@ -42,16 +42,12 @@ export function groupByCompany<T>(items: readonly T[], fieldsOf: (item: T) => Co
   ];
 }
 
-export function countSummary<T, K extends string>(
-  items: readonly T[],
-  keyOf: (item: T) => string,
-  order: readonly K[],
-  labels: Record<K, string>,
-): string {
-  return order
-    .flatMap((key) => {
-      const count = items.filter((item) => keyOf(item) === key).length;
-      return count > 0 ? [`${labels[key]} ${String(count)}`] : [];
-    })
-    .join(' · ');
+export const ALL_COMPANIES = 'all';
+export const UNKNOWN_COMPANY_VALUE = 'unknown';
+
+export function matchesCompany(fields: CompanyFields, value: string): boolean {
+  if (value === ALL_COMPANIES) {
+    return true;
+  }
+  return (fields.company_id ?? UNKNOWN_COMPANY_VALUE) === value;
 }

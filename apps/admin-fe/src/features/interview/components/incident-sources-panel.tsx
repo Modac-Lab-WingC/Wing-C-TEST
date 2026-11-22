@@ -8,6 +8,9 @@ import type { InterviewController } from '@/features/interview/hooks/use-intervi
 import type { IncidentSourceItem, IncidentSources } from '@/features/interview/types/interview';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { Placeholder } from '@/shared/ui/page-section';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 type ChosenSource = IncidentSources['incident_source'];
 
@@ -37,7 +40,7 @@ function SourceRow({
       </div>
       {!item.usable && <span className="text-xs text-muted-foreground">코딩 과제 재료가 없어 고를 수 없습니다.</span>}
       {shared && (
-        <span className="text-xs text-destructive">
+        <span className="text-sm text-destructive">
           이미 다른 공고 {String(item.used_by_postings)}곳이 이 사례를 씁니다 — 두 공고에 모두 지원한 사람은 정답을 알
           수 있어요.
         </span>
@@ -131,18 +134,21 @@ export function IncidentSourcesPanel({ controller }: { controller: InterviewCont
   const id = controller.interview.interview_id;
   const sources = useAsyncResource(open ? id : null, (signal) => getIncidentSources(id, signal));
   return (
-    <details
+    <Disclosure
       className="rounded-lg border p-3"
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
+      onOpenChange={setOpen}
+      summaryClassName="text-sm font-medium"
+      summary="인터뷰할 사례가 없나요? 이미 있는 사례로 하기"
     >
-      <summary className="cursor-pointer text-sm font-medium">인터뷰할 사례가 없나요? 이미 있는 사례로 하기</summary>
       <div className="mt-3">
-        {sources.error !== null && <p className="text-sm text-destructive">{sources.error}</p>}
-        {sources.loading && <Placeholder>불러오는 중…</Placeholder>}
+        {sources.error !== null && (
+          <Notice tone="risk" title="사례를 불러오지 못했습니다">
+            {sources.error}
+          </Notice>
+        )}
+        {sources.loading && <LoadingBlock label="사례를 불러오는 중" />}
         {sources.data !== null && <SourceChoices controller={controller} sources={sources.data} />}
       </div>
-    </details>
+    </Disclosure>
   );
 }

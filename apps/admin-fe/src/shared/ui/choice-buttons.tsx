@@ -1,4 +1,4 @@
-import { Button } from '@wing/ui/components/button';
+import { ToggleGroup, ToggleGroupItem } from '@wing/ui/components/toggle-group';
 
 export interface Choice<T extends string> {
   value: T;
@@ -14,21 +14,26 @@ interface ChoiceButtonsProps<T extends string> {
 
 export function ChoiceButtons<T extends string>({ label, choices, value, onChange }: ChoiceButtonsProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      spacing={0}
+      aria-label={label}
+      value={value}
+      onValueChange={(next) => {
+        const picked = choices.find((choice) => choice.value === next);
+        if (picked) {
+          onChange(picked.value);
+        }
+      }}
+      className="flex-wrap"
+    >
       {choices.map((choice) => (
-        <Button
-          key={choice.value}
-          type="button"
-          size="sm"
-          variant={choice.value === value ? 'default' : 'outline'}
-          aria-pressed={choice.value === value}
-          onClick={() => {
-            onChange(choice.value);
-          }}
-        >
+        <ToggleGroupItem key={choice.value} value={choice.value}>
           {choice.label}
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

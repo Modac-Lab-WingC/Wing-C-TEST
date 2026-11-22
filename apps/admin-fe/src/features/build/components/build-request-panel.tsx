@@ -21,7 +21,7 @@ function LatestBuildState({ commonId }: { commonId: string }) {
     return <span className="text-xs text-muted-foreground">읽는 중…</span>;
   }
   if (latest.error !== null) {
-    return <span className="text-xs text-destructive">{latest.error}</span>;
+    return <span className="text-sm text-destructive">{latest.error}</span>;
   }
   if (latest.build === null) {
     return <span className="text-xs text-muted-foreground">아직 만든 빌드 없음</span>;

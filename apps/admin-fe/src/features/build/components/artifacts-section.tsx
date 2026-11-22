@@ -1,8 +1,10 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 import { ARTIFACT_ROLE_LABEL, BUILD_SECTION_IDS } from '@/features/build/constants/build-labels';
 import type { ArtifactView } from '@/features/build/types/build';
 import { formatBytes, formatDateTime, shortHash } from '@/features/build/utils/build-format';
 import { CopyButton } from '@/shared/ui/copy-button';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 const IMAGE_ID_PREVIEW_LENGTH = 19;
 
@@ -13,11 +15,16 @@ function artifactSummary(artifact: ArtifactView): string {
 
 function ArtifactCard({ artifact }: { artifact: ArtifactView }) {
   return (
-    <details className="flex flex-col gap-2 rounded-lg border px-3 py-2">
-      <summary className="cursor-pointer text-sm">
-        <span className="font-semibold">{ARTIFACT_ROLE_LABEL[artifact.role]}</span>{' '}
-        <span className="text-xs text-muted-foreground">{artifactSummary(artifact)}</span>
-      </summary>
+    <Disclosure
+      className="flex flex-col gap-2 rounded-lg border px-3 py-2"
+      summaryClassName="text-sm"
+      summary={
+        <>
+          <span className="font-semibold">{ARTIFACT_ROLE_LABEL[artifact.role]}</span>{' '}
+          <span className="text-xs text-muted-foreground">{artifactSummary(artifact)}</span>
+        </>
+      }
+    >
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {artifact.image_id && (
           <span className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
@@ -27,31 +34,33 @@ function ArtifactCard({ artifact }: { artifact: ArtifactView }) {
         )}
       </div>
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">파일</th>
-              <th className="px-3 py-2 text-right font-medium">크기</th>
-              <th className="px-3 py-2 font-medium">sha256</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader className="bg-muted/40">
+            <TableRow>
+              <TableHead>파일</TableHead>
+              <TableHead className="text-right">크기</TableHead>
+              <TableHead>sha256</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {artifact.files.map((file) => (
-              <tr key={file.name} className="border-b last:border-b-0">
-                <td className="px-3 py-2 font-mono">{file.name}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatBytes(file.size_bytes)}</td>
-                <td className="px-3 py-2">
+              <TableRow key={file.name}>
+                <TableCell className="font-mono whitespace-normal">{file.name}</TableCell>
+                <TableCell className="text-right whitespace-normal tabular-nums">
+                  {formatBytes(file.size_bytes)}
+                </TableCell>
+                <TableCell className="whitespace-normal">
                   <span className="flex items-center gap-2 font-mono text-xs" title={file.sha256}>
                     {shortHash(file.sha256)}…
                     <CopyButton value={file.sha256} />
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 

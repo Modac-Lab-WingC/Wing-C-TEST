@@ -1,3 +1,4 @@
+import { Badge } from '@wing/ui/components/badge';
 import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { useState } from 'react';
 
@@ -15,7 +16,7 @@ interface ProcessTimelineProps {
 export function ProcessTimeline({ timeline }: ProcessTimelineProps) {
   const [view, setView] = useState<DetailView>('summary');
   return (
-    <ReportSection title="④ 과정 타임라인" source="지원자 기록">
+    <ReportSection title="과정 타임라인" source="지원자 기록">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <p className="text-xs text-muted-foreground">위의 근거 태그를 누르면 이 목록의 해당 장면으로 이동합니다.</p>
         <Tabs
@@ -35,12 +36,16 @@ export function ProcessTimeline({ timeline }: ProcessTimelineProps) {
           <li
             key={event.eventId}
             id={timelineAnchorId(event.eventId)}
-            className="grid scroll-mt-4 grid-cols-[3.5rem_6.5rem_minmax(0,1fr)] gap-3 rounded-md px-2 py-2 text-sm target:bg-muted"
+            className="flex scroll-mt-4 flex-col gap-1 border-b px-2 py-2.5 text-sm last:border-b-0 target:bg-muted"
           >
-            <span className="text-muted-foreground tabular-nums">{formatClock(event.t)}</span>
-            <span className="text-muted-foreground">{TIMELINE_KIND_LABEL[event.kind]}</span>
-            <div>
-              <p>{view === 'summary' ? (event.summary ?? event.title) : event.title}</p>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="tabular-nums">{formatClock(event.t)}</span>
+              <Badge variant="outline" className="font-normal">
+                {TIMELINE_KIND_LABEL[event.kind]}
+              </Badge>
+            </div>
+            <div className="min-w-0">
+              <p className="leading-relaxed">{view === 'summary' ? (event.summary ?? event.title) : event.title}</p>
               {view === 'full' && event.detail && (
                 <p className="text-xs break-words whitespace-pre-wrap text-muted-foreground">{event.detail}</p>
               )}

@@ -1,6 +1,7 @@
 import type {
   ApprovalDecision,
   PostingProfile,
+  RecentRunRow,
   RecentRuns,
   RunAccepted,
   RunListItem,
@@ -91,13 +92,16 @@ export function getRunItems(company?: string): Promise<RunListItem[]> {
   return taskApiGet<RunListItem[]>(company === undefined ? '/runs' : `/runs?company=${encodeURIComponent(company)}`);
 }
 
-export async function getRecentRuns(company?: string): Promise<RecentRuns> {
-  const runs = await getRunItems(company);
+export async function labelRuns(runs: RunListItem[]): Promise<RecentRunRow[]> {
   const labels = await postingLabels(runs);
-  const rows = runs.map((run) => ({
+  return runs.map((run) => ({
     run,
     postingLabel: run.posting_id ? (labels.get(run.posting_id) ?? run.posting_id) : '공고 정보 없음',
   }));
+}
+
+export async function getRecentRuns(company?: string): Promise<RecentRuns> {
+  const rows = await labelRuns(await getRunItems(company));
   return { rows, checkedAt: Date.now() };
 }
 

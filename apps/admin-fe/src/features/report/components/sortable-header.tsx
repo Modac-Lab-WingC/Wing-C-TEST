@@ -1,3 +1,4 @@
+import { TableHead } from '@wing/ui/components/table';
 import { cn } from '@wing/ui/lib/utils';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
@@ -39,22 +40,22 @@ export function SortableHeader({
 }: SortableHeaderProps) {
   const direction = sort?.key === sortKey ? sort.direction : null;
   return (
-    <th
+    <TableHead
       rowSpan={rowSpan}
       title={title}
       aria-sort={direction === null ? 'none' : ARIA_SORT[direction]}
-      className={cn('py-2 font-medium', isCompact ? 'px-2 text-center' : 'px-4')}
+      className={cn(isCompact && 'hidden text-center lg:table-cell')}
     >
       <button
         type="button"
         onClick={() => {
           onToggle(sortKey);
         }}
-        className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground"
+        className="inline-flex items-center gap-1 rounded-sm whitespace-nowrap hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         {label}
         <SortIcon direction={direction} />
       </button>
-    </th>
+    </TableHead>
   );
 }

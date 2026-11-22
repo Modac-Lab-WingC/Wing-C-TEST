@@ -1,9 +1,17 @@
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@wing/ui/components/select';
+
 import { SCORE_OPTIONS } from '@/features/report/constants/report-labels';
 import type { CriterionColumns } from '@/features/report/types/candidate-list';
 
 const NONE_VALUE = 'none';
-
-const FIELD_CLASS_NAME = 'h-8 rounded-md border bg-background px-2 text-sm';
 
 interface CriterionMinimumFilterProps {
   columns: CriterionColumns;
@@ -14,55 +22,59 @@ interface CriterionMinimumFilterProps {
 
 export function CriterionMinimumFilter({ columns, criterionId, minimumScore, onChange }: CriterionMinimumFilterProps) {
   return (
-    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-      <span>항목 점수</span>
-      <div className="flex gap-1">
-        <select
-          aria-label="점수로 거를 항목"
-          value={criterionId ?? NONE_VALUE}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === NONE_VALUE) {
-              onChange(null, null);
-              return;
-            }
-            onChange(value, minimumScore);
-          }}
-          className={FIELD_CLASS_NAME}
-        >
-          <option value={NONE_VALUE}>항목 선택</option>
-          <optgroup label="결과 평가">
+    <div className="flex gap-1">
+      <Select
+        value={criterionId ?? NONE_VALUE}
+        onValueChange={(value) => {
+          if (value === NONE_VALUE) {
+            onChange(null, null);
+            return;
+          }
+          onChange(value, minimumScore);
+        }}
+      >
+        <SelectTrigger aria-label="점수로 거를 항목" className="w-36">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE_VALUE}>모든 항목</SelectItem>
+          <SelectGroup>
+            <SelectLabel>결과 평가</SelectLabel>
             {columns.result.map((column) => (
-              <option key={column.criterionId} value={column.criterionId}>
+              <SelectItem key={column.criterionId} value={column.criterionId}>
                 {column.shortLabel}
-              </option>
+              </SelectItem>
             ))}
-          </optgroup>
-          <optgroup label="과정 평가">
+          </SelectGroup>
+          <SelectGroup>
+            <SelectLabel>과정 평가</SelectLabel>
             {columns.process.map((column) => (
-              <option key={column.criterionId} value={column.criterionId}>
+              <SelectItem key={column.criterionId} value={column.criterionId}>
                 {column.shortLabel}
-              </option>
+              </SelectItem>
             ))}
-          </optgroup>
-        </select>
-        <select
-          aria-label="최소 점수"
-          value={minimumScore === null ? NONE_VALUE : String(minimumScore)}
-          onChange={(event) => {
-            const value = event.target.value;
-            onChange(criterionId, value === NONE_VALUE ? null : Number(value));
-          }}
-          className={FIELD_CLASS_NAME}
-        >
-          <option value={NONE_VALUE}>전체</option>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <Select
+        disabled={criterionId === null}
+        value={minimumScore === null ? NONE_VALUE : String(minimumScore)}
+        onValueChange={(value) => {
+          onChange(criterionId, value === NONE_VALUE ? null : Number(value));
+        }}
+      >
+        <SelectTrigger aria-label="최소 점수" className="w-28">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE_VALUE}>점수 무관</SelectItem>
           {SCORE_OPTIONS.map((option) => (
-            <option key={option} value={String(option)}>
+            <SelectItem key={option} value={String(option)}>
               {option}점 이상
-            </option>
+            </SelectItem>
           ))}
-        </select>
-      </div>
+        </SelectContent>
+      </Select>
     </div>
   );
 }

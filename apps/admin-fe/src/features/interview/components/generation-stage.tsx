@@ -15,6 +15,7 @@ import {
 import { PipelineProgress } from '@/shared/ui/pipeline-progress';
 import { formatShortDuration } from '@/shared/utils/format-duration';
 import { formatKst } from '@/shared/utils/format-kst';
+import { Notice } from '@/shared/ui/notice';
 
 const TICK_MS = 1000;
 
@@ -55,7 +56,9 @@ function GenerationProgressView({ controller, generation, actions }: GenerationP
         </p>
       )}
       {reason !== null && (
-        <p className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">{reason}</p>
+        <Notice tone="risk" title="과제를 만들지 못했습니다">
+          {reason}
+        </Notice>
       )}
       <PipelineProgress
         phases={GENERATION_PHASES}

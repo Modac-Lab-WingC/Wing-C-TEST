@@ -4,6 +4,7 @@ import { ClaimsToVerifyTable, PostingChecksTable } from '@/features/spec/compone
 import { CHECK_STATUS_NOTE, RELATEDNESS_LABEL, SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
 import type { ComparisonBrief, PostingCheck, RunStatus } from '@/features/spec/types/spec';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 function ChipGroup({ title, labels }: { title: string; labels: string[] }) {
   return (
@@ -72,8 +73,7 @@ function PostingOnly({ comparison }: { comparison: ComparisonBrief }) {
     return null;
   }
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-medium">공고에만 있는 역량 {labels.length}개</summary>
+    <Disclosure className="text-sm" summaryClassName="font-medium" summary={<>공고에만 있는 역량 {labels.length}개</>}>
       <div className="mt-2 flex flex-wrap gap-1">
         {labels.map((label) => (
           <Badge key={label} variant="outline">
@@ -81,7 +81,7 @@ function PostingOnly({ comparison }: { comparison: ComparisonBrief }) {
           </Badge>
         ))}
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -94,7 +94,7 @@ function ComparisonBody({ comparison }: { comparison: ComparisonBrief }) {
       <ChipGroup title="지원자에게만 있는 역량" labels={applicantOnlyLabels(comparison)} />
       <PostingOnly comparison={comparison} />
       {comparison.uncovered_claims > 0 && (
-        <Placeholder>역량에 맞지 않은 주장 {comparison.uncovered_claims}건</Placeholder>
+        <p className="text-sm text-muted-foreground">역량에 맞지 않은 주장 {comparison.uncovered_claims}건</p>
       )}
       {claims.length > 0 && (
         <div className="flex flex-col gap-1.5">

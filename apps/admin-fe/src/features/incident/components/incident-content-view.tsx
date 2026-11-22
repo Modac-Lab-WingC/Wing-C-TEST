@@ -10,7 +10,7 @@ function FlagNotes({ flags }: { flags: readonly string[] }) {
     return null;
   }
   return (
-    <ul className="flex flex-col gap-0.5 text-xs text-destructive">
+    <ul className="flex flex-col gap-0.5 text-sm text-destructive">
       {flags.map((flag) => (
         <li key={flag}>확인 필요 — {flag}</li>
       ))}

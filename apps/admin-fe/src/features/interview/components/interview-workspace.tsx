@@ -17,7 +17,10 @@ import { TrapStep } from '@/features/interview/components/trap-step';
 import { STAGE_LABEL } from '@/features/interview/constants/interview-stages';
 import { type InterviewController, useInterview } from '@/features/interview/hooks/use-interview';
 import type { ChatMessage, Interview, InterviewStage } from '@/features/interview/types/interview';
-import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { PageSection } from '@/shared/ui/page-section';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { PageHeader } from '@/shared/ui/page';
+import { Notice } from '@/shared/ui/notice';
 
 const SCOPE_STEP = 2;
 const GENERATION_TITLE = '과제 만들기';
@@ -27,8 +30,7 @@ function PastChat({ title, messages }: { title: string; messages: readonly ChatM
     return null;
   }
   return (
-    <details className="rounded-lg border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">{title}</summary>
+    <Disclosure className="rounded-lg border p-3 text-sm" summaryClassName="font-medium" summary={title}>
       <ul className="mt-2 flex flex-col gap-1.5">
         {messages.map((message, index) => (
           <li key={message.message_id ?? String(index)} className="flex gap-2">
@@ -39,7 +41,7 @@ function PastChat({ title, messages }: { title: string; messages: readonly ChatM
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -84,7 +86,11 @@ function ScopeStep({ controller }: { controller: InterviewController }) {
 }
 
 function DiscardedStep() {
-  return <Placeholder>폐기된 인터뷰입니다. 내용은 읽기만 할 수 있습니다.</Placeholder>;
+  return (
+    <Notice tone="info" title="폐기된 인터뷰입니다">
+      내용은 읽기만 할 수 있습니다.
+    </Notice>
+  );
 }
 
 const STAGE_VIEW: Readonly<Record<InterviewStage, ComponentType<StageProps>>> = {
@@ -128,20 +134,24 @@ export function InterviewWorkspace({ initial, renderTask }: { initial: Interview
   const { interview } = controller;
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold">{interview.title}</h1>
-          <Badge variant={controller.readOnly ? 'outline' : 'secondary'}>{STAGE_LABEL[interview.stage]}</Badge>
-          {controller.generating && <Badge>과제 만드는 중</Badge>}
-          <span className="ml-auto">
-            <DiscardButton controller={controller} />
-          </span>
-        </div>
-        <span className="font-mono text-xs text-muted-foreground">
-          {[interview.company, interview.posting_id, interview.interview_id].join(' · ')}
-        </span>
-        <InterviewStepper interview={interview} />
-      </header>
+      <PageHeader
+        title={interview.title}
+        badges={
+          <>
+            <Badge variant={controller.readOnly ? 'outline' : 'secondary'}>{STAGE_LABEL[interview.stage]}</Badge>
+            {controller.generating && <Badge>과제 만드는 중</Badge>}
+          </>
+        }
+        meta={
+          <>
+            <span>{interview.company}</span>
+            <span className="font-mono">{interview.posting_id}</span>
+            <span className="font-mono">{interview.interview_id}</span>
+          </>
+        }
+        actions={<DiscardButton controller={controller} />}
+      />
+      <InterviewStepper interview={interview} />
       <InterviewStatus controller={controller} />
       <StageSection controller={controller} renderTask={renderTask} />
       {interview.stage !== 'scope_interview' && (

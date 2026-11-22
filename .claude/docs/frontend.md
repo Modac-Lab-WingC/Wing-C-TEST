@@ -22,8 +22,7 @@ apps/<앱>/
     │   └── route-tree.gen.ts     #   ⚠️ 생성물. 직접 수정 금지
     ├── routes/                   # 라우트 = 화면 (파일 구조가 그대로 URL)
     │   ├── __root.tsx            #   루트 레이아웃(AppLayout) + notFoundComponent
-    │   ├── index.tsx             #   /
-    │   └── about.tsx             #   /about
+    │   └── index.tsx             #   /
     ├── features/<feature>/       # 도메인 기능 단위
     │   ├── components/           #   React 컴포넌트
     │   ├── hooks/
@@ -91,7 +90,7 @@ function RouteComponent() {
 }
 ```
 
-4. 내비게이션이 필요하면 `src/features/layout/components/app-layout.tsx` 의 `NAV_ITEMS` 에 추가.
+4. 내비게이션이 필요하면 사이드바 메뉴 `src/features/layout/constants/nav.ts` 의 `NAV_GROUPS` 에 추가(admin-fe). service-fe 는 `app-layout.tsx` 의 `NAV_ITEMS`.
 
 ## 코드 규칙 (원본: `packages/eslint-config/{base,react}.mjs`)
 

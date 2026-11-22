@@ -6,7 +6,8 @@ import { REVIEW_CHECKLIST_ID, SPEC_SECTION_IDS } from '@/features/spec/constants
 import type { NodeError, RunView, TaskSpec } from '@/features/spec/types/spec';
 import { collectFlags, type PlacedFlag, splitErrors } from '@/features/spec/utils/run-flags';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
-import { scrollToAnchor } from '@/shared/utils/scroll-to-anchor';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { revealAnchor } from '@/shared/utils/reveal-anchor';
 
 function Fact({
   value,
@@ -36,11 +37,11 @@ function errorCode(error: NodeError): string {
 
 function FlagRow({ flag }: { flag: PlacedFlag }) {
   return (
-    <li className="flex items-start gap-3 rounded-lg border px-3 py-2">
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg border px-3 py-2">
       <Badge variant="outline" className="mt-0.5 shrink-0">
         {flag.where}
       </Badge>
-      <span className="max-w-prose flex-1">{flag.text}</span>
+      <span className="max-w-prose min-w-0 flex-1 basis-56">{flag.text}</span>
       {flag.target !== null && (
         <Button
           variant="ghost"
@@ -48,7 +49,7 @@ function FlagRow({ flag }: { flag: PlacedFlag }) {
           className="ml-auto shrink-0"
           onClick={() => {
             if (flag.target !== null) {
-              scrollToAnchor(flag.target);
+              revealAnchor(flag.target);
             }
           }}
         >
@@ -86,10 +87,11 @@ function RetryNotes({ retries }: { retries: NodeError[] }) {
     return null;
   }
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground">
-        실행 기록 {retries.length}건 (자동 검사 후 재요청 — 최종 결과는 위 검토 표시에 반영)
-      </summary>
+    <Disclosure
+      className="text-sm"
+      summaryClassName="text-muted-foreground"
+      summary={<>실행 기록 {retries.length}건 (자동 검사 후 재요청 — 최종 결과는 위 검토 표시에 반영)</>}
+    >
       <ul className="mt-2 flex flex-col gap-1">
         {retries.map((error, index) => (
           <li key={String(index)} className="flex gap-2">
@@ -98,7 +100,7 @@ function RetryNotes({ retries }: { retries: NodeError[] }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 
