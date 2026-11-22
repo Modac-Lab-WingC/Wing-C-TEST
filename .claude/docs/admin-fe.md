@@ -103,8 +103,18 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
   회사 묶음 안과 회사 화면에서는 공고 이름 앞의 회사 이름을 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
-  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). `running` 인데 `updated_at` 이 30분 넘게 그대로면 "멈춤 의심"을 붙인다
-  (Task API 재시작 때 끊긴 실행이 `running` 으로 남는다).
+  쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). 상태 필터(전체·승인 대기·진행 중·중단됨·완료·반려·실패)는 받은 목록을 화면에서 거른다
+  (`utils/run-groups.ts` — 서버 `?status=` 와 같은 계산이라 결과가 같다). 진행 중·중단됨·실패 줄에는 멈춘 단계 이름을 붙인다.
+- 중단·실패·이어서 하기(P1 #280 E): 재시작·배포로 끊긴 실행은 `interrupted`("중단됨")로 온다 — 예전 "멈춤 의심"(30분 넘게 그대로인 `running`) 배지는 없앴다.
+  `interrupted`·`failed` 는 `TERMINAL_RUN_STATUSES` 이고 폴링도 멈춘다. 승인 칸에 멈춘 단계(`current_node`)·오류 종류(`failure`, `failed` 일 때 이름만)와
+  [이어서 하기](`POST /runs/{id}/resume`, `run-stopped-panel.tsx`·`use-run-resume.ts`)를 둔다. 202 면 페이지를 다시 읽어 `running` 으로 폴링을 다시 시작하고,
+  409 `run_not_resumable`(다른 요청이 먼저 이었음 등)이면 다시 읽기만 한다. 단계 표의 멈춘 노드는 `failed` 면 "멈춤", `interrupted` 면 "중단".
+  `interrupted`·`failure` 는 `task-api.gen.ts` 를 다시 만들지 않고 `types/spec.ts` 에서 더했다.
+- 삭제 공통(P1 `feat/delete-interviews-runs`): 인터뷰·명세 실행·빌드 모두 확인 창을 거쳐 `taskApiDelete`(204, 본문 없음)로 지운다 — 되돌릴 수 없다.
+  상세에서 지우면 목록 화면으로 이동해 loader 로 다시 읽는다. DELETE 가 404 면 이미 지운 것으로 보고 같이 이동한다(오류로 띄우지 않음).
+  409 는 `message` 를 보이고 상태를 다시 읽는다 — 실행·빌드 상세는 다시 읽으면 화면이 새로 그려져서 `window.alert` 로 보인다.
+- 실행 지우기: `failed`·`interrupted` 승인 칸의 [실행 지우기] → `DELETE /runs/{id}`(`use-run-delete.ts`). 지원자 문서(이력서 원본·추출·가명화본)도 지워진다.
+  이 두 상태는 폴링하지 않으므로 따로 멈출 것이 없다. 409 `run_not_deletable`(그 사이 이어서 하기·승인) → 메시지 + 다시 읽기. 목록 줄에는 버튼이 없다.
 - 신입·경력(Task API 2026-11-19): 공고마다 한 번 정하고 같은 공고의 실행·과제·빌드가 같은 값을 쓴다. 응답의 `career_level`(`신입`·`경력`·null)과
   `career_level_source`(`confirmed` 사람이 정함 · `posting_text` 공고 문구로 추정 · null)를 `shared/ui/career-level-badge.tsx` 로 보인다 —
   추정이면 "○○ · 추정", 없으면 "미정". 빌드 목록·최근 실행·공고 찾기 결과에 배지, 빌드 목록·최근 실행에 신입/경력/미정 필터(`shared/utils/career-level.ts`).
@@ -144,6 +154,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   `/cases` 는 빌드 응답 직후 이어 부르고(나머지 셋은 동시에), `cases_not_available` 만 "없음"으로 바꾸며 503·네트워크 오류는 오류 문구로 보인다(`BuildCasesResult`).
 - `/delivery-targets` 는 빌드마다 같은 목록이라 `getDeliveryTargets()` 가 5분 동안 메모리에 두고 재사용한다(실패하면 버리고 다음에 다시).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
+- 빌드 목록에서 지우기: 실패 빌드의 "다시 요청" 칸에 [목록에서 지우기](`build-delete-button.tsx`, `use-build-delete.ts`) → `DELETE /builds/{id}`. 서버에는 기록이 남고
+  목록·상세·하위 경로가 404 가 된다. 409 `build_not_deletable` → 메시지 + 다시 읽기. 검토 중 빌드는 승인 칸의 [반려하고 지우기] — 사유가 비면 막고,
+  `POST /approve`(`rejected`) 응답 `state === 'rejected'` 를 본 뒤 DELETE 한다. 반려 뒤 지우기만 실패하면 알리고 다시 읽는다(반려된 빌드에서 다시 지우면 됨).
+  진행 중·승인·배포 빌드는 버튼이 없다. 빌드 목록 줄에는 버튼이 없다.
 
 ### 회사 사례 (incident feature)
 
@@ -186,6 +200,8 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
 - 회사 화면 인터뷰 목록은 `GET /interviews?company=<회사>`(P1 #273, company 필수, 최근 진행 순, 승인·폐기 포함 — 30일 방치는 `discard_reason: stale`).
   예전에 브라우저에 두던 목록(`localStorage` `wing.interviews`)은 회사 화면을 열 때 지운다. 대화·사례 본문은 브라우저에 두지 않는다 —
   입력 중인 칸은 P1 `PATCH /drafts`(하루)로만 임시 저장한다(`use-step-draft.ts`, 1.5초 뒤 저장).
+  목록 줄마다 승인하지 않은 인터뷰에 [삭제] → `DELETE /interviews/{id}` 뒤 목록을 다시 읽는다(실패해도 다시 읽고 메시지를 위에 보임).
+  목록 응답에는 `generation` 이 없어 생성 중인 인터뷰에도 버튼이 보이고, 서버가 409 `interview_generating` 을 준다.
   - 판 번호(`draft_revision`)가 DB 와 다르면 409 다. 단계를 제출하면 서버가 그 단계 임시 저장을 지우고 판 번호를 올리므로, 훅은 인터뷰 응답의
     `draft_revision` 이 바뀔 때마다 큰 값으로 맞춘다. 제출 버튼은 먼저 `cancelSave()` 로 대기 중인 저장을 취소한다(새 단계 제출 동작에도 넣는다).
   - 409 등으로 실패하면 인터뷰를 다시 읽어 판 번호를 맞추고, 그 사이 제출·화면 이동·새 입력이 없었으면 같은 입력을 한 번 다시 저장한다.
@@ -210,6 +226,8 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     `review_flags` 는 맨 위 빨간 상자. 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장. 고치기는 앞 단계로 돌아가기·과제 다시 만들기만(과제·질문 직접 편집은 아직 없음).
   - ⑨ 승인: 펼칠 때 `GET /approval`(승인 대기를 시작하므로 loader 에 넣지 않음). `problems` 가 있으면 승인 막음, `current` 가 있으면 "교체" 체크 뒤에만 `replaces` 를
     보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.
+  - 삭제(`delete-interview-button.tsx`): 머리글 [인터뷰 삭제]는 승인하지 않았고 과제를 만드는 중이 아닐 때만(폐기한·멈춘 인터뷰 포함). 진행 중이면 서버가 폐기 정리 뒤 지운다.
+    204·404 면 회사 화면 인터뷰 목록으로 간다. 409 는 `controller.fail` 로 다시 읽고 안내한다. "폐기"는 그대로 두고(목록에 '폐기됨'으로 남음), 삭제는 목록에서도 없앤다.
 - 확인: P1 계약대로 답하는 임시 스텁(SSE 포함) + Playwright 로 18개 항목(다른 회사 공고 막기, 스트리밍·가명 표시, 503 다시 시도, 사례 고르기 패널, 보충 질문,
   재검증 요구, 생성, 답 초안, 교체 승인·빌드, 임시 저장, 409 다시 불러오기, 폐기)을 눌러 봤다. P1 배포 뒤 실제 API 로 다시 확인한다.
 - task-nginx 의 `/interviews/*/messages/stream` 은 `proxy_buffering off`(P1 #272). 임시 공고를 실제 공고와 잇는 API 는 P1 #274(`PUT/DELETE /postings/{id}/link`) — Wing 화면은 아직 없다.

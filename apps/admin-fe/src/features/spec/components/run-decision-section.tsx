@@ -2,7 +2,8 @@ import { Button } from '@wing/ui/components/button';
 import type { ReactNode } from 'react';
 
 import { RunApprovalForm } from '@/features/spec/components/run-approval-form';
-import { SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
+import { RunStoppedPanel } from '@/features/spec/components/run-stopped-panel';
+import { RESUMABLE_RUN_STATUSES, SPEC_SECTION_IDS } from '@/features/spec/constants/spec-labels';
 import type { RunView, TaskSpec } from '@/features/spec/types/spec';
 import { displayName } from '@/shared/utils/display-name';
 import { downloadJson } from '@/shared/utils/download-json';
@@ -58,12 +59,8 @@ function DecisionBody({
       </Notice>
     );
   }
-  if (view.status === 'failed') {
-    return (
-      <Notice tone="risk" title="실행이 실패했습니다">
-        요약의 오류 목록과 서버 로그(실행 id {view.run_id})를 확인하세요.
-      </Notice>
-    );
+  if (RESUMABLE_RUN_STATUSES.includes(view.status)) {
+    return <RunStoppedPanel view={view} />;
   }
   if (view.status !== 'awaiting_approval' || spec === null) {
     return (
