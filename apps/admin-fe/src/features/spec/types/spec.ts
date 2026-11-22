@@ -2,8 +2,8 @@ import type { components } from '@/shared/types/task-api.gen';
 
 type Schemas = components['schemas'];
 
-export type RunView = Schemas['RunView'];
-export type RunStatus = RunView['status'];
+export type RunStatus = Schemas['RunView']['status'] | 'interrupted';
+export type RunView = Omit<Schemas['RunView'], 'status'> & { status: RunStatus; failure?: string | null };
 export type RunAccepted = Schemas['RunAccepted'];
 export type NodeError = Schemas['NodeError'];
 export type TaskSpec = Schemas['TaskSpec'];
@@ -41,7 +41,7 @@ export interface RunPage {
   loadedAt: number;
 }
 
-export type RunListItem = Schemas['RunListItem'];
+export type RunListItem = Omit<Schemas['RunListItem'], 'status'> & { status: RunStatus };
 
 export interface RecentRunRow {
   run: RunListItem;
@@ -50,7 +50,6 @@ export interface RecentRunRow {
 
 export interface RecentRuns {
   rows: RecentRunRow[];
-  checkedAt: number;
 }
 
 export interface PostingTask {
