@@ -1,11 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@wing/ui/components/select';
 
-import {
-  ALL_COMPANIES,
-  type CompanyFields,
-  groupByCompany,
-  UNKNOWN_COMPANY_VALUE,
-} from '@/shared/utils/company-groups';
+import { ALL_COMPANIES, type CompanyFields, companyFilterValue, groupByCompany } from '@/shared/utils/company-groups';
 
 interface CompanySelectProps<T extends CompanyFields> {
   items: readonly T[];
@@ -23,7 +18,7 @@ export function CompanySelect<T extends CompanyFields>({ items, value, onChange 
       <SelectContent>
         <SelectItem value={ALL_COMPANIES}>모든 회사</SelectItem>
         {groups.map((group) => (
-          <SelectItem key={group.key} value={group.key === '' ? UNKNOWN_COMPANY_VALUE : group.key}>
+          <SelectItem key={group.key} value={companyFilterValue(group.key)}>
             {group.company}
             <span className="text-muted-foreground tabular-nums">{group.items.length}</span>
           </SelectItem>

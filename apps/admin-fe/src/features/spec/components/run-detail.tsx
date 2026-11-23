@@ -1,6 +1,6 @@
-import { Tabs, TabsContent } from '@wing/ui/components/tabs';
+import { Tabs } from '@wing/ui/components/tabs';
 import { cn } from '@wing/ui/lib/utils';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { ComparisonSection } from '@/features/spec/components/comparison-section';
 import { RunDecisionSection } from '@/features/spec/components/run-decision-section';
@@ -16,22 +16,15 @@ import {
 import { useRunProgress } from '@/features/spec/hooks/use-run-progress';
 import type { RunPage } from '@/features/spec/types/spec';
 import { collectFlags, splitErrors } from '@/features/spec/utils/run-flags';
-
-const KEEP_MOUNTED = 'data-[state=inactive]:hidden';
-
-function Panel({ value, children }: { value: string; children: ReactNode }) {
-  return (
-    <TabsContent value={value} forceMount className={KEEP_MOUNTED}>
-      {children}
-    </TabsContent>
-  );
-}
+import { KeptTabsContent } from '@/shared/ui/kept-tabs-content';
 
 export function RunDetail({ page, buildRequests }: { page: RunPage; buildRequests: ReactNode }) {
   const progress = useRunProgress(page.view);
   const { view } = progress;
   const reviewCount = collectFlags(view, page.spec).length + splitErrors(view.errors).failed.length;
   const sideDecision = view.status === 'awaiting_approval';
+  const [tab, setTab] = useState('summary');
+  const shownTab = sideDecision && tab === 'decision' ? 'summary' : tab;
   const decision = (
     <div className="@container">
       <RunDecisionSection view={view} spec={page.spec} buildRequests={buildRequests} />
@@ -39,8 +32,9 @@ export function RunDetail({ page, buildRequests }: { page: RunPage; buildRequest
   );
   return (
     <Tabs
-      defaultValue="summary"
-      onValueChange={() => {
+      value={shownTab}
+      onValueChange={(value) => {
+        setTab(value);
         window.scrollTo({ top: 0 });
       }}
       className="flex flex-col gap-4"
@@ -55,22 +49,22 @@ export function RunDetail({ page, buildRequests }: { page: RunPage; buildRequest
       >
         <div className="flex min-w-0 flex-col gap-4">
           <RunPipeline progress={progress} />
-          <Panel value="summary">
+          <KeptTabsContent value="summary">
             <RunSummarySection view={view} spec={page.spec} />
-          </Panel>
-          <Panel value="compare">
+          </KeptTabsContent>
+          <KeptTabsContent value="compare">
             <ComparisonSection comparison={view.approval_summary?.comparison ?? null} status={view.status} />
-          </Panel>
-          <Panel value="common">
+          </KeptTabsContent>
+          <KeptTabsContent value="common">
             <CommonTasksSection spec={page.spec} />
-          </Panel>
-          <Panel value="slots">
+          </KeptTabsContent>
+          <KeptTabsContent value="slots">
             <SlotsSection spec={page.spec} />
-          </Panel>
-          <Panel value="verify">
+          </KeptTabsContent>
+          <KeptTabsContent value="verify">
             <ClaimVerificationSection spec={page.spec} />
-          </Panel>
-          {!sideDecision && <Panel value="decision">{decision}</Panel>}
+          </KeptTabsContent>
+          {!sideDecision && <KeptTabsContent value="decision">{decision}</KeptTabsContent>}
         </div>
         {sideDecision && (
           <aside className="xl:sticky xl:top-28 xl:max-h-[calc(100svh-8rem)] xl:overflow-y-auto">{decision}</aside>

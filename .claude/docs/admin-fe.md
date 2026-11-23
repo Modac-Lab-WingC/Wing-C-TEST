@@ -58,8 +58,12 @@
 breadcrumb 는 라우트 `staticData.breadcrumb`(`(params) => Crumb[]`, `shared/types/breadcrumb.ts`, 타입 등록은 `app/router.ts`)로 정한다. 새 라우트를 만들면 같이 단다.
 오류·없는 페이지는 `PageState`(shadcn `Empty`), 부분 로딩은 `LoadingBlock`(skeleton).
 목록의 상태 필터는 주소에 둔다 — `/builds?status=review`, `/specs?status=awaiting_approval`, `/candidates?status=scored`(라우트 `validateSearch`). 대시보드 카드·"모두 보기"는 이 주소로 바로 간다. 검색·신입/경력·회사 같은 나머지 필터는 화면 상태다.
+고른 상태는 0건이어도 칩으로 보인다(빌드는 기본 칩에 없는 상태면 칩을 덧붙인다). 상태 값 목록은 라벨 상수에서 만든다 — `RUN_STATUSES`(`spec-labels.ts`)·`BUILD_STATUSES`.
+라우터가 `validateSearch` 가 버린 값도 그대로 넘기므로(`search.strict` 꺼짐) 목록이 어긋나도 겉으로 드러나지 않는다 — 새 상태는 라벨 상수에만 더한다.
+탭 화면은 탭 내용을 그려 둔다(`shared/ui/kept-tabs-content.tsx` 의 `KeptTabsContent` = `forceMount` + 숨김). 처음 열 때 불러오는 탭은 `useOpenedTabs`(`shared/hooks/use-opened-tabs.ts`)로
+연 적 있는 탭만 그린다 — `/specs`(목록 검색·새 명세 입력이 탭을 오가도 남음), 회사 상세의 사례·인터뷰(탭을 오가도 다시 부르지 않음).
 새로 고침(F5) 첫 화면은 `index.html` 의 정적 뼈대(`#app-boot`, `src/styles/global.css`)가 `#root` 가 찰 때까지 보인다(CSS `:has` 로 숨김).
-공용 부품: 목록 페이지 `usePagination`·`ListPagination`, 회사 고르기 `CompanySelect`, 접고 펴기 `Disclosure`(shadcn `Collapsible`), 선택 `NativeSelect`(shadcn `native-select`), 버튼 묶음 `ChoiceButtons`(`ToggleGroup`), 안내 `Notice`(`Alert`), 구역 `PageSection`(`Card`).
+공용 부품: 목록 페이지 `usePagination`·`ListPagination`, 검색 `SearchInput`·`matchesQuery`(빈칸 무시·대소문자 무시 포함 검색), 회사 고르기 `CompanySelect`("회사 정보 없음"은 `company_id` 가 null·빈 문자열인 항목 — `companyFilterValue` 로 고르기·거르기가 같은 값을 쓴다), 접고 펴기 `Disclosure`(shadcn `Collapsible`), 선택 `NativeSelect`(shadcn `native-select`), 버튼 묶음 `ChoiceButtons`(`ToggleGroup`), 안내 `Notice`(`Alert`), 구역 `PageSection`(`Card`).
 
 Task API 화면의 라우트 `errorComponent` 는 `shared/ui/task-api-load-error.tsx`(`TaskApiLoadError`, 메시지 + 다시 시도)다.
 
@@ -100,8 +104,9 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   명세 규칙(노드 별칭·승인 대기·반려, `features/spec/utils/run-pipeline.ts`)만 넘긴다. 인터뷰 과제 생성(P1 #280)도 같은 부품에 노드 목록만 바꿔 쓴다.
 - 명세 화면 배치(스크롤 줄이기): 머리글 아래 고정 바(`top-14`)가 곧 탭이다 — 요약(검토 N)·대조·공통 과제·확장 슬롯·경험 검증(승인 칸이 옆에 없을 때는 승인·과제 생성).
   승인 대기면 넓은 화면(xl)에서 승인 칸을 오른쪽에 붙여 둔다(`sticky`, 폼은 `@container` 질의). 과제 카드 안도 탭으로 나눈다 — 지원자에게 보이는 것 / 숨김(`TaskZoneTabs`).
-  탭 내용은 모두 그려 두고(`forceMount` + `data-[state=inactive]:hidden`) "보러 가기"·ID 칩은 `shared/utils/reveal-anchor.ts` 의 `revealAnchor` 로 간다 —
+  탭 내용은 모두 그려 두고(`KeptTabsContent`) "보러 가기"·ID 칩은 `shared/utils/reveal-anchor.ts` 의 `revealAnchor` 로 간다 —
   대상까지 올라가며 닫힌 탭을 열고(바깥 탭 → 카드 안 탭) 그린 다음 스크롤·강조한다.
+  승인·과제 생성 탭을 보다가 승인 대기가 되면(그 탭이 오른쪽 칸으로 빠짐) 페이지를 다시 읽기 전에도 요약 탭을 보인다.
   요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
   `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
   공통 과제는 **지원자에게 보이는 것**(README 글·공개 요구(일반 판)·제출물·자료 제목·2단계 상황)과 **숨김 — 승인자·진행자만**(흘림 검토·공식 요구(문제 분석 판)·
@@ -155,6 +160,7 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 문제 섹션: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`). 펼칠 때 읽는다.
 - 빌드 상세 배치(스크롤 줄이기): 머리글 아래 왼쪽은 탭(결과 요약·테스트·검토 표시(검토 상태가 아닐 때)·문제·이미지 묶음·전달), 넓은 화면(xl)에서는
   오른쪽에 승인(또는 다시 요청) 칸을 붙여 둔다(`sticky`, 길면 그 안에서 스크롤) — 테스트를 보면서 판단한다. 머리글의 "문제 보기"는 문제 탭을 연다.
+  검토 표시 탭을 보다가 검토 상태가 되면(그 탭이 없어짐) 결과 요약 탭을 보인다.
   결과 요약은 "통과 x/y" 와 완료/기대 밖을 따로 보이고 맨 위에 한 줄 요약(모두 맞으면 "n개 대상 생성 완료"), 오버레이 파일·해시는 "세부 정보"로 접는다(`utils/verify-targets.ts` 의 `problems`).
   테스트 표는 칸마다 통과/실패와 기대대로인지를 나눠 기대 밖 칸만 강조하고, 수용 기준(`h1`·`p1`)은 케이스 줄에 합친다(`utils/case-results.ts`).
   검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 테스트 표는 좁은 왼쪽 칸에서도 대상 열이 다 보이게 설명 칸만 줄바꿈한다.

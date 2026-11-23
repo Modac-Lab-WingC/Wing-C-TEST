@@ -1,11 +1,14 @@
 import { Badge } from '@wing/ui/components/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { getRecentRuns } from '@/features/spec/api/runs';
 import { NewRunForm } from '@/features/spec/components/new-run-form';
 import { RecentRuns } from '@/features/spec/components/recent-runs';
+import { RUN_STATUSES } from '@/features/spec/constants/spec-labels';
 import type { RunStatus } from '@/features/spec/types/spec';
+import { useOpenedTabs } from '@/shared/hooks/use-opened-tabs';
+import { KeptTabsContent } from '@/shared/ui/kept-tabs-content';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { Page, PageHeader } from '@/shared/ui/page';
 import { RefreshButton } from '@/shared/ui/refresh-button';
@@ -16,8 +19,6 @@ interface SpecsSearch {
   tab?: SpecsTab;
   status?: RunStatus;
 }
-
-const RUN_STATUSES: readonly RunStatus[] = ['running', 'awaiting_approval', 'done', 'rejected', 'failed'];
 
 function parseSpecsSearch(search: Record<string, unknown>): SpecsSearch {
   const status = RUN_STATUSES.find((value) => value === search.status);
@@ -39,6 +40,7 @@ function RouteComponent() {
   const recent = Route.useLoaderData();
   const { tab = 'runs', status } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const opened = useOpenedTabs(tab);
   const awaiting = recent.rows.filter((row) => row.run.status === 'awaiting_approval').length;
   return (
     <Page>
@@ -61,18 +63,22 @@ function RouteComponent() {
           </TabsTrigger>
           <TabsTrigger value="new">새 명세 만들기</TabsTrigger>
         </TabsList>
-        <TabsContent value="runs">
-          <RecentRuns
-            data={recent}
-            status={status ?? 'all'}
-            onStatusChange={(next) => {
-              void navigate({ search: next === 'all' ? {} : { status: next }, replace: true });
-            }}
-          />
-        </TabsContent>
-        <TabsContent value="new" className="max-w-4xl">
-          <NewRunForm />
-        </TabsContent>
+        {opened('runs') && (
+          <KeptTabsContent value="runs">
+            <RecentRuns
+              data={recent}
+              status={status ?? 'all'}
+              onStatusChange={(next) => {
+                void navigate({ search: next === 'all' ? {} : { status: next }, replace: true });
+              }}
+            />
+          </KeptTabsContent>
+        )}
+        {opened('new') && (
+          <KeptTabsContent value="new" className="max-w-4xl">
+            <NewRunForm />
+          </KeptTabsContent>
+        )}
       </Tabs>
     </Page>
   );
