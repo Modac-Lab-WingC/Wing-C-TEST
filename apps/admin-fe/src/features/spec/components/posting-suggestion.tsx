@@ -1,3 +1,6 @@
+import { Alert, AlertDescription, AlertTitle } from '@wing/ui/components/alert';
+import { TriangleAlert } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@wing/ui/components/radio-group';
 import { Badge } from '@wing/ui/components/badge';
 import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
@@ -8,6 +11,8 @@ import type { PostingSection, SuggestResponse } from '@/features/spec/types/spec
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 import { CareerLevelChoice } from '@/shared/ui/career-level-choice';
 import { LabeledField, NativeSelect } from '@/shared/ui/form-parts';
+import { Disclosure } from '@/shared/ui/disclosure';
+import { Notice } from '@/shared/ui/notice';
 
 const SUB_CANDIDATE_LIMIT = 5;
 const SCORE_DIGITS = 2;
@@ -19,11 +24,15 @@ function sectionCount(suggestion: SuggestResponse, section: PostingSection): num
 
 function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
   return (
-    <details className="flex flex-col gap-2 text-sm">
-      <summary className="cursor-pointer">
-        나눈 문장 · {suggestion.lines.length}개 · {suggestion.segment_method}
-        {suggestion.llm_used && ' · LLM 사용'}
-      </summary>
+    <Disclosure
+      className="flex flex-col gap-2 text-sm"
+      summary={
+        <>
+          나눈 문장 · {suggestion.lines.length}개 · {suggestion.segment_method}
+          {suggestion.llm_used && ' · LLM 사용'}
+        </>
+      }
+    >
       <div className="mt-2 flex flex-wrap gap-1">
         {SECTIONS.map((section) => (
           <Badge key={section} variant="outline">
@@ -39,7 +48,7 @@ function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -50,63 +59,72 @@ function DuplicateNotice({ register, suggestion }: { register: PostingRegister; 
     return null;
   }
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/50 p-3 text-sm">
-      {existing.length > 0 && (
-        <span>
-          같은 회사·같은 원문으로 이미 확정한 공고가 있습니다: <span className="font-mono">{existing.join(', ')}</span>.
-          그 공고를 고르면 됩니다.
-        </span>
-      )}
-      {similar.length > 0 && (
-        <span className="text-muted-foreground">
-          같은 제목인데 원문이 다른 공고: <span className="font-mono">{similar.join(', ')}</span> — 고쳐 올린 같은
-          공고인지 확인하세요.
-        </span>
-      )}
-      {register.duplicate && (
-        <div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={register.busy !== null}
-            onClick={register.confirmAnyway}
-          >
-            그래도 따로 등록 (같은 공고로 다른 문제를 만들 때)
-          </Button>
-        </div>
-      )}
-    </div>
+    <Alert>
+      <TriangleAlert />
+      <AlertTitle>같은 공고가 이미 있을 수 있습니다</AlertTitle>
+      <AlertDescription className="flex flex-col gap-1.5">
+        {existing.length > 0 && (
+          <span>
+            같은 회사·같은 원문으로 이미 확정한 공고가 있습니다:{' '}
+            <span className="font-mono">{existing.join(', ')}</span>. 그 공고를 고르면 됩니다.
+          </span>
+        )}
+        {similar.length > 0 && (
+          <span className="text-muted-foreground">
+            같은 제목인데 원문이 다른 공고: <span className="font-mono">{similar.join(', ')}</span> — 고쳐 올린 같은
+            공고인지 확인하세요.
+          </span>
+        )}
+        {register.duplicate && (
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={register.busy !== null}
+              onClick={register.confirmAnyway}
+            >
+              그래도 따로 등록 (같은 공고로 다른 문제를 만들 때)
+            </Button>
+          </div>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
 function SubCandidates({ register, suggestion }: { register: PostingRegister; suggestion: SuggestResponse }) {
   const candidates = suggestion.sub_candidates.slice(0, SUB_CANDIDATE_LIMIT);
   if (candidates.length === 0) {
-    return <p className="text-sm text-destructive">직군 후보가 없습니다. 공고 원문을 확인하세요.</p>;
+    return (
+      <Notice tone="risk" title="직군 후보가 없습니다">
+        공고 원문을 확인하세요.
+      </Notice>
+    );
   }
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="text-xs text-muted-foreground">직군</legend>
-      {candidates.map((candidate) => (
-        <label
-          key={candidate.id}
-          title={(candidate.reasons ?? []).join(' · ')}
-          className="flex items-center gap-2 text-sm"
-        >
-          <input
-            type="radio"
-            name="sub"
-            checked={register.choice.sub === candidate.id}
-            onChange={() => {
-              register.changeChoice({ sub: candidate.id });
-            }}
-          />
-          {candidate.label}
-          <span className="font-mono text-xs text-muted-foreground">{candidate.id}</span>
-          <span className="ml-auto text-muted-foreground tabular-nums">{candidate.score.toFixed(SCORE_DIGITS)}</span>
-        </label>
-      ))}
+      <RadioGroup
+        value={register.choice.sub}
+        onValueChange={(sub) => {
+          register.changeChoice({ sub });
+        }}
+        className="gap-1"
+      >
+        {candidates.map((candidate) => (
+          <label
+            key={candidate.id}
+            title={(candidate.reasons ?? []).join(' · ')}
+            className="flex items-center gap-2 text-sm"
+          >
+            <RadioGroupItem value={candidate.id} />
+            {candidate.label}
+            <span className="font-mono text-xs text-muted-foreground">{candidate.id}</span>
+            <span className="ml-auto text-muted-foreground tabular-nums">{candidate.score.toFixed(SCORE_DIGITS)}</span>
+          </label>
+        ))}
+      </RadioGroup>
     </fieldset>
   );
 }

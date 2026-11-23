@@ -4,6 +4,7 @@ import type { AcceptanceView, BuildCases, BuildCasesResult, DesignView } from '@
 import { buildStatusLabel } from '@/features/build/utils/build-format';
 import { hasCaseResults, looseAcceptance, unexpectedCount } from '@/features/build/utils/case-results';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { Notice } from '@/shared/ui/notice';
 
 function LooseAcceptance({ items }: { items: AcceptanceView[] }) {
   if (items.length === 0) {
@@ -80,7 +81,11 @@ function CasesResultBody({ result }: { result: BuildCasesResult }) {
     case 'not_available':
       return <Placeholder>아직 테스트 정보가 없는 상태입니다 ({buildStatusLabel(result.status)}).</Placeholder>;
     case 'error':
-      return <p className="text-sm text-destructive">테스트 정보를 읽지 못했습니다 — {result.message}</p>;
+      return (
+        <Notice tone="risk" title="테스트 정보를 불러오지 못했습니다">
+          {result.message}
+        </Notice>
+      );
   }
 }
 

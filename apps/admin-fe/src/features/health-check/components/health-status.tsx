@@ -1,4 +1,6 @@
-import { Button } from '@wing/ui/components/button';
+import { SidebarMenuButton, SidebarMenuItem } from '@wing/ui/components/sidebar';
+import { cn } from '@wing/ui/lib/utils';
+import { Activity, CircleAlert, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { getHealth, type HealthResponse } from '@/features/health-check/api/get-health';
@@ -14,10 +16,31 @@ function describe(state: State): string {
     case 'loading':
       return 'backend 확인 중…';
     case 'success':
-      return `backend: ${state.data.status} (uptime ${String(state.data.uptimeSeconds)}s)`;
+      return `backend: ${state.data.status} (uptime ${String(state.data.uptimeSeconds)}s) · 눌러서 다시 확인`;
     case 'error':
-      return `backend 연결 실패: ${state.message}`;
+      return `backend 연결 실패: ${state.message} · 눌러서 다시 확인`;
   }
+}
+
+function shortLabel(state: State): string {
+  switch (state.kind) {
+    case 'loading':
+      return '서버 확인 중';
+    case 'success':
+      return state.data.status === 'ok' ? '서버 정상' : '서버 일부 장애';
+    case 'error':
+      return '서버 연결 실패';
+  }
+}
+
+function StatusIcon({ state }: { state: State }) {
+  if (state.kind === 'loading') {
+    return <LoaderCircle className="animate-spin" />;
+  }
+  if (state.kind === 'success' && state.data.status === 'ok') {
+    return <Activity className="text-chart-2" />;
+  }
+  return <CircleAlert className="text-destructive" />;
 }
 
 export function HealthStatus() {
@@ -49,11 +72,16 @@ export function HealthStatus() {
   };
 
   return (
-    <section className="flex flex-col items-center gap-2 text-sm">
-      <p className="text-muted-foreground">{describe(state)}</p>
-      <Button variant="outline" size="sm" onClick={retry}>
-        다시 확인
-      </Button>
-    </section>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        onClick={retry}
+        tooltip={describe(state)}
+        title={describe(state)}
+        className={cn('text-muted-foreground', state.kind === 'error' && 'text-destructive')}
+      >
+        <StatusIcon state={state} />
+        <span>{shortLabel(state)}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

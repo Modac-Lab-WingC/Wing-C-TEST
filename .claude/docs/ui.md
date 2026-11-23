@@ -8,7 +8,7 @@ style `radix-nova`, base `radix`, 아이콘 `lucide-react`, 클래스 병합 `cn
 packages/ui/
 ├── components.json          # shadcn CLI 설정 (aliases: @wing/ui/*)
 └── src/
-    ├── components/          # shadcn 기본 컴포넌트 — 레지스트리 원본 그대로 (현재: button)
+    ├── components/          # shadcn 기본 컴포넌트 — 레지스트리 원본 그대로 (sidebar·table·select·tabs·card … `ls` 로 확인)
     ├── hooks/               # shadcn 이 함께 설치하는 훅
     ├── lib/utils.ts         # export { cn } from "cn"
     └── styles/globals.css   # Tailwind import + 테마 토큰(:root / .dark)
@@ -55,6 +55,9 @@ pnpm ui:block:service login-01      # service-fe 에 블록 추가
   2. 앱 전용 변형 → 앱 `src/shared/ui` 에서 감싸는 컴포넌트를 만든다
   3. 정말 원본을 고쳐야 하면 고치고, 이후 `--overwrite` 로 업데이트하지 않는다는 걸 팀에 알린다
 - 앱에 생긴 블록 파일은 우리 코드다. 자유롭게 고치고 prettier 대상이다.
+- 레지스트리 원본이 우리 lint 규칙(템플릿 문자열 타입, `||`, void 반환, effect 안 setState, inline type import)에 걸리는 것은
+  `packages/eslint-config/react.mjs` 의 `SHADCN_REGISTRY_STYLE_ALLOWANCES` 로 `@wing/ui` 에서만 끈다(앱 규칙은 그대로).
+- 주석 금지 훅 때문에 `sidebar.tsx` 는 원본의 주석만 지웠다 — `ui:add sidebar` 는 건너뛰지 않고 덮어쓰기를 묻는다. `--overwrite` 하면 주석을 다시 지운다.
 
 ## 4. 사용
 

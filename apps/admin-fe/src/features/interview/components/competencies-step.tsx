@@ -1,3 +1,4 @@
+import { Checkbox } from '@wing/ui/components/checkbox';
 import { Badge } from '@wing/ui/components/badge';
 import { Button } from '@wing/ui/components/button';
 import { cn } from '@wing/ui/lib/utils';
@@ -9,6 +10,8 @@ import { useStepDraft } from '@/features/interview/hooks/use-step-draft';
 import type { CompetencyOptions } from '@/features/interview/types/interview';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { Placeholder } from '@/shared/ui/page-section';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 const COMPETENCY_STEP = 7;
 const MIN_PICK = 2;
@@ -49,11 +52,10 @@ function CompetencyPicker({ controller, options }: { controller: InterviewContro
                 ids.includes(competency.competency_id) && 'border-primary',
               )}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 disabled={disabled}
                 checked={ids.includes(competency.competency_id)}
-                onChange={() => {
+                onCheckedChange={() => {
                   toggle(competency.competency_id);
                 }}
               />
@@ -81,10 +83,14 @@ export function CompetenciesStep({ controller }: { controller: InterviewControll
   const id = controller.interview.interview_id;
   const options = useAsyncResource(id, (signal) => getCompetencyOptions(id, signal));
   if (options.error !== null) {
-    return <p className="text-sm text-destructive">{options.error}</p>;
+    return (
+      <Notice tone="risk" title="역량을 불러오지 못했습니다">
+        {options.error}
+      </Notice>
+    );
   }
   if (options.data === null) {
-    return <Placeholder>역량을 불러오는 중…</Placeholder>;
+    return <LoadingBlock label="역량을 불러오는 중" />;
   }
   if (options.data.competencies.length === 0) {
     return <Placeholder>고를 수 있는 역량이 없습니다. 공고 역량에 NCS 근거가 있어야 합니다.</Placeholder>;

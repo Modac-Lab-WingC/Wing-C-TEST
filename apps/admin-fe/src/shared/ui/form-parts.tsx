@@ -1,3 +1,4 @@
+import { NativeSelect as ShadcnNativeSelect } from '@wing/ui/components/native-select';
 import { cn } from '@wing/ui/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -27,15 +28,13 @@ export function LabeledField({
   children: ReactNode;
 }) {
   return (
-    <label className={cn('flex flex-col gap-1 text-xs text-muted-foreground', className)}>
-      {label}
+    <label className={cn('flex flex-col gap-1.5', className)}>
+      <span className="text-sm font-medium">{label}</span>
       {children}
     </label>
   );
 }
 
-export function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
-  return (
-    <select className={cn('h-8 rounded-md border bg-background px-2 text-sm text-foreground', className)} {...props} />
-  );
+export function NativeSelect({ className, ...props }: Omit<React.ComponentProps<'select'>, 'size'>) {
+  return <ShadcnNativeSelect className={cn('text-foreground', className)} {...props} />;
 }

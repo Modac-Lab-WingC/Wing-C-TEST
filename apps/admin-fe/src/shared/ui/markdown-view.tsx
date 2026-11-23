@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { cn } from '@wing/ui/lib/utils';
 import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -11,16 +12,21 @@ const SIZE_CLASS: Record<MarkdownSize, string> = {
 };
 
 const SHARED_CLASS =
-  '[&_code]:rounded [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.92em] [&_li]:ml-4 [&_li>p]:inline [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:w-full [&_table]:text-xs [&_td]:border [&_td]:p-1 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:p-1 [&_ul]:list-disc';
+  '[&_code]:rounded [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.92em] [&_li]:ml-4 [&_li>p]:inline [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc';
 
 const REMARK_PLUGINS: Options['remarkPlugins'] = [[remarkGfm, { singleTilde: false }]];
 
 const COMPONENTS: Components = {
   table: ({ node: _node, ...props }) => (
-    <div className="max-w-full overflow-x-auto">
-      <table {...props} />
+    <div className="max-w-full overflow-hidden rounded-md border">
+      <Table className="text-sm" {...props} />
     </div>
   ),
+  thead: ({ node: _node, ...props }) => <TableHeader className="bg-muted/40" {...props} />,
+  tbody: ({ node: _node, ...props }) => <TableBody {...props} />,
+  tr: ({ node: _node, ...props }) => <TableRow {...props} />,
+  th: ({ node: _node, ...props }) => <TableHead className="h-8 whitespace-normal" {...props} />,
+  td: ({ node: _node, ...props }) => <TableCell className="align-top whitespace-normal" {...props} />,
 };
 
 interface MarkdownViewProps {

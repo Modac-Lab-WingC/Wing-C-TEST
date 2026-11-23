@@ -5,17 +5,26 @@ import { Textarea } from '@wing/ui/components/textarea';
 import { COMMENT_MAX, NAME_MAX } from '@/features/incident/constants/incident-fields';
 import type { IncidentShareState } from '@/features/incident/hooks/use-incident-share';
 import { FormMessage, LabeledField } from '@/shared/ui/form-parts';
-import { Placeholder } from '@/shared/ui/page-section';
+import { Notice } from '@/shared/ui/notice';
+import { LoadingBlock } from '@/shared/ui/loading-block';
 
 function ShareStatus({ share }: { share: IncidentShareState['share'] }) {
   if (share.loading) {
-    return <Placeholder>승인 대기를 여는 중…</Placeholder>;
+    return <LoadingBlock label="승인 대기를 여는 중" rows={2} />;
   }
   if (share.error !== null) {
-    return <p className="text-sm text-destructive">{share.error}</p>;
+    return (
+      <Notice tone="risk" title="공유 승인 정보를 불러오지 못했습니다">
+        {share.error}
+      </Notice>
+    );
   }
   if (share.data?.state === 'closed') {
-    return <Placeholder>이미 결정된 사례입니다. 새로고침하면 지금 상태가 보입니다.</Placeholder>;
+    return (
+      <Notice tone="info" title="이미 결정된 사례입니다">
+        새로 고침하면 지금 상태가 보입니다.
+      </Notice>
+    );
   }
   const flags = share.data?.flags ?? [];
   return (

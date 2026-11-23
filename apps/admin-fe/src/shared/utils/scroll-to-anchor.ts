@@ -6,6 +6,8 @@ export const ANCHOR_CLASS =
 
 export const ROW_ANCHOR_CLASS = 'scroll-mt-20 transition-colors data-[highlight=true]:bg-primary/10';
 
+const highlightTimers = new WeakMap<Element, number>();
+
 export function scrollToAnchor(id: string): void {
   const element = document.getElementById(id);
   if (element === null) {
@@ -13,7 +15,11 @@ export function scrollToAnchor(id: string): void {
   }
   element.scrollIntoView({ behavior: 'smooth', block: 'start' });
   element.setAttribute(HIGHLIGHT_ATTRIBUTE, 'true');
-  window.setTimeout(() => {
-    element.removeAttribute(HIGHLIGHT_ATTRIBUTE);
-  }, HIGHLIGHT_MS);
+  window.clearTimeout(highlightTimers.get(element));
+  highlightTimers.set(
+    element,
+    window.setTimeout(() => {
+      element.removeAttribute(HIGHLIGHT_ATTRIBUTE);
+    }, HIGHLIGHT_MS),
+  );
 }

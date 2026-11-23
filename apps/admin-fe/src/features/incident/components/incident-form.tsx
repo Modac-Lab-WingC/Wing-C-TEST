@@ -12,7 +12,7 @@ import { PageSection } from '@/shared/ui/page-section';
 
 function WritingGuide() {
   return (
-    <Notice tone="risk" title="쓰기 전에 꼭 확인하세요">
+    <Notice tone="info" title="쓰기 전에 꼭 확인하세요">
       사람 이름·연락처·사내 주소(URL·호스트명)를 쓰지 않습니다 — 원리·증상·원인 등 LLM 에 들어가는 칸에 있으면 등록이
       거절됩니다. 꼭 필요한 로그 원문은 &quot;원래 로그 문구·지표 값&quot;에만 넣습니다. 회사·제품 고유 이름은
       &quot;과제에 나오면 안 되는 이름&quot;에 따로 적습니다. 등록한 뒤에는 고칠 수 없습니다(새로 등록하고 이전 것은

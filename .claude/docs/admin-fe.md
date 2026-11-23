@@ -24,33 +24,42 @@
 
 | 라우트 (URL)                                          | 파일                                                          | 내용                                                                          |
 | ----------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `/admin/`                                             | `src/routes/index.tsx`                                        | 관리자 홈 + backend 헬스                                                      |
+| `/admin/`                                             | `src/routes/index.tsx`                                        | 대시보드 — 할 일 카운트 4개 + 점수 확정·명세 승인·빌드 검토 대기 목록(각 5건) |
 | `/admin/candidates`                                   | `src/routes/candidates/index.tsx`                             | 지원자 목록 (루브릭 항목별 점수, 필터·정렬)                                   |
 | `/admin/candidates/:sessionId`                        | `src/routes/candidates/$sessionId.tsx`                        | 평가 리포트 (제출 기록, 결과 평가, 과정 평가, 점수 확정, 면접 질문, 타임라인) |
 | `/admin/companies`                                    | `src/routes/companies/index.tsx`                              | 회사 목록 (실행·빌드 수, 승인 대기·검토 수, 최근 활동 순)                     |
-| `/admin/companies/:companyId`                         | `src/routes/companies/$companyId/index.tsx`                   | 한 회사의 명세 실행·빌드·회사 사례를 함께 (`?company=` 로 받음)               |
+| `/admin/companies/:companyId`                         | `src/routes/companies/$companyId/index.tsx`                   | 한 회사의 탭 `?tab=` — 명세 실행·빌드·회사 사례·채용담당자 인터뷰             |
 | `/admin/companies/:companyId/incidents/new`           | `src/routes/companies/$companyId/incidents/new.tsx`           | 회사 사례 작성 (등록 전 다시 보기)                                            |
 | `/admin/companies/:companyId/incidents/:incidentId`   | `src/routes/companies/$companyId/incidents/$incidentId.tsx`   | 회사 사례 상세·공유 승인·보관                                                 |
 | `/admin/companies/:companyId/interviews/new`          | `src/routes/companies/$companyId/interviews/new.tsx`          | 채용담당자 인터뷰 시작 (이 회사 공고 고르기)                                  |
 | `/admin/companies/:companyId/interviews/:interviewId` | `src/routes/companies/$companyId/interviews/$interviewId.tsx` | 인터뷰 ②~⑨ 단계 (대화·사례·답안·역량·과제 검토·승인·빌드·폐기)                |
-| `/admin/specs`                                        | `src/routes/specs/index.tsx`                                  | 명세 생성 (공고 등록·찾기, 이력서, 실행 시작) + 최근 실행                     |
+| `/admin/specs`                                        | `src/routes/specs/index.tsx`                                  | 탭 `?tab=` — 실행 목록(기본, 표·필터·페이지) / 새 명세 만들기(공고·이력서)    |
 | `/admin/specs/:runId`                                 | `src/routes/specs/$runId.tsx`                                 | 실행 진행·명세 결과·명세 승인, 확정 뒤 과제 생성(빌드 등록)                   |
-| `/admin/builds`                                       | `src/routes/builds/index.tsx`                                 | Task API 공통 과제 빌드 목록 (상태 필터 전체/검토/승인/실패)                  |
-| `/admin/builds/:buildId`                              | `src/routes/builds/$buildId.tsx`                              | 빌드 상세 (결과 요약, 테스트, 승인/다시 요청, 문제, 묶음, 전달)               |
-| `/admin/about`                                        | `src/routes/about.tsx`                                        | 소개                                                                          |
+| `/admin/builds`                                       | `src/routes/builds/index.tsx`                                 | 빌드 목록 표 (검색·상태·신입/경력·회사 필터, 20건씩)                          |
+| `/admin/builds/:buildId`                              | `src/routes/builds/$buildId.tsx`                              | 빌드 상세 — 왼쪽 탭(결과·테스트·문제·묶음·전달) + 오른쪽 승인 칸              |
 | (not found)                                           | `src/routes/__root.tsx`                                       | `shared/ui/route-not-found`                                                   |
 
-| feature        | 내용                                                                                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `layout`       | `AppLayout` — 헤더 내비(`NAV_ITEMS`), 오른쪽 `actions` 자리(로그아웃), Outlet, devtools                                      |
-| `health-check` | `GET /api/health` 호출·표시                                                                                                  |
-| `report`       | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다                      |
-| `build`        | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                               |
-| `company`      | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다 |
-| `incident`     | 회사 결정적 사건(회사 사례) 목록·작성·상세·공유 승인·보관 → 아래 "회사 사례"                                                 |
-| `interview`    | 채용담당자 인터뷰로 공고 과제 만들기·승인 → 아래 "채용담당자 인터뷰"                                                         |
-| `spec`         | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                   |
-| `admin-auth`   | 관리자 로그인 폼, 게이트(`AdminAuthGate`), 로그아웃 버튼 → 아래 "관리자 로그인"                                              |
+| feature        | 내용                                                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`       | `AppLayout` — shadcn `Sidebar`(접으면 아이콘, `constants/nav.ts` 의 `NAV_GROUPS`) + 상단 breadcrumb, 사이드바 아래 `actions`(서버 상태·로그아웃)                           |
+| `health-check` | `GET /api/health` — 사이드바 아래 한 줄(누르면 다시 확인)                                                                                                                  |
+| `report`       | 평가 리포트. 데이터 양식은 `types/report.ts`, backend `GET /api/admin/reports(/:sessionId)` 에서 받는다                                                                    |
+| `build`        | Task API 빌드 보기·승인·다시 요청, 명세 화면에 끼우는 과제 생성 칸(`BuildRequestPanel`) → 아래                                                                             |
+| `company`      | 회사 목록 카드·요약 (`summarizeCompanies` — 실행·빌드를 회사로 합쳐 셈). 회사 화면은 라우트가 spec·build 컴포넌트를 조합한다                                               |
+| `incident`     | 회사 결정적 사건(회사 사례) 목록·작성·상세·공유 승인·보관 → 아래 "회사 사례"                                                                                               |
+| `interview`    | 채용담당자 인터뷰로 공고 과제 만들기·승인 → 아래 "채용담당자 인터뷰"                                                                                                       |
+| `spec`         | Task API 명세 생성(공고·이력서·실행)·진행·결과·승인 → 아래 "Task API 화면"                                                                                                 |
+| `dashboard`    | 대시보드 카드(`StatCard`)·할 일 패널(`DashboardPanel`). 데이터는 라우트(`routes/-dashboard-summary.ts`)가 빌드·실행·리포트를 따로 받아(하나 실패해도 나머지는 보임) 넘긴다 |
+| `admin-auth`   | 관리자 로그인 폼, 게이트(`AdminAuthGate`), 로그아웃 버튼 → 아래 "관리자 로그인"                                                                                            |
+
+화면 이동 중 0.3초가 넘으면 `shared/ui/route-pending.tsx`(skeleton)를 보인다(`app/router.ts` `defaultPendingComponent`). 첫 로드(새로 고침)는 라우터가 다 받을 때까지 빈 화면이다.
+화면 뼈대(모든 라우트 같음): `shared/ui/page.tsx` 의 `Page`(폭 `wide` 2xl 기본 · 입력 폼은 `width="form"` 4xl) + `PageHeader`(title·badges·description·meta·actions).
+목록·회사 상세의 오른쪽 위는 `RefreshButton`. 화면 안 "← 목록" 링크는 두지 않는다 — 앱 헤더 breadcrumb 의 부모가 링크다.
+breadcrumb 는 라우트 `staticData.breadcrumb`(`(params) => Crumb[]`, `shared/types/breadcrumb.ts`, 타입 등록은 `app/router.ts`)로 정한다. 새 라우트를 만들면 같이 단다.
+오류·없는 페이지는 `PageState`(shadcn `Empty`), 부분 로딩은 `LoadingBlock`(skeleton).
+목록의 상태 필터는 주소에 둔다 — `/builds?status=review`, `/specs?status=awaiting_approval`, `/candidates?status=scored`(라우트 `validateSearch`). 대시보드 카드·"모두 보기"는 이 주소로 바로 간다. 검색·신입/경력·회사 같은 나머지 필터는 화면 상태다.
+새로 고침(F5) 첫 화면은 `index.html` 의 정적 뼈대(`#app-boot`, `src/styles/global.css`)가 `#root` 가 찰 때까지 보인다(CSS `:has` 로 숨김).
+공용 부품: 목록 페이지 `usePagination`·`ListPagination`, 회사 고르기 `CompanySelect`, 접고 펴기 `Disclosure`(shadcn `Collapsible`), 선택 `NativeSelect`(shadcn `native-select`), 버튼 묶음 `ChoiceButtons`(`ToggleGroup`), 안내 `Notice`(`Alert`), 구역 `PageSection`(`Card`).
 
 Task API 화면의 라우트 `errorComponent` 는 `shared/ui/task-api-load-error.tsx`(`TaskApiLoadError`, 메시지 + 다시 시도)다.
 
@@ -69,7 +78,7 @@ service-fe 응시 화면도 같은 방식이다 → [service-fe.md](./service-fe
   omit 이면 띄우지 않는다(헤드리스 Chromium, CDP `Fetch.authRequired` 로 같은 출처에서 확인, 2026-11-20).
 - 401: 그 요청에 쓴 계정이 아직 저장값이면 지운다(`discardAdminCredentials` — 다시 로그인한 뒤 늦게 도착한 이전 요청의 401 이 새 계정을 지우지 않게).
   지우면 게이트가 구독(`useSyncExternalStore`)으로 바로 폼을 띄운다 — 화면 로딩·버튼 동작 어디서 나든 같다.
-- 로그아웃: 헤더 오른쪽 버튼(`AppLayout` 의 `actions` 자리에 라우트가 넣는다). 저장값만 지운다.
+- 로그아웃: 사이드바 맨 아래 버튼(`AppLayout` 의 `actions` 자리에 라우트가 넣는다). 저장값만 지운다.
 
 ### Task API 화면 (명세·빌드)
 
@@ -89,7 +98,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   `GET /runs/{id}` 를 읽고(`use-run-progress.ts`), 승인 대기·끝나면 페이지를 다시 읽는다. 노드별 시간은 페이지에서 본 전환만 잰다.
   폴링·노드별 시간(`shared/hooks/use-polled-progress.ts`)과 단계 표시(`shared/ui/pipeline-progress.tsx`)는 공용이다 — 명세 쪽은 노드 목록(`RUN_PHASES`)과
   명세 규칙(노드 별칭·승인 대기·반려, `features/spec/utils/run-pipeline.ts`)만 넘긴다. 인터뷰 과제 생성(P1 #280)도 같은 부품에 노드 목록만 바꿔 쓴다.
-- 명세 화면 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토할 것 N건·섹션 이동·승인하러 가기), 끝난 실행은 진행을 한 줄로 접고,
+- 명세 화면 배치(스크롤 줄이기): 머리글 아래 고정 바(`top-14`)가 곧 탭이다 — 요약(검토 N)·대조·공통 과제·확장 슬롯·경험 검증(승인 칸이 옆에 없을 때는 승인·과제 생성).
+  승인 대기면 넓은 화면(xl)에서 승인 칸을 오른쪽에 붙여 둔다(`sticky`, 폼은 `@container` 질의). 과제 카드 안도 탭으로 나눈다 — 지원자에게 보이는 것 / 숨김(`TaskZoneTabs`).
+  탭 내용은 모두 그려 두고(`forceMount` + `data-[state=inactive]:hidden`) "보러 가기"·ID 칩은 `shared/utils/reveal-anchor.ts` 의 `revealAnchor` 로 간다 —
+  대상까지 올라가며 닫힌 탭을 열고(바깥 탭 → 카드 안 탭) 그린 다음 스크롤·강조한다.
   요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
   `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
   공통 과제는 **지원자에게 보이는 것**(README 글·공개 요구(일반 판)·제출물·자료 제목·2단계 상황)과 **숨김 — 승인자·진행자만**(흘림 검토·공식 요구(문제 분석 판)·
@@ -98,13 +110,13 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 - 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
   검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
   (`POST /common-tasks/{id}/builds`, `features/build/components/build-request-panel.tsx` 를 라우트가 끼운다).
-- 최근 실행: Task API `GET /runs`(limit 없이 전부, 최근 시작 순, 모든 승인자 공용)를 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
-  기본 보기는 회사별이다 — 응답의 `company_id` 로 묶고(Task API 가 공백·법인 표기를 빼고 맞춘 값, 온톨로지에 없는 회사도 id 가 생김) `company` 를 제목으로,
-  `company_known: false` 면 "온톨로지에 없는 회사"를 붙인다. 회사 정보가 없는 실행은 맨 아래 "회사 정보 없음"으로 묶는다(`utils/run-groups.ts`).
-  회사 묶음 안과 회사 화면에서는 공고 이름 앞의 회사 이름을 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
+- 실행 목록(`/specs` 기본 탭): Task API `GET /runs`(limit 없이 전부, 최근 시작 순, 모든 승인자 공용)를 `getRecentRuns`(`features/spec/api/runs.ts`)가 부른다.
+  shadcn `Table` 하나(`run-table.tsx`) — 공고·회사·신입/경력·상태·판·시작, 20건씩 페이지. 검색·상태(개수 표시)·신입/경력·회사 선택으로 거른다
+  (`recent-runs.tsx`). 회사는 응답의 `company_id` 로 고르고(`shared/ui/company-select.tsx`, 회사 정보 없는 실행은 "회사 정보 없음"), 회사 칸은 회사 화면으로 이어진다.
+  공고 이름 앞의 회사 이름은 뺀다(`withoutCompany`, `utils/posting-name.ts` — 회사 이름 뒤에 `/`·`·`·`-` 같은 구분자가 올 때만).
   목록에는 `posting_id` 만 있어 공고 이름은 `GET /postings/{id}` 로 받는다 — 이미 아는 이름은 `localStorage`(`wing.taskApi.postingLabels`)에서
   쓰고, 모르는 것만 4개씩 나눠 부른다(Task API 초당 10건 제한). 상태 필터(전체·승인 대기·진행 중·중단됨·완료·반려·실패)는 받은 목록을 화면에서 거른다
-  (`utils/run-groups.ts` — 서버 `?status=` 와 같은 계산이라 결과가 같다). 진행 중·중단됨·실패 줄에는 멈춘 단계 이름을 붙인다.
+  (`recent-runs.tsx` — 서버 `?status=` 와 같은 계산이라 결과가 같다). 진행 중·중단됨·실패 줄에는 단계 이름을 붙인다(`run-table.tsx`).
 - 중단·실패·이어서 하기(P1 #280 E): 재시작·배포로 끊긴 실행은 `interrupted`("중단됨")로 온다 — 예전 "멈춤 의심"(30분 넘게 그대로인 `running`) 배지는 없앴다.
   `interrupted`·`failed` 는 `TERMINAL_RUN_STATUSES` 이고 폴링도 멈춘다. 승인 칸에 멈춘 단계(`current_node`)·오류 종류(`failure`, `failed` 일 때 이름만)와
   [이어서 하기](`POST /runs/{id}/resume`, `run-stopped-panel.tsx`·`use-run-resume.ts`)를 둔다. 202 면 페이지를 다시 읽어 `running` 으로 폴링을 다시 시작하고,
@@ -132,18 +144,20 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   서버가 그것을 쓰므로 칸을 띄우지 않는다. 422 `common_task_choice_required` 면 칸을 띄우고, `common_task_not_choosable` 이면 다시 고르라고 안내한다.
   실행 도중 고른 문제가 교체·삭제되면 승인이 409 `chosen_task_unavailable` 로 막힌다(메시지 그대로 보임). 공고 잇기(`PUT /postings/{id}/link`) 화면은 아직 없다.
 - 이름 입력(승인자·요청자 `wing.taskApi.reviewer`, 공고 확인자 `wing.taskApi.confirmedBy`)은 `localStorage` 에 기억한다(`shared/utils/remembered-name.ts`).
-- 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고, 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
-  같이 부른다. 명세·빌드 목록의 회사 묶음 제목도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.
-- 빌드 목록: `GET /builds`(limit 없이 전부). 기본 보기는 회사별이고 최근 순으로 바꿀 수 있다. 회사로 묶는 규칙은 실행 목록과 같다
-  (`shared/utils/company-groups.ts`, `company_id` 기준, 회사 정보 없는 빌드는 맨 아래). 상태 필터는 두 보기에 모두 걸린다.
+- 회사 화면: 회사 목록은 `GET /runs`·`GET /builds` 전부를 받아 `company_id` 로 합치고(shadcn `Card` 격자), 회사를 고르면 `GET /runs?company=<id>`·`GET /builds?company=<id>` 를
+  같이 부른다. 회사 상세는 탭 `?tab=runs|builds|incidents|interviews`(기본 명세 실행) — 실행·빌드 탭에는 승인/검토 대기 수 배지, 표에서 회사 칸은 뺀다.
+  사례·인터뷰 화면의 "← 회사" 링크는 해당 탭으로 돌아온다. 명세·빌드 목록의 회사 칸도 이 화면으로 이어진다(`shared/ui/company-link.tsx`). 회사 정보가 없는 항목은 회사 화면에 나오지 않는다.
+- 빌드 목록: `GET /builds`(limit 없이 전부, 최근 순). shadcn `Table` 하나 — 빌드·회사·스택·신입/경력·상태·만든 시각, 20건씩 페이지.
+  검색(제목·빌드 ID·공고)·상태(전체/검토 대기/승인/실패, 개수 표시)·신입/경력·회사 선택으로 거른다. 회사 묶음 보기는 없앴다 — 회사별로 보려면 회사 화면.
 - 승인자·요청자 이름: 운영 데이터에 `"장윤성"` 처럼 따옴표째 저장된 값이 있어 표시할 때 벗긴다(`shared/utils/display-name.ts`). 보낼 때는 따옴표 없이 보낸다.
 - 빌드 진행 막대 단계는 `contract → build → files → images → package` 다. `verifying` 은 단계가 아니라 상태다(builder 가 files 뒤에 상태만 바꾼다).
 - 생성 중인 빌드는 5초마다 `GET /builds/{id}` 만 다시 읽어 진행을 갱신하고, 끝나면 페이지 전체를 다시 읽는다(`use-build-progress.ts`).
 - 문제 섹션: README(`/readme` 의 `content`), 원래 판(같은 응답의 `full`, 있을 때만 탭이 보인다), 진행자 보기(`/facilitator`). 펼칠 때 읽는다.
-- 빌드 상세 배치(읽기 쉽게): 머리글 아래 고정 바(상태·검토 표시 N건·섹션 이동·승인하러 가기/다시 요청하러 가기).
+- 빌드 상세 배치(스크롤 줄이기): 머리글 아래 왼쪽은 탭(결과 요약·테스트·검토 표시(검토 상태가 아닐 때)·문제·이미지 묶음·전달), 넓은 화면(xl)에서는
+  오른쪽에 승인(또는 다시 요청) 칸을 붙여 둔다(`sticky`, 길면 그 안에서 스크롤) — 테스트를 보면서 판단한다. 머리글의 "문제 보기"는 문제 탭을 연다.
   결과 요약은 "통과 x/y" 와 완료/기대 밖을 따로 보이고 맨 위에 한 줄 요약(모두 맞으면 "n개 대상 생성 완료"), 오버레이 파일·해시는 "세부 정보"로 접는다(`utils/verify-targets.ts` 의 `problems`).
   테스트 표는 칸마다 통과/실패와 기대대로인지를 나눠 기대 밖 칸만 강조하고, 수용 기준(`h1`·`p1`)은 케이스 줄에 합친다(`utils/case-results.ts`).
-  검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 문제(README·원래 판·진행자 보기)는 화면 안 "문제" 섹션에서 펼쳐 본다.
+  검토 상태에서는 검토 표시를 승인 폼 안에서만 보인다(따로 읽기 전용 목록을 두지 않음). 테스트 표는 좁은 왼쪽 칸에서도 대상 열이 다 보이게 설명 칸만 줄바꿈한다.
   이미지 묶음·전달은 기본으로 접는다. 상태 이름 `review` 는 "검토 대기".
 - 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 미리 불러오기가 켜지면 loader 에 넣은 요청은
   링크에 마우스만 올려도 나가므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
@@ -235,15 +249,17 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
 ### report feature — 현재 상태
 
 - `api/get-reports.ts` 의 `getReportSummaries`·`getReport(sessionId)` 가 backend `GET /api/admin/reports`·`GET /api/admin/reports/:sessionId` 를 부른다. 404 면 `null` → 화면은 not found. 서버가 꺼져 있거나 다른 오류면 `components/report-load-error.tsx`("다시 시도")를 보여 준다.
-- 과정 평가 점수는 backend 가 `process_scorings` 의 최신 채점을 읽어 보낸다(후속 질문 완료 시 자동 채점). 상세의 "② 과정 평가" 위에 총점(n/100)·판정 보류 개수·AI 소통 배지(`components/process-score-summary.tsx`)를, 머리에 채점 버전·모델(실패면 "AI 채점 실패")을 보여 준다. 타임라인 요약 탭은 AI 한 줄 요약(`summary`)이 있으면 그것을 쓴다. 결과 평가 점수는 아직 빈 값이다.
+- 과정 평가 점수는 backend 가 `process_scorings` 의 최신 채점을 읽어 보낸다(후속 질문 완료 시 자동 채점). 상세의 "과정 평가" 위에 총점(n/100)·판정 보류 개수·AI 소통 배지(`components/process-score-summary.tsx`)를, 머리에 채점 버전·모델(실패면 "AI 채점 실패")을 보여 준다. 타임라인 요약 탭은 AI 한 줄 요약(`summary`)이 있으면 그것을 쓴다. 결과 평가 점수는 아직 빈 값이다.
 - 리포트 상세는 [리포트]·[문제 정보] 탭으로 나뉜다. 문제 정보 탭(`components/problem-info-tab.tsx`)은 열 때 `GET /api/admin/reports/:sessionId/problem` 을 부른다(`hooks/use-report-problem.ts`): 공고(회사·포지션·역량, 과제 서버 `GET /builds/{id}` → `GET /postings/{posting_id}`), 과제 문서(처음부터 보이는 절), 지원자가 알아내야 하는 항목(`req-N`·`env-N`), 2단계 장애 상황·자료·제출물, 함정(평가자 전용). 마크다운은 `shared/ui/markdown-view.tsx`(react-markdown + remark-gfm, `~` 한 개는 취소선으로 보지 않음).
 - 데이터 양식은 코딩 테스트 응시 기록(`feat/problem-solve` 브랜치 `exam.md` 의 `exam_sessions`·`exam_assistant_turns`·`exam_submissions`, 세션의 자료 요청·진행자 질문)에 맞췄다. 1단계·2단계, 제출 회차별 공개·숨은 테스트 통과 수, 타임라인 종류(자료 요청·진행자 질문·AI에게 질문·AI 답변·AI 거절·AI 코드 수정·단계 시작·제출·꼬리질문 답).
 - 응시자 표시: 목록과 리포트에 익명 번호(`displayId`, 예: C-01)와 함께 응시자 ID(이메일·응시 코드)를 바로 보여 준다(리포트 머리에는 세션 ID 도). 목록 검색은 익명 번호·응시자 ID·세션 ID·직무·과제명으로 찾는다. 익명 번호는 backend 가 응시(세션)마다 하나씩 정해 `report_display_numbers` 테이블에 저장하므로, 지원자가 늘어도 이미 받은 번호는 바뀌지 않는다.
 - 리포트 상세는 [리포트]·[점수 확정]·[문제 정보] 탭이다. 점수 확정 탭은 AI 총점·확정 총점(고른 점수로 바로 계산) 카드, 역량별 가중치·환산 점수, 확인 창을 거쳐 `POST /api/admin/reports/:sessionId/confirmations` 로 저장한다(`hooks/use-score-confirm.ts`). 저장 뒤 상태가 "확정"이 되고, 그 사이 AI 가 다시 채점했으면 409 안내가 나온다.
 - 리포트 머리의 "AI 다시 채점"(`components/rescore-button.tsx`, `hooks/use-rescore.ts`)은 확인 창 뒤 `POST /api/admin/reports/:sessionId/rescore` 로 뒤에서 채점을 시작하고, `GET .../rescore`(`{ running }`)를 5초마다 확인해 끝나면 리포트를 다시 읽는다. 응시를 마친 세션만 가능하다(아니면 400). 새 채점 버전이 생기면 이전 확정은 새 채점 기준으로 다시 확정해야 한다.
+- 지원자 목록은 shadcn `Table`·한 줄 행·20명씩 페이지(`shared/hooks/use-pagination.ts`, `shared/ui/list-pagination.tsx` — 거르기·정렬이 바뀌면 1쪽, 쪽을 넘기면 맨 위로). 점수 보는 법은 툴팁으로 접었다.
+- 리포트 탭은 넓은 화면(xl)에서 두 칸 — 왼쪽 평가(최종 점수·결과·과정·면접 질문), 오른쪽 `sticky` 칸에 제출 기록·과정 타임라인(그 안에서 스크롤). 인쇄는 한 칸 그대로다.
 - 지원자 목록은 평균을 내지 않고 루브릭 항목별 점수를 그대로 보여 준다(확정된 지원자는 확정 점수, 아니면 AI 점수). 항목 열은 데이터에 들어 있는 항목으로 만들고, 짧은 이름은 `constants/report-labels.ts` 의 `CRITERION_SHORT_LABEL`(없으면 원래 이름).
 - 필터(검색·상태·항목 점수 하한·보류 있는 지원자만)와 정렬은 화면 상태(`hooks/use-candidate-list-view.ts`)로만 갖는다. 계산은 `utils/candidate-list-view.ts`. 정렬은 머리글(지원자·상태·각 항목)을 누를 때마다 오름차순 → 내림차순 → 원래 순서이고, 보류·채점 전인 지원자는 방향과 상관없이 맨 아래다.
-- 결과 평가: 리포트 탭 "① 결과 평가"(`components/result-evaluation-section.tsx`)는 최종 제출(없으면 마지막 제출)의 공개·히든 케이스 결과를 보여 준다. 결과 점수 = (공개 통과 + 히든 통과) ÷ (공개 전체 + 히든 전체) × 100, 공개·히든 통과율은 따로 표시한다. 같은 함정(`trapId`)을 확인하는 히든 케이스는 하나라도 실패하면 모두 실패로 센다(`domain/model/report/trap-case-scoring.ts`, 목록·상세 공통). 실제로 통과했지만 이 규칙으로 실패로 센 케이스는 "점수에서는 실패로 셉니다"라고 표시한다. 제출 기록의 회차별 숨은 테스트 수는 테스트 원래 결과 그대로다. 케이스마다 통과·실패·실행 오류와 실패 이유, 히든 케이스는 함정에 빠졌는지(`fellIntoTrap`)를 보여 준다. 데이터는 backend 가 평가 데이터 API 와 같은 `EvaluationService.getBundle` 로 만든다(`resultEvaluation`). 목록에는 결과 점수·과정 총점 열이 있고 정렬된다. 생성팀 역량 기준의 AI 결과 채점은 아직 없다. 과정 평가(평가팀 평가표)는 "가정 · 팀 확인 필요" 표시가 붙어 있다.
+- 결과 평가: 리포트 탭 "결과 평가"(`components/result-evaluation-section.tsx`)는 최종 제출(없으면 마지막 제출)의 공개·히든 케이스 결과를 보여 준다. 결과 점수 = (공개 통과 + 히든 통과) ÷ (공개 전체 + 히든 전체) × 100, 공개·히든 통과율은 따로 표시한다. 같은 함정(`trapId`)을 확인하는 히든 케이스는 하나라도 실패하면 모두 실패로 센다(`domain/model/report/trap-case-scoring.ts`, 목록·상세 공통). 실제로 통과했지만 이 규칙으로 실패로 센 케이스는 "점수에서는 실패로 셉니다"라고 표시한다. 제출 기록의 회차별 숨은 테스트 수는 테스트 원래 결과 그대로다. 케이스마다 통과·실패·실행 오류와 실패 이유, 히든 케이스는 함정에 빠졌는지(`fellIntoTrap`)를 보여 준다. 데이터는 backend 가 평가 데이터 API 와 같은 `EvaluationService.getBundle` 로 만든다(`resultEvaluation`). 목록에는 결과 점수·과정 총점 열이 있고 정렬된다. 생성팀 역량 기준의 AI 결과 채점은 아직 없다. 과정 평가(평가팀 평가표)는 "가정 · 팀 확인 필요" 표시가 붙어 있다.
 
 화면·feature 를 추가하면 이 표를 갱신한다.
 

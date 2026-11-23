@@ -1,31 +1,49 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { cn } from '@wing/ui/lib/utils';
 import { Eye, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
 
+const KEEP_MOUNTED = 'data-[state=inactive]:hidden';
+
 export function VisibleZone({ children }: { children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4">
-      <h4 className="flex items-center gap-1.5 text-sm font-semibold">
-        <Eye className="size-4" aria-hidden />
-        지원자에게 보이는 것
-      </h4>
-      {children}
-    </section>
-  );
+  return <section className="flex flex-col gap-4 rounded-lg border p-4">{children}</section>;
 }
 
 export function HiddenZone({ note, children }: { note: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-dashed bg-muted/40 p-4">
-      <h4 className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-        <Lock className="size-4" aria-hidden />
-        숨김 — 승인자·진행자만
-        <span className="text-xs font-normal text-muted-foreground">{note}</span>
-      </h4>
+      <p className="text-sm text-muted-foreground">지원자에게 보이지 않습니다 — {note}</p>
       {children}
     </section>
+  );
+}
+
+export interface TaskZone {
+  value: string;
+  label: string;
+  hidden?: boolean;
+  content: ReactNode;
+}
+
+export function TaskZoneTabs({ zones }: { zones: TaskZone[] }) {
+  return (
+    <Tabs defaultValue={zones[0]?.value} className="gap-3">
+      <TabsList className="max-w-full justify-start overflow-x-auto">
+        {zones.map((zone) => (
+          <TabsTrigger key={zone.value} value={zone.value}>
+            {zone.hidden ? <Lock aria-hidden /> : <Eye aria-hidden />}
+            {zone.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {zones.map((zone) => (
+        <TabsContent key={zone.value} value={zone.value} forceMount className={KEEP_MOUNTED}>
+          {zone.content}
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }
 

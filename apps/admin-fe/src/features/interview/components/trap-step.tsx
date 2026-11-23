@@ -1,3 +1,4 @@
+import { Checkbox } from '@wing/ui/components/checkbox';
 import { Button } from '@wing/ui/components/button';
 
 import { sendTrap } from '@/features/interview/api/interviews';
@@ -58,12 +59,11 @@ export function TrapStep({ controller }: { controller: InterviewController }) {
         />
       ))}
       <label className="flex items-center gap-1.5 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={values.unknown}
           disabled={disabled}
-          onChange={(event) => {
-            draft.change('unknown', event.target.checked);
+          onCheckedChange={(checked) => {
+            draft.change('unknown', checked === true);
           }}
         />
         모릅니다 (칸을 비워도 됩니다)

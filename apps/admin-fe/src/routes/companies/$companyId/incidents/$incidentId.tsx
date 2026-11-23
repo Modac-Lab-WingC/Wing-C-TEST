@@ -1,12 +1,25 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 
 import { getIncident } from '@/features/incident/api/incidents';
 import { IncidentDetail } from '@/features/incident/components/incident-detail';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { Placeholder } from '@/shared/ui/page-section';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
+import { Page } from '@/shared/ui/page';
 
 export const Route = createFileRoute('/companies/$companyId/incidents/$incidentId')({
+  staticData: {
+    breadcrumb: (params) => [
+      { label: '회사', to: '/companies' },
+      {
+        label: params.companyId ?? '',
+        to: '/companies/$companyId',
+        companyId: params.companyId ?? '',
+        tab: 'incidents',
+      },
+      { label: '회사 사례' },
+    ],
+  },
   loader: async ({ params }) => ({ incident: await getIncident(params.incidentId), loadedAt: Date.now() }),
   component: RouteComponent,
   errorComponent: TaskApiLoadError,
@@ -20,15 +33,7 @@ function RouteComponent() {
     return <RouteNotFound />;
   }
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
-      <Link
-        to="/companies/$companyId"
-        params={{ companyId }}
-        hash="company-incidents"
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← {companyId} 회사 사례
-      </Link>
+    <Page>
       {incident.company_id === companyId ? (
         <IncidentDetail
           key={loadedAt}
@@ -40,6 +45,6 @@ function RouteComponent() {
       ) : (
         <Placeholder>이 회사의 사례가 아닙니다. 회사 화면에서 사례를 다시 고르세요.</Placeholder>
       )}
-    </main>
+    </Page>
   );
 }

@@ -1,3 +1,5 @@
+import { CircleAlert, Info, LoaderCircle } from 'lucide-react';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@wing/ui/components/alert';
 import { Badge } from '@wing/ui/components/badge';
 import { Button } from '@wing/ui/components/button';
 import { cn } from '@wing/ui/lib/utils';
@@ -67,20 +69,32 @@ export function InterviewStatus({ controller }: { controller: InterviewControlle
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
       {busy !== null && (
-        <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
-          {busy.label} — AI 단계는 수십 초 걸릴 수 있습니다 · <Elapsed since={busy.since} />
-        </div>
+        <Alert>
+          <LoaderCircle className="animate-spin" />
+          <AlertTitle>{busy.label}</AlertTitle>
+          <AlertDescription>
+            AI 단계는 수십 초 걸릴 수 있습니다 · <Elapsed since={busy.since} />
+          </AlertDescription>
+        </Alert>
       )}
-      {notice !== null && <div className="rounded-lg border p-3 text-sm text-muted-foreground">{notice}</div>}
+      {notice !== null && (
+        <Alert className="bg-muted/50">
+          <Info />
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
+      )}
       {error !== null && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
-          <span>{error.text}</span>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{error.text}</AlertTitle>
           {error.retry !== null && (
-            <Button type="button" size="sm" variant="outline" onClick={error.retry}>
-              다시 시도
-            </Button>
+            <AlertAction>
+              <Button type="button" size="sm" variant="outline" onClick={error.retry}>
+                다시 시도
+              </Button>
+            </AlertAction>
           )}
-        </div>
+        </Alert>
       )}
     </div>
   );

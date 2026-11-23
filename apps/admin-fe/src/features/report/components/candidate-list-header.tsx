@@ -1,3 +1,5 @@
+import { TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
+
 import { SortableHeader } from '@/features/report/components/sortable-header';
 import type { CriterionColumns, SortKey, SortState } from '@/features/report/types/candidate-list';
 import { criterionSortKey } from '@/features/report/utils/candidate-list-view';
@@ -13,8 +15,8 @@ interface CandidateListHeaderProps {
 export function CandidateListHeader({ columns, sort, onToggleSort }: CandidateListHeaderProps) {
   const criterionColumns = [...columns.result, ...columns.process];
   return (
-    <thead className="border-b text-left text-muted-foreground">
-      <tr>
+    <TableHeader className="bg-muted/40">
+      <TableRow>
         <SortableHeader
           label="지원자"
           sortKey="displayId"
@@ -22,9 +24,9 @@ export function CandidateListHeader({ columns, sort, onToggleSort }: CandidateLi
           onToggle={onToggleSort}
           rowSpan={HEADER_ROW_SPAN}
         />
-        <th rowSpan={HEADER_ROW_SPAN} className="px-4 py-2 font-medium">
+        <TableHead rowSpan={HEADER_ROW_SPAN} className="hidden md:table-cell">
           직무 · 문제
-        </th>
+        </TableHead>
         <SortableHeader label="상태" sortKey="status" sort={sort} onToggle={onToggleSort} rowSpan={HEADER_ROW_SPAN} />
         <SortableHeader
           label="결과 점수"
@@ -41,20 +43,20 @@ export function CandidateListHeader({ columns, sort, onToggleSort }: CandidateLi
           rowSpan={HEADER_ROW_SPAN}
         />
         {columns.result.length > 0 && (
-          <th colSpan={columns.result.length} className="border-l px-2 pt-2 text-center font-medium">
+          <TableHead colSpan={columns.result.length} className="hidden h-8 border-l text-center lg:table-cell">
             결과 평가
-          </th>
+          </TableHead>
         )}
         {columns.process.length > 0 && (
-          <th colSpan={columns.process.length} className="border-l px-2 pt-2 text-center font-medium">
+          <TableHead colSpan={columns.process.length} className="hidden h-8 border-l text-center lg:table-cell">
             과정 평가
-          </th>
+          </TableHead>
         )}
-        <th rowSpan={HEADER_ROW_SPAN} className="border-l px-4 py-2 font-medium">
-          점수
-        </th>
-      </tr>
-      <tr className="text-xs">
+        <TableHead rowSpan={HEADER_ROW_SPAN} className="hidden border-l md:table-cell">
+          채점 단계
+        </TableHead>
+      </TableRow>
+      <TableRow className="text-xs">
         {criterionColumns.map((column) => (
           <SortableHeader
             key={column.criterionId}
@@ -66,7 +68,7 @@ export function CandidateListHeader({ columns, sort, onToggleSort }: CandidateLi
             isCompact
           />
         ))}
-      </tr>
-    </thead>
+      </TableRow>
+    </TableHeader>
   );
 }

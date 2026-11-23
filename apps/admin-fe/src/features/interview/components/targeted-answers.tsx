@@ -8,6 +8,7 @@ import type { InterviewController } from '@/features/interview/hooks/use-intervi
 import { useStepDraft } from '@/features/interview/hooks/use-step-draft';
 import type { InterviewSpec, TargetedQuestion } from '@/features/interview/types/interview';
 import { interviewFailure } from '@/features/interview/utils/interview-errors';
+import { Placeholder } from '@/shared/ui/page-section';
 
 const ANSWER_STEP = 8;
 const ANSWER_MAX = 1000;
@@ -52,7 +53,7 @@ function QuestionCard({
         <Button type="button" size="xs" variant="outline" disabled={disabled || drafting} onClick={onDraft}>
           {drafting ? 'AI 초안 쓰는 중…' : 'AI 초안 받기'}
         </Button>
-        {failure !== undefined && <span className="text-xs text-destructive">{failure}</span>}
+        {failure !== undefined && <span className="text-sm text-destructive">{failure}</span>}
       </div>
     </li>
   );
@@ -91,7 +92,7 @@ export function TargetedAnswers({ controller, spec }: { controller: InterviewCon
     void controller.run('답을 저장하는 중', (revision) => saveAnswers(id, { revision, answers }));
   };
   if (questions.length === 0) {
-    return <p className="text-sm text-muted-foreground">짚은 질문이 없습니다.</p>;
+    return <Placeholder>짚은 질문이 없습니다.</Placeholder>;
   }
   return (
     <div className="flex flex-col gap-2">
@@ -121,7 +122,7 @@ export function TargetedAnswers({ controller, spec }: { controller: InterviewCon
         <Button type="button" disabled={disabled} onClick={save}>
           답 저장
         </Button>
-        {unanswered > 0 && <span className="text-xs text-destructive">답이 없는 질문 {String(unanswered)}개</span>}
+        {unanswered > 0 && <span className="text-sm text-destructive">답이 없는 질문 {String(unanswered)}개</span>}
       </div>
     </div>
   );
