@@ -15,7 +15,7 @@ import { ALL_COMPANIES, matchesCompany } from '@/shared/utils/company-groups';
 
 type StatusChoice = RunStatus | 'all';
 
-const STATUS_ORDER: RunStatus[] = ['awaiting_approval', 'running', 'done', 'rejected', 'failed'];
+const STATUS_ORDER: RunStatus[] = ['awaiting_approval', 'running', 'interrupted', 'done', 'rejected', 'failed'];
 
 function statusChoices(rows: RecentRunRow[]): Array<{ value: StatusChoice; label: string }> {
   return [
@@ -85,9 +85,8 @@ export function RecentRuns({ data, status, onStatusChange: setStatus }: RecentRu
         />
         <CompanySelect items={data.rows.map((row) => row.run)} value={company} onChange={setCompany} />
       </div>
-      <RunTable rows={pagination.pageItems} checkedAt={data.checkedAt} />
+      <RunTable rows={pagination.pageItems} />
       <ListPagination pagination={pagination} unit="건" />
-      <p className="text-xs text-muted-foreground">30분 넘게 진행이 없는 실행은 멈춤 의심으로 표시합니다.</p>
     </div>
   );
 }

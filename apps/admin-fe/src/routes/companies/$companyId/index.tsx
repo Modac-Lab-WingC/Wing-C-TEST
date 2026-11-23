@@ -68,7 +68,7 @@ function RouteComponent() {
           <TabsTrigger value="interviews">채용담당자 인터뷰</TabsTrigger>
         </TabsList>
         <TabsContent value="runs">
-          <RunTable rows={runs.rows} checkedAt={runs.checkedAt} hideCompany />
+          <RunTable rows={runs.rows} hideCompany />
         </TabsContent>
         <TabsContent value="builds">
           <BuildListTable rows={builds} hideCompany />

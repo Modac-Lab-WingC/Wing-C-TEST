@@ -6,8 +6,9 @@ import { useRouter } from '@tanstack/react-router';
 import { getBuildApproval } from '@/features/build/api/build-actions';
 import { FLAG_VERDICT_LABEL } from '@/features/build/constants/build-labels';
 import { useBuildApprovalForm } from '@/features/build/hooks/use-build-approval-form';
+import { useBuildDelete } from '@/features/build/hooks/use-build-delete';
 import type { BuildApprovalView, FlagVerdict } from '@/features/build/types/build';
-import type { FlagInput } from '@/features/build/utils/build-approval';
+import type { BuildDecisionStatus, FlagInput } from '@/features/build/utils/build-approval';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { FormMessage, LabeledField, NativeSelect } from '@/shared/ui/form-parts';
 import { Placeholder } from '@/shared/ui/page-section';
@@ -58,12 +59,53 @@ function FlagVerdictRow({ text, input, onChange }: FlagVerdictRowProps) {
   );
 }
 
+interface DecisionButtonsProps {
+  busy: boolean;
+  canRejectAndDelete: boolean;
+  onDecide: (status: BuildDecisionStatus) => void;
+  onRejectAndDelete: () => void;
+}
+
+function DecisionButtons({ busy, canRejectAndDelete, onDecide, onRejectAndDelete }: DecisionButtonsProps) {
+  return (
+    <div className="flex gap-2">
+      <Button
+        disabled={busy}
+        onClick={() => {
+          onDecide('approved');
+        }}
+      >
+        승인
+      </Button>
+      <Button
+        variant="outline"
+        disabled={busy}
+        onClick={() => {
+          onDecide('rejected');
+        }}
+      >
+        반려
+      </Button>
+      <Button
+        variant="outline"
+        disabled={busy || !canRejectAndDelete}
+        title={canRejectAndDelete ? undefined : '반려 사유를 적어야 합니다'}
+        onClick={onRejectAndDelete}
+      >
+        반려하고 지우기
+      </Button>
+    </div>
+  );
+}
+
 function AwaitingApprovalForm({ buildId, view }: { buildId: string; view: BuildApprovalView }) {
   const router = useRouter();
   const flags = view.flags ?? [];
   const form = useBuildApprovalForm(buildId, flags, () => {
     void router.invalidate();
   });
+  const removal = useBuildDelete(buildId);
+  const busy = form.submitting || removal.deleting;
   return (
     <div className="flex flex-col gap-3">
       {view.error && <p className="text-sm text-destructive">{view.error}</p>}
@@ -107,25 +149,14 @@ function AwaitingApprovalForm({ buildId, view }: { buildId: string; view: BuildA
           form.setComment(event.target.value);
         }}
       />
-      <div className="flex gap-2">
-        <Button
-          disabled={form.submitting}
-          onClick={() => {
-            form.submit('approved');
-          }}
-        >
-          승인
-        </Button>
-        <Button
-          variant="outline"
-          disabled={form.submitting}
-          onClick={() => {
-            form.submit('rejected');
-          }}
-        >
-          반려
-        </Button>
-      </div>
+      <DecisionButtons
+        busy={busy}
+        canRejectAndDelete={form.comment.trim() !== ''}
+        onDecide={form.submit}
+        onRejectAndDelete={() => {
+          form.rejectAndDelete(removal.remove);
+        }}
+      />
       <FormMessage message={form.message} />
     </div>
   );

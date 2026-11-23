@@ -15,6 +15,7 @@ import type {
   TrapRequest,
 } from '@/features/interview/types/interview';
 import {
+  taskApiDelete,
   taskApiGet,
   taskApiPatchJson,
   taskApiPostJson,
@@ -30,6 +31,10 @@ type Revised<T> = T & { revision: number };
 
 export function listInterviews(company: string, signal?: AbortSignal): Promise<InterviewSummary[]> {
   return taskApiGet<InterviewSummary[]>(`/interviews?${new URLSearchParams({ company }).toString()}`, signal);
+}
+
+export function deleteInterview(interviewId: string): Promise<void> {
+  return taskApiDelete(interviewPath(interviewId));
 }
 
 export function startInterview(postingId: string): Promise<Interview> {
