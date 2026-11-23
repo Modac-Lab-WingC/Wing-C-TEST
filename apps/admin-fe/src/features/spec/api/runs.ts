@@ -14,6 +14,7 @@ import { postingName } from '@/features/spec/utils/posting-name';
 import {
   isTaskApiNotFound,
   isTaskApiUnauthorized,
+  taskApiDelete,
   taskApiGet,
   taskApiPostForm,
   taskApiPostJson,
@@ -63,6 +64,14 @@ export function approveRun(runId: string, decision: ApprovalDecision): Promise<R
   return taskApiPostJson<RunAccepted>(runPath(runId, '/approve'), decision);
 }
 
+export function deleteRun(runId: string): Promise<void> {
+  return taskApiDelete(runPath(runId));
+}
+
+export function resumeRun(runId: string): Promise<RunAccepted> {
+  return taskApiPostJson<RunAccepted>(runPath(runId, '/resume'), {});
+}
+
 async function postingNameOf(postingId: string): Promise<string> {
   try {
     const name = postingName(await getPosting(postingId));
@@ -102,7 +111,7 @@ export async function labelRuns(runs: RunListItem[]): Promise<RecentRunRow[]> {
 
 export async function getRecentRuns(company?: string): Promise<RecentRuns> {
   const rows = await labelRuns(await getRunItems(company));
-  return { rows, checkedAt: Date.now() };
+  return { rows };
 }
 
 export interface NewRunInput {

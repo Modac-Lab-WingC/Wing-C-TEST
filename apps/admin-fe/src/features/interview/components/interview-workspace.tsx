@@ -5,6 +5,7 @@ import { ApprovalPanel } from '@/features/interview/components/approval-panel';
 import { ApprovedPanel } from '@/features/interview/components/approved-panel';
 import { ChatStep } from '@/features/interview/components/chat-step';
 import { CompetenciesStep } from '@/features/interview/components/competencies-step';
+import { DeleteInterviewButton } from '@/features/interview/components/delete-interview-button';
 import { DiscardButton } from '@/features/interview/components/discard-button';
 import { GenerationStage } from '@/features/interview/components/generation-stage';
 import { IncidentReviewStep } from '@/features/interview/components/incident-review-step';
@@ -129,7 +130,13 @@ function StageSection({ controller, renderTask }: StageProps) {
   );
 }
 
-export function InterviewWorkspace({ initial, renderTask }: { initial: Interview; renderTask: RenderTask }) {
+interface InterviewWorkspaceProps {
+  initial: Interview;
+  renderTask: RenderTask;
+  onDeleted: () => void;
+}
+
+export function InterviewWorkspace({ initial, renderTask, onDeleted }: InterviewWorkspaceProps) {
   const controller = useInterview(initial);
   const { interview } = controller;
   return (
@@ -149,7 +156,12 @@ export function InterviewWorkspace({ initial, renderTask }: { initial: Interview
             <span className="font-mono">{interview.interview_id}</span>
           </>
         }
-        actions={<DiscardButton controller={controller} />}
+        actions={
+          <>
+            <DiscardButton controller={controller} />
+            <DeleteInterviewButton controller={controller} onDeleted={onDeleted} />
+          </>
+        }
       />
       <InterviewStepper interview={interview} />
       <InterviewStatus controller={controller} />

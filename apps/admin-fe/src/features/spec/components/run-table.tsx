@@ -1,33 +1,30 @@
-import { Badge } from '@wing/ui/components/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { Link } from '@tanstack/react-router';
 
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
-import type { RecentRunRow, RunListItem } from '@/features/spec/types/spec';
+import type { RecentRunRow, RunStatus } from '@/features/spec/types/spec';
 import { withoutCompany } from '@/features/spec/utils/posting-name';
+import { nodeLabel } from '@/features/spec/utils/run-pipeline';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 import { CompanyLink } from '@/shared/ui/company-link';
 import { formatKst } from '@/shared/utils/format-kst';
 
-const STALE_RUNNING_MS = 1_800_000;
-
 const FULL_COLUMN_COUNT = 6;
 
-function isStale(run: RunListItem, checkedAt: number): boolean {
-  if (run.status !== 'running' || !run.updated_at) {
-    return false;
-  }
-  return checkedAt - Date.parse(run.updated_at) > STALE_RUNNING_MS;
-}
+const NODE_SUFFIX: Partial<Record<RunStatus, string>> = {
+  running: '진행 중',
+  interrupted: '에서 중단',
+  failed: '에서 멈춤',
+};
 
 interface RunTableProps {
   rows: RecentRunRow[];
-  checkedAt: number;
   hideCompany?: boolean;
 }
 
-function RunTableRow({ row, checkedAt, hideCompany }: { row: RecentRunRow; checkedAt: number; hideCompany: boolean }) {
+function RunTableRow({ row, hideCompany }: { row: RecentRunRow; hideCompany: boolean }) {
   const { run } = row;
+  const nodeSuffix = NODE_SUFFIX[run.status];
   return (
     <TableRow className="relative has-[a:focus-visible]:bg-muted/60">
       <TableCell className="max-w-52 sm:max-w-96">
@@ -39,8 +36,10 @@ function RunTableRow({ row, checkedAt, hideCompany }: { row: RecentRunRow; check
         >
           {withoutCompany(row.postingLabel, run.company)}
         </Link>
-        {run.status === 'running' && run.current_node && (
-          <span className="text-xs text-muted-foreground">{run.current_node} 진행 중</span>
+        {nodeSuffix !== undefined && run.current_node && (
+          <span className="text-xs text-muted-foreground">
+            {nodeLabel(run.current_node)} {nodeSuffix}
+          </span>
         )}
       </TableCell>
       {!hideCompany && (
@@ -56,10 +55,7 @@ function RunTableRow({ row, checkedAt, hideCompany }: { row: RecentRunRow; check
         <CareerLevelBadge info={run} />
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-1.5">
-          <RunStatusBadge status={run.status} />
-          {isStale(run, checkedAt) && <Badge variant="destructive">멈춤 의심</Badge>}
-        </div>
+        <RunStatusBadge status={run.status} />
       </TableCell>
       <TableCell className="hidden text-muted-foreground tabular-nums lg:table-cell">
         {run.revision ? `${String(run.revision)}판` : '–'}
@@ -71,7 +67,7 @@ function RunTableRow({ row, checkedAt, hideCompany }: { row: RecentRunRow; check
   );
 }
 
-export function RunTable({ rows, checkedAt, hideCompany = false }: RunTableProps) {
+export function RunTable({ rows, hideCompany = false }: RunTableProps) {
   const columnCount = hideCompany ? FULL_COLUMN_COUNT - 1 : FULL_COLUMN_COUNT;
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
@@ -95,7 +91,7 @@ export function RunTable({ rows, checkedAt, hideCompany = false }: RunTableProps
             </TableRow>
           )}
           {rows.map((row) => (
-            <RunTableRow key={row.run.run_id} row={row} checkedAt={checkedAt} hideCompany={hideCompany} />
+            <RunTableRow key={row.run.run_id} row={row} hideCompany={hideCompany} />
           ))}
         </TableBody>
       </Table>

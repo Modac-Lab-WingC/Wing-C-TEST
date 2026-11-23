@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 
 import { getInterview } from '@/features/interview/api/interviews';
 import { InterviewWorkspace } from '@/features/interview/components/interview-workspace';
@@ -30,11 +30,16 @@ export const Route = createFileRoute('/companies/$companyId/interviews/$intervie
 
 function RouteComponent() {
   const { interview, loadedAt } = Route.useLoaderData();
+  const { companyId } = Route.useParams();
+  const navigate = useNavigate();
   return (
     <Page>
       <InterviewWorkspace
         key={`${interview.interview_id}:${String(loadedAt)}`}
         initial={interview}
+        onDeleted={() => {
+          void navigate({ to: '/companies/$companyId', params: { companyId }, search: { tab: 'interviews' } });
+        }}
         renderTask={(task) =>
           task.task_kind === 'feature' ? <FeatureTask task={task} /> : <IncidentTask task={task} />
         }
