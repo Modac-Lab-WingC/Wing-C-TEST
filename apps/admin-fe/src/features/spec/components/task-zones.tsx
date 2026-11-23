@@ -1,11 +1,10 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { cn } from '@wing/ui/lib/utils';
 import { Eye, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { KeptTabsContent } from '@/shared/ui/kept-tabs-content';
 import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
-
-const KEEP_MOUNTED = 'data-[state=inactive]:hidden';
 
 export function VisibleZone({ children }: { children: ReactNode }) {
   return <section className="flex flex-col gap-4 rounded-lg border p-4">{children}</section>;
@@ -39,9 +38,9 @@ export function TaskZoneTabs({ zones }: { zones: TaskZone[] }) {
         ))}
       </TabsList>
       {zones.map((zone) => (
-        <TabsContent key={zone.value} value={zone.value} forceMount className={KEEP_MOUNTED}>
+        <KeptTabsContent key={zone.value} value={zone.value}>
           {zone.content}
-        </TabsContent>
+        </KeptTabsContent>
       ))}
     </Tabs>
   );

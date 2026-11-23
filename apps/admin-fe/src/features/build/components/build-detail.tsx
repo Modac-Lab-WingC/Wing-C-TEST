@@ -32,9 +32,10 @@ interface BuildTabsProps {
 function BuildTabs({ page, build, tab, onTabChange: setTab }: BuildTabsProps) {
   const flags = build.review_flags ?? [];
   const showFlagsTab = build.status !== 'review';
+  const shownTab = !showFlagsTab && tab === 'flags' ? 'verify' : tab;
   return (
     <Tabs
-      value={tab}
+      value={shownTab}
       onValueChange={(value) => {
         if (isBuildTab(value)) {
           setTab(value);
@@ -67,7 +68,7 @@ function BuildTabs({ page, build, tab, onTabChange: setTab }: BuildTabsProps) {
         </TabsContent>
       )}
       <TabsContent value="problem">
-        <ProblemSection buildId={build.build_id} status={build.status} open={tab === 'problem'} />
+        <ProblemSection buildId={build.build_id} status={build.status} open={shownTab === 'problem'} />
       </TabsContent>
       <TabsContent value="artifacts">
         <ArtifactsSection artifacts={page.artifacts} />
