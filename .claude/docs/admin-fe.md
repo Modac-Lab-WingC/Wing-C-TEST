@@ -63,7 +63,7 @@ breadcrumb 는 라우트 `staticData.breadcrumb`(`(params) => Crumb[]`, `shared/
 탭 화면은 탭 내용을 그려 둔다(`shared/ui/kept-tabs-content.tsx` 의 `KeptTabsContent` = `forceMount` + 숨김). 처음 열 때 불러오는 탭은 `useOpenedTabs`(`shared/hooks/use-opened-tabs.ts`)로
 연 적 있는 탭만 그린다 — `/specs`(목록 검색·새 명세 입력이 탭을 오가도 남음), 회사 상세의 사례·인터뷰(탭을 오가도 다시 부르지 않음).
 새로 고침(F5) 첫 화면은 `index.html` 의 정적 뼈대(`#app-boot`, `src/styles/global.css`)가 `#root` 가 찰 때까지 보인다(CSS `:has` 로 숨김).
-공용 부품: 목록 페이지 `usePagination`·`ListPagination`, 회사 고르기 `CompanySelect`, 접고 펴기 `Disclosure`(shadcn `Collapsible`), 선택 `NativeSelect`(shadcn `native-select`), 버튼 묶음 `ChoiceButtons`(`ToggleGroup`), 안내 `Notice`(`Alert`), 구역 `PageSection`(`Card`).
+공용 부품: 목록 페이지 `usePagination`·`ListPagination`, 검색 `SearchInput`·`matchesQuery`(빈칸 무시·대소문자 무시 포함 검색), 회사 고르기 `CompanySelect`("회사 정보 없음"은 `company_id` 가 null·빈 문자열인 항목 — `companyFilterValue` 로 고르기·거르기가 같은 값을 쓴다), 접고 펴기 `Disclosure`(shadcn `Collapsible`), 선택 `NativeSelect`(shadcn `native-select`), 버튼 묶음 `ChoiceButtons`(`ToggleGroup`), 안내 `Notice`(`Alert`), 구역 `PageSection`(`Card`).
 
 Task API 화면의 라우트 `errorComponent` 는 `shared/ui/task-api-load-error.tsx`(`TaskApiLoadError`, 메시지 + 다시 시도)다.
 
