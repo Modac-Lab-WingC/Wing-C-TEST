@@ -8,6 +8,7 @@ import type {
   SortState,
 } from '@/features/report/types/candidate-list';
 import type { CandidateSummary, SummaryScore } from '@/features/report/types/report';
+import { matchesQuery } from '@/shared/utils/matches-query';
 
 const CRITERION_SORT_PREFIX = 'criterion:';
 
@@ -31,13 +32,8 @@ function hasHeldScore(summary: CandidateSummary): boolean {
   return [...summary.resultScores, ...summary.processScores].some((score) => score.score === null);
 }
 
-function matchesQuery(summary: CandidateSummary, query: string): boolean {
-  if (query === '') {
-    return true;
-  }
-  return [summary.displayId, summary.candidateId, summary.sessionId, summary.jobTitle, summary.taskTitle].some((text) =>
-    text.toLowerCase().includes(query),
-  );
+function searchFieldsOf(summary: CandidateSummary) {
+  return [summary.displayId, summary.candidateId, summary.sessionId, summary.jobTitle, summary.taskTitle];
 }
 
 function meetsCriterionMinimum(summary: CandidateSummary, filters: ListFilters): boolean {
@@ -50,10 +46,9 @@ function meetsCriterionMinimum(summary: CandidateSummary, filters: ListFilters):
 }
 
 export function filterSummaries(summaries: CandidateSummary[], filters: ListFilters): CandidateSummary[] {
-  const query = filters.query.trim().toLowerCase();
   return summaries.filter(
     (summary) =>
-      matchesQuery(summary, query) &&
+      matchesQuery(searchFieldsOf(summary), filters.query) &&
       (filters.status === 'all' || summary.status === filters.status) &&
       meetsCriterionMinimum(summary, filters) &&
       (!filters.onlyHeld || hasHeldScore(summary)),
