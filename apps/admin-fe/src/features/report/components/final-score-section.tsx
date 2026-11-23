@@ -57,7 +57,7 @@ export function FinalScoreSection({ report }: { report: CandidateReport }) {
     : 'AI 초안 · 아직 확정 전';
   return (
     <ReportSection title="최종 점수" source={source}>
-      <div className="mb-3 flex flex-wrap gap-3">
+      <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <ScoreCard title="결과 점수" value={totalText(report.resultEvaluation?.score)} note="테스트 케이스 통과율" />
         <ScoreCard
           title={confirmation ? '과정 총점 (확정)' : '과정 총점 (AI 초안)'}

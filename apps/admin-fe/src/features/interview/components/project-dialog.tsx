@@ -13,6 +13,7 @@ import { useState } from 'react';
 
 import { sendProject } from '@/features/interview/api/interviews';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
+import { Notice } from '@/shared/ui/notice';
 
 const PROJECT_MAX = 20000;
 const PROJECT_PLACEHOLDER = '[개요]\n…\n[기능 명세]\n…\n[데이터 모델]\n…\n[알려진 문제]\n…';
@@ -49,9 +50,9 @@ export function ProjectDialog({ controller }: { controller: InterviewController 
           </DialogDescription>
         </DialogHeader>
         {talked && (
-          <p className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
-            사례 대화를 처음부터 다시 합니다. 지금까지 나눈 사례 대화는 이어지지 않습니다.
-          </p>
+          <Notice tone="risk" title="사례 대화를 처음부터 다시 합니다">
+            지금까지 나눈 사례 대화는 이어지지 않습니다.
+          </Notice>
         )}
         <Textarea
           rows={12}

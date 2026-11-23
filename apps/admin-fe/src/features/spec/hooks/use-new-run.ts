@@ -14,10 +14,10 @@ import { messageOf } from '@/shared/utils/error-message';
 
 const FALLBACK_ERROR = '실행을 시작하지 못했습니다.';
 const TEXT_RESUME_NAME = 'resume.txt';
-const CAREER_REQUIRED_MESSAGE = '이 공고는 신입·경력이 아직 정해지지 않았습니다. STEP 1 에서 고른 뒤 다시 보내세요.';
-const CAREER_CONFLICT_HINT = '바꾸려면 STEP 1 의 고른 공고에서 신입·경력을 바꾸세요.';
-const TASK_REQUIRED_MESSAGE = '이 공고에 승인된 문제가 여럿입니다. STEP 1 에서 문제를 고른 뒤 다시 보내세요.';
-const TASK_CHANGED_HINT = 'STEP 1 의 문제 목록에서 다시 고르세요.';
+const CAREER_REQUIRED_MESSAGE = '이 공고는 신입·경력이 아직 정해지지 않았습니다. ① 공고에서 고른 뒤 다시 보내세요.';
+const CAREER_CONFLICT_HINT = '바꾸려면 ① 공고의 고른 공고에서 신입·경력을 바꾸세요.';
+const TASK_REQUIRED_MESSAGE = '이 공고에 승인된 문제가 여럿입니다. ① 공고에서 문제를 고른 뒤 다시 보내세요.';
+const TASK_CHANGED_HINT = '① 공고의 문제 목록에서 다시 고르세요.';
 
 export type PostingMode = 'register' | 'search';
 
@@ -73,13 +73,13 @@ interface RunInputs {
 
 function runProblem({ postingId, mode, career, task, file }: RunInputs): string | null {
   if (postingId === null) {
-    return mode === 'register' ? 'STEP 1 에서 공고를 확정하세요.' : 'STEP 1 에서 공고를 찾아 고르세요.';
+    return mode === 'register' ? '① 공고에서 공고를 확정하세요.' : '① 공고에서 공고를 찾아 고르세요.';
   }
   if (career.needed && career.level === null) {
-    return 'STEP 1 에서 신입·경력을 고르세요.';
+    return '① 공고에서 신입·경력을 고르세요.';
   }
   if (task.needed && task.commonId === null) {
-    return 'STEP 1 에서 문제를 고르세요.';
+    return '① 공고에서 문제를 고르세요.';
   }
   return typeof file === 'string' ? file : null;
 }

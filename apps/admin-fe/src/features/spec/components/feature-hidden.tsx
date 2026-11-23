@@ -10,6 +10,7 @@ import type { TaskItem } from '@/features/spec/types/spec';
 import { type AnalysisFlag, analysisFlags } from '@/features/spec/utils/analysis-flags';
 import { leaksAnchor, refAnchor } from '@/features/spec/utils/spec-anchors';
 import type { TaskContext } from '@/features/spec/utils/task-refs';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 interface HiddenProps {
   task: TaskItem;
@@ -87,39 +88,48 @@ function DebugCauses({ task, context }: Omit<HiddenProps, 'expanded'>) {
   );
 }
 
-function HiddenGrading({ task, context, expanded }: HiddenProps) {
-  const anchorOf = (artifactId: string) => refAnchor(task.task_id, artifactId);
-  const hasTraps = (task.traps ?? []).length + (task.acceptance_hidden ?? []).length > 0;
+function hiddenNote(context: TaskContext): string {
+  return context.analysis ? '공식 요구·진행자 답·채점 정보' : '진행자 답·채점 정보';
+}
+
+export function HiddenAnswersZone({ task, context }: Omit<HiddenProps, 'expanded'>) {
   return (
-    <>
-      {hasTraps && (
-        <SubBlock title="함정 · 채점" note="함정마다 채점 기준·통과로 인정하는 설계·단서를 모았습니다">
-          <TrapCards task={task} context={context} />
-        </SubBlock>
-      )}
-      <SubBlock title="자료 — 역할·본문">
-        <TaskArtifactList artifacts={task.artifacts ?? []} expanded={expanded} anchorOf={anchorOf} />
-        {task.debug_stage && (
-          <TaskArtifactList artifacts={task.debug_stage.artifacts ?? []} expanded={expanded} anchorOf={anchorOf} />
-        )}
-        <DebugCauses task={task} context={context} />
-      </SubBlock>
-      {context.analysis && task.scenario && (
-        <details key={String(expanded)} open={expanded} className="text-sm">
-          <summary className="cursor-pointer font-medium">원래 상황 글 (원래 판 README)</summary>
-          <Prose className="mt-2">{task.scenario}</Prose>
-        </details>
-      )}
-      <AnchorsBlock anchors={task.behavioral_anchors} />
-    </>
+    <HiddenZone note={hiddenNote(context)}>
+      <HiddenRequirements task={task} context={context} />
+    </HiddenZone>
   );
 }
 
-export function FeatureHidden({ task, context, expanded }: HiddenProps) {
+export function HiddenGradingZone({ task, context }: Omit<HiddenProps, 'expanded'>) {
+  const hasTraps = (task.traps ?? []).length + (task.acceptance_hidden ?? []).length > 0;
   return (
-    <HiddenZone note={context.analysis ? '공식 요구·진행자 답·채점 정보' : '진행자 답·채점 정보'}>
-      <HiddenRequirements task={task} context={context} />
-      <HiddenGrading task={task} context={context} expanded={expanded} />
+    <HiddenZone note="함정마다 채점 기준·통과로 인정하는 설계·단서">
+      {hasTraps ? <TrapCards task={task} context={context} /> : <Prose>함정이 없습니다.</Prose>}
+      <AnchorsBlock anchors={task.behavioral_anchors} />
+    </HiddenZone>
+  );
+}
+
+export function HiddenMaterialsZone({ task, context, expanded }: HiddenProps) {
+  const anchorOf = (artifactId: string) => refAnchor(task.task_id, artifactId);
+  return (
+    <HiddenZone note="자료 역할·본문과 증상의 원인">
+      <TaskArtifactList artifacts={task.artifacts ?? []} expanded={expanded} anchorOf={anchorOf} />
+      {task.debug_stage && (
+        <TaskArtifactList artifacts={task.debug_stage.artifacts ?? []} expanded={expanded} anchorOf={anchorOf} />
+      )}
+      <DebugCauses task={task} context={context} />
+      {context.analysis && task.scenario && (
+        <Disclosure
+          key={String(expanded)}
+          defaultOpen={expanded}
+          className="text-sm"
+          summaryClassName="font-medium"
+          summary="원래 상황 글 (원래 판 README)"
+        >
+          <Prose className="mt-2">{task.scenario}</Prose>
+        </Disclosure>
+      )}
     </HiddenZone>
   );
 }

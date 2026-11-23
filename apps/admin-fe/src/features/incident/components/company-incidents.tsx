@@ -5,17 +5,24 @@ import { useState } from 'react';
 import { listIncidents } from '@/features/incident/api/incidents';
 import { IncidentListTable } from '@/features/incident/components/incident-list-table';
 import { INCIDENT_STATUSES, INCIDENT_STATUS_LABEL } from '@/features/incident/constants/incident-fields';
-import type { IncidentList, IncidentStatus } from '@/features/incident/types/incident';
+import type { IncidentList, IncidentSummary, IncidentStatus } from '@/features/incident/types/incident';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
-import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { Placeholder } from '@/shared/ui/page-section';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 type StatusFilter = 'all' | IncidentStatus;
 
-const STATUS_CHOICES: ReadonlyArray<{ value: StatusFilter; label: string }> = [
-  { value: 'all', label: '전체' },
-  ...INCIDENT_STATUSES.map((status) => ({ value: status, label: INCIDENT_STATUS_LABEL[status] })),
-];
+function statusChoices(items: IncidentSummary[]): Array<{ value: StatusFilter; label: string }> {
+  return [
+    { value: 'all', label: `전체 ${String(items.length)}` },
+    ...INCIDENT_STATUSES.map((status) => ({
+      value: status,
+      label: `${INCIDENT_STATUS_LABEL[status]} ${String(items.filter((item) => item.status === status).length)}`,
+    })),
+  ];
+}
 
 function IncidentBody({ companyId, list }: { companyId: string; list: IncidentList }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -27,11 +34,18 @@ function IncidentBody({ companyId, list }: { companyId: string; list: IncidentLi
   const items = filter === 'all' ? list.items : list.items.filter((item) => item.status === filter);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <ChoiceButtons<StatusFilter> label="상태" choices={STATUS_CHOICES} value={filter} onChange={setFilter} />
-        <span className="text-xs text-muted-foreground">
-          {items.length} / {list.items.length}
-        </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <ChoiceButtons<StatusFilter>
+          label="상태"
+          choices={statusChoices(list.items)}
+          value={filter}
+          onChange={setFilter}
+        />
+        <Button asChild size="sm" className="ml-auto">
+          <Link to="/companies/$companyId/incidents/new" params={{ companyId }}>
+            새 사례 등록
+          </Link>
+        </Button>
       </div>
       <IncidentListTable companyId={companyId} items={items} />
     </>
@@ -40,27 +54,19 @@ function IncidentBody({ companyId, list }: { companyId: string; list: IncidentLi
 
 export function CompanyIncidents({ companyId }: { companyId: string }) {
   const incidents = useAsyncResource(`incidents:${companyId}`, () => listIncidents(companyId));
-  const pending = incidents.data?.kind === 'ok' ? incidents.data.items.filter((i) => i.status === 'pending').length : 0;
   return (
-    <PageSection
-      id="company-incidents"
-      title="회사 결정적 사건 (회사 사례)"
-      aside={pending > 0 ? `검토 대기 ${String(pending)}건` : undefined}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
-          공유 승인된 사례는 이 회사의 새 공고 과제에만 쓰입니다. 로그인이 없어 회사 구분은 화면에서 고른 회사 기준이며
-          보안 칸막이가 아닙니다.
-        </span>
-        <Button asChild size="sm">
-          <Link to="/companies/$companyId/incidents/new" params={{ companyId }}>
-            새 사례 등록
-          </Link>
-        </Button>
-      </div>
-      {incidents.error !== null && <p className="text-sm text-destructive">{incidents.error}</p>}
-      {incidents.loading && <Placeholder>불러오는 중…</Placeholder>}
+    <div className="flex flex-col gap-3">
+      {incidents.error !== null && (
+        <Notice tone="risk" title="회사 사례를 불러오지 못했습니다">
+          {incidents.error}
+        </Notice>
+      )}
+      {incidents.loading && <LoadingBlock label="회사 사례를 불러오는 중" />}
       {incidents.data !== null && <IncidentBody companyId={companyId} list={incidents.data} />}
-    </PageSection>
+      <p className="text-sm text-muted-foreground">
+        공유 승인된 사례는 이 회사의 새 공고 과제에만 쓰입니다. 로그인이 없어 회사 구분은 화면에서 고른 회사 기준이며
+        보안 칸막이가 아닙니다.
+      </p>
+    </div>
   );
 }

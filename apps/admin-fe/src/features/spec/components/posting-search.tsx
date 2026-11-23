@@ -1,3 +1,4 @@
+import { Checkbox } from '@wing/ui/components/checkbox';
 import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
 import { cn } from '@wing/ui/lib/utils';
@@ -12,6 +13,8 @@ import { postingName, withoutCompany } from '@/features/spec/utils/posting-name'
 import type { CareerLevelInfo } from '@/shared/types/career-level';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
 import { Placeholder } from '@/shared/ui/page-section';
+import { LoadingBlock } from '@/shared/ui/loading-block';
+import { Notice } from '@/shared/ui/notice';
 
 function hitSource(hit: PostingHit): string {
   if (hit.source === 'provisional') {
@@ -86,19 +89,25 @@ function SearchStatus({
   scoped: boolean;
 }) {
   if (error !== null) {
-    return <p className="text-sm text-destructive">{error}</p>;
+    return (
+      <Notice tone="risk" title="공고를 찾지 못했습니다">
+        {error}
+      </Notice>
+    );
   }
   if (loading || hits === null) {
-    return <Placeholder>찾는 중…</Placeholder>;
+    return <LoadingBlock label="공고를 찾는 중" rows={2} />;
   }
   if (hits.length === 0) {
     return <Placeholder>찾은 공고가 없습니다.</Placeholder>;
   }
   if (scoped) {
-    return <Placeholder>이 회사 공고 {hits.length}건</Placeholder>;
+    return <p className="text-sm text-muted-foreground">이 회사 공고 {hits.length}건</p>;
   }
   return hits.length === POSTING_SEARCH_LIMIT ? (
-    <Placeholder>앞의 {POSTING_SEARCH_LIMIT}건만 보입니다. 검색어를 더 넣어 좁히세요.</Placeholder>
+    <p className="text-sm text-muted-foreground">
+      앞의 {POSTING_SEARCH_LIMIT}건만 보입니다. 검색어를 더 넣어 좁히세요.
+    </p>
   ) : null;
 }
 
@@ -127,11 +136,10 @@ export function PostingSearch({ picked, onPick, onCareerSaved, onCompanySaved, c
         />
         {!scoped && (
           <label className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={search.pilotOnly}
-              onChange={(event) => {
-                search.setPilotOnly(event.target.checked);
+              onCheckedChange={(checked) => {
+                search.setPilotOnly(checked === true);
               }}
             />
             시범 공고만

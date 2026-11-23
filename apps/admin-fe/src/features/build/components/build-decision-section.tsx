@@ -11,7 +11,7 @@ export function BuildDecisionSection({ build }: { build: BuildDetail }) {
       <PageSection
         id={BUILD_SECTION_IDS.decision}
         title="승인"
-        aside="시작 코드·테스트·이미지를 쓸지 정합니다 — 표시마다 판단한 뒤 승인 또는 반려"
+        aside="검토 표시마다 판단한 뒤 승인하거나 반려합니다. 결과 요약과 테스트를 보면서 정하세요."
       >
         <BuildApprovalForm buildId={build.build_id} />
       </PageSection>

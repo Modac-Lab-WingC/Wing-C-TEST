@@ -8,6 +8,7 @@ import type { SlotAssignment, TaskItem, TaskSpec } from '@/features/spec/types/s
 import { claimAnchor, slotAnchor } from '@/features/spec/utils/spec-anchors';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 import { ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 const NOT_YET = '명세 초안이 나오면 보입니다.';
 
@@ -50,10 +51,9 @@ function SlotCard({ slot, claimId }: { slot: TaskItem; claimId: string | undefin
       <span className="text-xs text-muted-foreground">{slotSummary(slot)}</span>
       {claimId && <Badge variant="secondary">이 지원자 배정: {claimId}</Badge>}
       {slot.scenario && (
-        <details>
-          <summary className="cursor-pointer text-xs text-muted-foreground">상황 보기</summary>
+        <Disclosure summaryClassName="text-xs text-muted-foreground" summary="상황 보기">
           <p className="mt-1 whitespace-pre-wrap">{slot.scenario}</p>
-        </details>
+        </Disclosure>
       )}
     </div>
   );
@@ -115,7 +115,7 @@ function ClaimCard({ assignment }: { assignment: SlotAssignment }) {
           <Placeholder>면접 질문 없음</Placeholder>
         )}
         {(assignment.review_flags ?? []).map((flag) => (
-          <span key={flag} className="text-xs text-destructive">
+          <span key={flag} className="text-sm text-destructive">
             {flag}
           </span>
         ))}

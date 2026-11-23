@@ -6,6 +6,7 @@ import { reviseInterview } from '@/features/interview/api/interviews';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import type { RevisionRequest } from '@/features/interview/types/interview';
 import { LabeledField, NativeSelect } from '@/shared/ui/form-parts';
+import { Disclosure } from '@/shared/ui/disclosure';
 
 type ReviseTarget = RevisionRequest['target'];
 type BackTarget = Exclude<ReviseTarget, 'questions'>;
@@ -45,8 +46,11 @@ export function RevisePanel({ controller }: { controller: InterviewController })
     );
   };
   return (
-    <details className="rounded-lg border p-3">
-      <summary className="cursor-pointer text-sm font-medium">과제 고치기 · 앞 단계로 돌아가기</summary>
+    <Disclosure
+      className="rounded-lg border p-3"
+      summaryClassName="text-sm font-medium"
+      summary="과제 고치기 · 앞 단계로 돌아가기"
+    >
       <div className="mt-3 flex flex-col gap-3">
         <LabeledField label="어떻게">
           <NativeSelect
@@ -94,6 +98,6 @@ export function RevisePanel({ controller }: { controller: InterviewController })
           </Button>
         </div>
       </div>
-    </details>
+    </Disclosure>
   );
 }

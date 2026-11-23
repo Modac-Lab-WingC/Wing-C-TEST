@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@wing/ui/components/table';
 import { cn } from '@wing/ui/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -7,7 +8,7 @@ import type { Fact, TaskClarification } from '@/features/spec/types/spec';
 import { refAnchor } from '@/features/spec/utils/spec-anchors';
 import { ROW_ANCHOR_CLASS } from '@/shared/utils/scroll-to-anchor';
 
-const CELL = 'px-3 py-2 align-top';
+const CELL = 'align-top whitespace-normal';
 const HEADS = [
   { label: '주제', width: 'w-[22%]' },
   { label: '여는 조건', width: 'w-[26%]' },
@@ -18,18 +19,18 @@ const HEADS = [
 function AnswerTable({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-lg border bg-background">
-      <table className="w-full table-fixed text-sm">
-        <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
+      <Table className="table-fixed">
+        <TableHeader className="bg-muted/40">
+          <TableRow>
             {HEADS.map((head) => (
-              <th key={head.label} className={cn('px-3 py-2 font-medium', head.width)}>
+              <TableHead key={head.label} className={cn(head.width)}>
                 {head.label}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{children}</TableBody>
+      </Table>
     </div>
   );
 }
@@ -44,7 +45,7 @@ interface TopicCellProps {
 
 function TopicCell({ id, topic, arrow, links, context }: TopicCellProps) {
   return (
-    <td className={cn(CELL, 'break-words')}>
+    <TableCell className={cn(CELL, 'break-words whitespace-normal')}>
       <div className="flex flex-wrap items-center gap-1">
         <span className="font-mono text-xs text-muted-foreground">{id}</span>
         <b className="font-semibold">{topic}</b>
@@ -55,7 +56,7 @@ function TopicCell({ id, topic, arrow, links, context }: TopicCellProps) {
           {arrow} <RefList ids={links} context={context} />
         </div>
       )}
-    </td>
+    </TableCell>
   );
 }
 
@@ -63,16 +64,14 @@ export function FactsTable({ facts, context }: { facts: Fact[]; context: TaskCon
   return (
     <AnswerTable>
       {facts.map((fact) => (
-        <tr
-          key={fact.fact_id}
-          id={refAnchor(context.taskId, fact.fact_id)}
-          className={cn('border-b last:border-b-0', ROW_ANCHOR_CLASS)}
-        >
+        <TableRow key={fact.fact_id} id={refAnchor(context.taskId, fact.fact_id)} className={cn(ROW_ANCHOR_CLASS)}>
           <TopicCell id={fact.fact_id} topic={fact.topic} arrow="드러내는 요구" links={fact.covers} context={context} />
-          <td className={CELL}>{fact.ask_when}</td>
-          <td className={CELL}>{fact.answer}</td>
-          <td className={cn(CELL, 'text-muted-foreground')}>{fact.answer_hint ?? '없음'}</td>
-        </tr>
+          <TableCell className={CELL}>{fact.ask_when}</TableCell>
+          <TableCell className={CELL}>{fact.answer}</TableCell>
+          <TableCell className={cn(CELL, 'whitespace-normal text-muted-foreground')}>
+            {fact.answer_hint ?? '없음'}
+          </TableCell>
+        </TableRow>
       ))}
     </AnswerTable>
   );
@@ -90,10 +89,10 @@ export function ClarificationsTable({ items, context }: { items: TaskClarificati
   return (
     <AnswerTable>
       {items.map((item) => (
-        <tr
+        <TableRow
           key={item.clarification_id}
           id={refAnchor(context.taskId, item.clarification_id)}
-          className={cn('border-b last:border-b-0', ROW_ANCHOR_CLASS)}
+          className={cn(ROW_ANCHOR_CLASS)}
         >
           <TopicCell
             id={item.clarification_id}
@@ -102,10 +101,12 @@ export function ClarificationsTable({ items, context }: { items: TaskClarificati
             links={item.reveals ?? []}
             context={context}
           />
-          <td className={CELL}>{item.answer_hint ? openCondition(item) : '— (늘 구체 답)'}</td>
-          <td className={CELL}>{item.answer}</td>
-          <td className={cn(CELL, 'text-muted-foreground')}>{item.answer_hint ?? '—'}</td>
-        </tr>
+          <TableCell className={CELL}>{item.answer_hint ? openCondition(item) : '— (늘 구체 답)'}</TableCell>
+          <TableCell className={CELL}>{item.answer}</TableCell>
+          <TableCell className={cn(CELL, 'whitespace-normal text-muted-foreground')}>
+            {item.answer_hint ?? '—'}
+          </TableCell>
+        </TableRow>
       ))}
     </AnswerTable>
   );

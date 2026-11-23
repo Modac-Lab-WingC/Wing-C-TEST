@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 
 import { refAnchor } from '@/features/spec/utils/spec-anchors';
 import { splitRefs, type TaskContext } from '@/features/spec/utils/task-refs';
-import { scrollToAnchor } from '@/shared/utils/scroll-to-anchor';
+import { revealAnchor } from '@/shared/utils/reveal-anchor';
 
 export function RefChip({ id, context }: { id: string; context: TaskContext }) {
   const text = context.refs[id];
@@ -15,7 +15,7 @@ export function RefChip({ id, context }: { id: string; context: TaskContext }) {
       type="button"
       title={text}
       onClick={() => {
-        scrollToAnchor(refAnchor(context.taskId, id));
+        revealAnchor(refAnchor(context.taskId, id));
       }}
       className="rounded-sm px-0.5 font-mono text-xs underline decoration-dotted underline-offset-2 hover:bg-muted"
     >

@@ -1,11 +1,15 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 
 import { getBuildPage } from '@/features/build/api/get-builds';
 import { BuildDetail } from '@/features/build/components/build-detail';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { RouteNotFound } from '@/shared/ui/route-not-found';
+import { Page } from '@/shared/ui/page';
 
 export const Route = createFileRoute('/builds/$buildId')({
+  staticData: {
+    breadcrumb: () => [{ label: '빌드', to: '/builds' }, { label: '빌드 상세' }],
+  },
   loader: ({ params }) => getBuildPage(params.buildId),
   component: RouteComponent,
   errorComponent: TaskApiLoadError,
@@ -17,11 +21,8 @@ function RouteComponent() {
     return <RouteNotFound />;
   }
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
-      <Link to="/builds" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 빌드 목록
-      </Link>
+    <Page>
       <BuildDetail key={page.loadedAt} page={page} />
-    </main>
+    </Page>
   );
 }

@@ -1,3 +1,4 @@
+import { RadioGroup, RadioGroupItem } from '@wing/ui/components/radio-group';
 import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
 import { Textarea } from '@wing/ui/components/textarea';
@@ -50,7 +51,17 @@ function DecisionChoice({
   onSelect: (value: DecisionStatus) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label="결정" className="grid gap-2 md:col-span-2 md:grid-cols-3">
+    <RadioGroup
+      aria-label="결정"
+      value={selected}
+      onValueChange={(value) => {
+        const next = DECISION_ORDER.find((status) => status === value);
+        if (next) {
+          onSelect(next);
+        }
+      }}
+      className="grid gap-2 @lg:col-span-2 @lg:grid-cols-3"
+    >
       {DECISION_ORDER.map((status) => (
         <label
           key={status}
@@ -60,26 +71,19 @@ function DecisionChoice({
           )}
         >
           <span className="flex items-center gap-2 font-medium">
-            <input
-              type="radio"
-              name="decision"
-              checked={status === selected}
-              onChange={() => {
-                onSelect(status);
-              }}
-            />
+            <RadioGroupItem value={status} />
             {DECISION_OPTIONS[status].label}
           </span>
           <span className="text-xs text-muted-foreground">{DECISION_OPTIONS[status].description}</span>
         </label>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 
 function ApprovalErrorNotice({ error }: { error: string | null | undefined }) {
   return error ? (
-    <div className="md:col-span-2">
+    <div className="@lg:col-span-2">
       <Notice tone="risk" title="직전 결정이 거부되었습니다">
         {error}
       </Notice>
@@ -90,7 +94,7 @@ function ApprovalErrorNotice({ error }: { error: string | null | undefined }) {
 function CommentField({ form }: { form: ApprovalForm }) {
   const { status, comment } = form.draft;
   return (
-    <LabeledField label={status === 'revise' ? '고칠 점 (필수)' : '메모'} className="md:col-span-2">
+    <LabeledField label={status === 'revise' ? '고칠 점 (필수)' : '메모'} className="@lg:col-span-2">
       <Textarea
         rows={3}
         maxLength={4000}
@@ -106,7 +110,7 @@ function CommentField({ form }: { form: ApprovalForm }) {
 
 function SubmitRow({ form }: { form: ApprovalForm }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+    <div className="flex flex-wrap items-center gap-3 @lg:col-span-2">
       <Button type="submit" disabled={form.submitting}>
         {form.submitting ? '보내는 중…' : DECISION_OPTIONS[form.draft.status].submit}
       </Button>
@@ -123,7 +127,7 @@ export function RunApprovalForm({ view, spec }: { view: RunView; spec: TaskSpec 
   const form = useRunApprovalForm(view.run_id);
   return (
     <form
-      className="grid gap-3 md:grid-cols-2"
+      className="grid gap-3 @lg:grid-cols-2"
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();

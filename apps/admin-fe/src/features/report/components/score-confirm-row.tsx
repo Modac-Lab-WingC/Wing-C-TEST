@@ -1,3 +1,6 @@
+import { Input } from '@wing/ui/components/input';
+import { Label } from '@wing/ui/components/label';
+import { NativeSelect, NativeSelectOption } from '@wing/ui/components/native-select';
 import { cn } from '@wing/ui/lib/utils';
 
 import { HELD_SCORE_LABEL, SCORE_OPTIONS } from '@/features/report/constants/report-labels';
@@ -7,8 +10,6 @@ import { formatPoints, weightedPoints } from '@/features/report/utils/process-to
 import { formatScore } from '@/features/report/utils/report-format';
 
 const HELD_VALUE = 'held';
-
-const FIELD_CLASS_NAME = 'h-9 rounded-md border bg-background px-2 text-sm aria-invalid:border-destructive';
 
 export const CONFIRM_GRID_CLASS_NAME =
   'grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem_5.5rem_5.5rem] items-center gap-x-3 gap-y-2';
@@ -36,30 +37,31 @@ export function ScoreConfirmRow({ criterion, draft, isMissingReason, onChange }:
       <span className="font-medium">{criterion.label}</span>
       <span className="text-muted-foreground tabular-nums">{weight}</span>
       <span className="text-muted-foreground">{formatScore(criterion.aiScore)}</span>
-      <select
+      <NativeSelect
+        size="sm"
         aria-label={`${criterion.label} 확정 점수`}
         value={toSelectValue(draft.score)}
         onChange={(event) => {
           const score = fromSelectValue(event.target.value);
           onChange(criterion.criterionId, score === criterion.aiScore ? { score, editReason: '' } : { score });
         }}
-        className={cn(FIELD_CLASS_NAME, isChanged && 'border-primary font-semibold')}
+        className={cn(isChanged && '[&_select]:border-primary [&_select]:font-semibold')}
       >
         {SCORE_OPTIONS.map((option) => (
-          <option key={option} value={String(option)}>
+          <NativeSelectOption key={option} value={String(option)}>
             {option}
-          </option>
+          </NativeSelectOption>
         ))}
-        <option value={HELD_VALUE}>{HELD_SCORE_LABEL}</option>
-      </select>
+        <NativeSelectOption value={HELD_VALUE}>{HELD_SCORE_LABEL}</NativeSelectOption>
+      </NativeSelect>
       <span className="tabular-nums">{formatPoints(weightedPoints(draft.score, weight), weight)}</span>
       {isChanged && (
         <div className="col-span-full flex flex-col gap-1">
-          <label className="text-xs font-medium" htmlFor={`edit-reason-${criterion.criterionId}`}>
+          <Label className="text-xs" htmlFor={`edit-reason-${criterion.criterionId}`}>
             수정 사유 <span className="text-destructive">(필수)</span> · AI {formatScore(criterion.aiScore)} →{' '}
             {formatScore(draft.score)}
-          </label>
-          <input
+          </Label>
+          <Input
             id={`edit-reason-${criterion.criterionId}`}
             type="text"
             aria-label={`${criterion.label} 수정 사유`}
@@ -69,9 +71,8 @@ export function ScoreConfirmRow({ criterion, draft, isMissingReason, onChange }:
             onChange={(event) => {
               onChange(criterion.criterionId, { editReason: event.target.value });
             }}
-            className={FIELD_CLASS_NAME}
           />
-          {isMissingReason && <span className="text-xs text-destructive">수정 사유를 적어야 확정할 수 있습니다</span>}
+          {isMissingReason && <span className="text-sm text-destructive">수정 사유를 적어야 확정할 수 있습니다</span>}
         </div>
       )}
     </div>

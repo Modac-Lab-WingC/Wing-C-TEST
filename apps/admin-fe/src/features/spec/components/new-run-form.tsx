@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@wing/ui/components/card';
 import { Button } from '@wing/ui/components/button';
 import type { ReactNode } from 'react';
 
@@ -10,6 +11,8 @@ import { type PostingMode, useNewRun } from '@/features/spec/hooks/use-new-run';
 import { ChoiceButtons } from '@/shared/ui/choice-buttons';
 import { FormMessage } from '@/shared/ui/form-parts';
 
+const STEP_MARKS = ['①', '②', '③'];
+
 const POSTING_CHOICES = [
   { value: 'register', label: '새 공고 등록' },
   { value: 'search', label: '기존 공고 찾기' },
@@ -17,13 +20,15 @@ const POSTING_CHOICES = [
 
 function Step({ no, title, children }: { no: number; title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-card-foreground">
-      <h2 className="text-base font-semibold">
-        <span className="mr-2 text-muted-foreground">STEP {no}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <span className="mr-1.5 text-muted-foreground">{STEP_MARKS[no - 1] ?? String(no)}</span>
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">{children}</CardContent>
+    </Card>
   );
 }
 

@@ -6,11 +6,12 @@ import { useIncidentRetire } from '@/features/incident/hooks/use-incident-retire
 import { useIncidentShare } from '@/features/incident/hooks/use-incident-share';
 import type { IncidentDetail as IncidentDetailData } from '@/features/incident/types/incident';
 import { formatKst } from '@/shared/utils/format-kst';
+import { PageHeader } from '@/shared/ui/page';
 import { PageSection } from '@/shared/ui/page-section';
 
 function MetaLines({ incident }: { incident: IncidentDetailData }) {
   return (
-    <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-y-1 text-sm">
+    <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
       <dt className="text-muted-foreground">직군</dt>
       <dd>{incident.sub}</dd>
       <dt className="text-muted-foreground">작성</dt>
@@ -38,7 +39,7 @@ function MetaLines({ incident }: { incident: IncidentDetailData }) {
       <dt className="text-muted-foreground">사용 공고</dt>
       <dd className="tabular-nums">{incident.used_by}</dd>
       <dt className="text-muted-foreground">id</dt>
-      <dd className="font-mono text-xs">{incident.incident_id}</dd>
+      <dd className="font-mono text-xs break-all">{incident.incident_id}</dd>
     </dl>
   );
 }
@@ -49,25 +50,36 @@ export function IncidentDetail({ incident, onChanged }: { incident: IncidentDeta
   const retire = useIncidentRetire(incident.incident_id, onChanged);
   const retirable = pending || incident.status === 'shared';
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold">{incident.title}</h1>
-        <IncidentStatusBadge status={incident.status} />
-        {retirable && (
-          <span className="ml-auto">
-            <IncidentRetireDialog state={retire} pending={pending} />
-          </span>
-        )}
-      </div>
-      <MetaLines incident={incident} />
-      {pending && (
-        <PageSection id="incident-share" title="공유 승인">
-          <IncidentSharePanel state={share} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={incident.title}
+        badges={<IncidentStatusBadge status={incident.status} />}
+        meta={
+          <>
+            <span>{incident.sub}</span>
+            <span>
+              {incident.created_by} 작성 · {formatKst(incident.created_at)}
+            </span>
+            <span>사용 공고 {incident.used_by}</span>
+          </>
+        }
+        actions={retirable ? <IncidentRetireDialog state={retire} pending={pending} /> : undefined}
+      />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <PageSection id="incident-content" title="사례 내용">
+          <IncidentContentView content={incident.incident} flags={share.share.data?.flags ?? []} />
         </PageSection>
-      )}
-      <PageSection id="incident-content" title="사례 내용">
-        <IncidentContentView content={incident.incident} flags={share.share.data?.flags ?? []} />
-      </PageSection>
+        <aside className="flex min-w-0 flex-col gap-4 *:shrink-0 xl:sticky xl:top-18 xl:max-h-[calc(100svh-5.5rem)] xl:overflow-y-auto">
+          {pending && (
+            <PageSection id="incident-share" title="공유 승인">
+              <IncidentSharePanel state={share} />
+            </PageSection>
+          )}
+          <PageSection id="incident-meta" title="정보">
+            <MetaLines incident={incident} />
+          </PageSection>
+        </aside>
+      </div>
     </div>
   );
 }

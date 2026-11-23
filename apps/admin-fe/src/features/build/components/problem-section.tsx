@@ -1,4 +1,3 @@
-import { Button } from '@wing/ui/components/button';
 import { Skeleton } from '@wing/ui/components/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
 import { type ReactNode, useState } from 'react';
@@ -11,6 +10,7 @@ import { buildStatusLabel, hasBuildContent } from '@/features/build/utils/build-
 import { type AsyncResource, useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { MarkdownView } from '@/shared/ui/markdown-view';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
+import { Notice } from '@/shared/ui/notice';
 
 type ProblemTab = 'readme' | 'full' | 'facilitator';
 
@@ -22,7 +22,11 @@ function isProblemTab(value: string): value is ProblemTab {
 
 function Loading<T>({ resource, children }: { resource: AsyncResource<T>; children: (data: T) => ReactNode }) {
   if (resource.error !== null) {
-    return <p className="text-sm text-destructive">{resource.error}</p>;
+    return (
+      <Notice tone="risk" title="문제 내용을 불러오지 못했습니다">
+        {resource.error}
+      </Notice>
+    );
   }
   if (resource.data === null) {
     return (
@@ -58,12 +62,11 @@ interface ProblemSectionProps {
   buildId: string;
   status: string;
   open: boolean;
-  onToggle: (open: boolean) => void;
 }
 
 const PROBLEM_ASIDE = '지원자가 받는 과제 설명 · 원래 판 · 진행자 보기 (숨은 칸은 내려오지 않습니다)';
 
-function ProblemBody({ buildId, open, onToggle }: Omit<ProblemSectionProps, 'status'>) {
+function ProblemBody({ buildId, open }: Omit<ProblemSectionProps, 'status'>) {
   const [tab, setTab] = useState<ProblemTab>('readme');
   const readme = useAsyncResource(open ? `readme:${buildId}` : null, (signal) => getBuildReadme(buildId, signal));
   const facilitator = useAsyncResource(open && tab === 'facilitator' ? `facilitator:${buildId}` : null, (signal) =>
@@ -71,17 +74,6 @@ function ProblemBody({ buildId, open, onToggle }: Omit<ProblemSectionProps, 'sta
   );
   return (
     <>
-      <div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onToggle(!open);
-          }}
-        >
-          {open ? '접기' : '펼쳐 보기'}
-        </Button>
-      </div>
       {open && (
         <>
           <Tabs
@@ -100,7 +92,7 @@ function ProblemBody({ buildId, open, onToggle }: Omit<ProblemSectionProps, 'sta
               <TabsTrigger value="facilitator">진행자 보기</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="max-h-[70svh] overflow-y-auto rounded-lg border p-4">
+          <div className="rounded-lg border p-4 md:p-6">
             {tab === 'facilitator' ? (
               <Loading resource={facilitator}>{(view) => <FacilitatorViewBlock view={view} />}</Loading>
             ) : (
