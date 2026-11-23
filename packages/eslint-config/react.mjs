@@ -192,11 +192,6 @@ export function createReactAppConfig({ tsconfigRootDir, ignores = [], reservedPa
   ]);
 }
 
-/**
- * 공용 UI 패키지(@wing/ui)용 프리셋. shadcn CLI 가 만든 코드를 그대로 두기 위해
- * 레이어·크기·이름 규칙은 빼고, 타입 안전성과 hooks 규칙만 건다.
- * @param {{ tsconfigRootDir: string }} options
- */
 const SHADCN_REGISTRY_STYLE_ALLOWANCES = {
   '@typescript-eslint/restrict-template-expressions': 'off',
   '@typescript-eslint/no-confusing-void-expression': 'off',
@@ -205,6 +200,11 @@ const SHADCN_REGISTRY_STYLE_ALLOWANCES = {
   '@typescript-eslint/no-import-type-side-effects': 'off',
 };
 
+/**
+ * 공용 UI 패키지(@wing/ui)용 프리셋. shadcn CLI 가 만든 코드를 그대로 두기 위해
+ * 레이어·크기·이름 규칙은 빼고, 타입 안전성과 hooks 규칙만 건다.
+ * @param {{ tsconfigRootDir: string }} options
+ */
 export function createReactLibraryConfig({ tsconfigRootDir }) {
   return defineConfig([
     globalIgnores(commonIgnores),

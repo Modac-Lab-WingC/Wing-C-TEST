@@ -43,11 +43,13 @@ export function groupByCompany<T>(items: readonly T[], fieldsOf: (item: T) => Co
 }
 
 export const ALL_COMPANIES = 'all';
-export const UNKNOWN_COMPANY_VALUE = 'unknown';
+const UNKNOWN_COMPANY_VALUE = 'unknown';
+
+export function companyFilterValue(companyId: string | null | undefined): string {
+  const key = companyId ?? UNKNOWN_COMPANY_KEY;
+  return key === UNKNOWN_COMPANY_KEY ? UNKNOWN_COMPANY_VALUE : key;
+}
 
 export function matchesCompany(fields: CompanyFields, value: string): boolean {
-  if (value === ALL_COMPANIES) {
-    return true;
-  }
-  return (fields.company_id ?? UNKNOWN_COMPANY_VALUE) === value;
+  return value === ALL_COMPANIES || companyFilterValue(fields.company_id) === value;
 }
