@@ -9,13 +9,15 @@ import type {
 } from '@/features/spec/types/spec';
 
 export const RUN_STATUS_LABEL: Record<RunStatus, string> = {
-  running: '진행 중',
   awaiting_approval: '승인 대기',
+  running: '진행 중',
+  interrupted: '중단됨',
   done: '완료',
   rejected: '반려',
   failed: '실패',
-  interrupted: '중단됨',
 };
+
+export const RUN_STATUSES = Object.keys(RUN_STATUS_LABEL) as RunStatus[];
 
 export const TERMINAL_RUN_STATUSES: readonly RunStatus[] = ['done', 'rejected', 'failed', 'interrupted'];
 
