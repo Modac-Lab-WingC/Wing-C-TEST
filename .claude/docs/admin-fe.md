@@ -226,15 +226,22 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     `draft_revision` 이 바뀔 때마다 큰 값으로 맞춘다. 제출 버튼은 먼저 `cancelSave()` 로 대기 중인 저장을 취소한다(새 단계 제출 동작에도 넣는다).
   - 409 등으로 실패하면 인터뷰를 다시 읽어 판 번호를 맞추고, 그 사이 제출·화면 이동·새 입력이 없었으면 같은 입력을 한 번 다시 저장한다.
 - 공통(`use-interview.ts`): 응답마다 인터뷰 전체로 다시 그리고 `revision` 을 ref 로 들고 보낸다. 409 `interview_conflict`·`interview_closed`·`interview_generating` 은 다시 불러와 안내,
-  503 `service_unavailable` 은 "다시 시도" 버튼(같은 입력·같은 `message_id`), 그 밖은 메시지만(`utils/interview-errors.ts`). AI 단계는 경과 초를 보인다.
+  503 `service_unavailable` 은 "다시 시도" 버튼(같은 입력·같은 `message_id`, ④ 는 그때 칸 값), 그 밖은 메시지만(`utils/interview-errors.ts`). AI 단계는 경과 초를 보인다.
 - 단계 화면은 `stage` 하나로 고른다(`interview-workspace.tsx` 의 `STAGE_VIEW`). 지난 대화(②·③)는 아래에 접어 둔다.
   - ② 팀 맥락: `/messages`. ③ 사례 대화: `/messages/stream` SSE 를 `fetch` 로 읽는다(`taskApiPostStream` — `EventSource` 는 `Authorization` 을 못 싣는다).
     `assistant` 는 누적 글이라 바꿔 끼운다. 스트림이 HTTP 오류가 아닌 이유(끊김·파싱)로 실패하면 같은 `message_id` 로 `/messages` 를 부른다.
     `done` 없이 끝나면 다시 불러온다. 빠진 칸(`incident_missing`) 칩, 프로젝트 설명 넣기(대화가 있으면 다시 시작 경고), "이미 있는 사례로 하기"(펼칠 때
     `/incident/sources`, `usable: false` 는 흐리게·막음, `used_by_postings` > 0 이면 경고).
-  - ④ 처음 대응(세 칸 또는 "모릅니다"), ⑤ 성공 기준(필수 네 칸 + 보충 질문 답을 `clarification_answers` 로 같은 칸과 함께 다시 보냄).
+  - ④ 처음 대응(세 칸 또는 "모릅니다"). 다음은 보통 ⑤ 지만 단계가 서로 돌려보낼 수 있다. 안내 문구는 서버가 `incident_messages` 에 넣는다.
+    - ④ → ③: 처음 대응을 넣어 사례를 다시 정리하다 원인·조건이 빠졌다고 보면 ③ 으로 돌려보낸다. 안내 + AI 질문이 대화에 붙어 오므로 ③ 화면 그대로 보인다.
+      답해서 다 모이면 ④ 를 건너뛰고 바로 ⑤.
+    - ③ → ④: 처음 대응을 이미 받았는데 사례에 담지 못하면 ④ 로 돌려보낸다. ④ 화면 위에 ③ 대화의 마지막 AI 말(서버 안내)을 띄운다(`trap-step.tsx` 의 `sentBackReason`) —
+      `trap_answers` 가 있고 마지막 말이 AI 일 때만. ⑧ "④ 로 돌아가기"도 `trap_answers` 를 남기지만 그때 대화의 마지막은 담당자 말이다. 칸은 `trap_answers` 로 채워져 있다.
+    - ④ 에서 처음 대응이 사례에 담기지 않으면 503 이다. 입력은 그대로 두고, [다시 시도]는 처음 누른 값이 아니라 그때 칸 값을 보낸다(보완해서 다시 보냄).
+  - ⑤ 성공 기준(필수 네 칸 + 보충 질문 답을 `clarification_answers` 로 같은 칸과 함께 다시 보냄).
   - ⑥ 사례·답안 확인: 인터뷰 사례는 칸을 고칠 수 있고, 고치면 다시 검증(`/incident/validate`)해야 확인할 수 있다. 검증 실패도 확인을 막는다.
     기준 답안은 "지원자에게 보이지 않는 채점 기준". 공개·회사 사례는 읽기만 하고 받은 그대로 확인한다.
+    사례의 비고(`notes`)는 읽기만 한다 — 처음 대응을 "모릅니다"로 냈으면 서버가 "실제 실패 시도는 확인되지 않음…"을 붙인다(`IncidentNotes`).
   - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`. ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
   - 과제 만들기(P1 #280): `/generate` 는 202 + 인터뷰(`generation.status: running`)로 바로 돌아오고 서버가 뒤에서 만든다(운영 약 12분).
     인터뷰에 `generation` 이 있으면 단계 화면 대신 `generation-stage.tsx` 를 띄운다 — 새로고침·탭을 다시 열어도 같다.
