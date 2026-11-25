@@ -44,6 +44,18 @@ export function IncidentReviewFields({ values, disabled, onChange }: Omit<Fields
   );
 }
 
+export function IncidentNotes({ notes }: { notes: string }) {
+  if (notes.trim() === '') {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border p-3">
+      <h4 className="text-sm font-medium">비고</h4>
+      <PseudonymText text={notes} className="text-sm text-muted-foreground" />
+    </div>
+  );
+}
+
 export function KnownCaseAnswers({ incident, values, disabled, onChange }: FieldsProps) {
   const cases = incident.known_incident_cases ?? [];
   if (cases.length === 0) {

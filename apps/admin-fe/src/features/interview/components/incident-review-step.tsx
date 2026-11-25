@@ -4,7 +4,11 @@ import { useState } from 'react';
 
 import { confirmIncident, validateIncident } from '@/features/interview/api/interviews';
 import { AnswerValidationPanel } from '@/features/interview/components/answer-validation-panel';
-import { IncidentReviewFields, KnownCaseAnswers } from '@/features/interview/components/incident-review-fields';
+import {
+  IncidentNotes,
+  IncidentReviewFields,
+  KnownCaseAnswers,
+} from '@/features/interview/components/incident-review-fields';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import { useStepDraft } from '@/features/interview/hooks/use-step-draft';
 import type { PublicIncident } from '@/features/interview/types/interview';
@@ -77,6 +81,7 @@ function ReviewBody({ controller, incident }: { controller: InterviewController;
     <div className="flex flex-col gap-4">
       {picked && <p className="text-sm text-muted-foreground">고른 사례는 고칠 수 없습니다. 받은 그대로 확인합니다.</p>}
       <IncidentReviewFields values={draft.values} disabled={locked} onChange={change} />
+      <IncidentNotes notes={incident.notes} />
       <KnownCaseAnswers incident={incident} values={draft.values} disabled={locked} onChange={change} />
       {!picked && <AnswerValidationPanel validation={interview.answer_validation} />}
       <div className="flex flex-wrap items-end gap-3">
