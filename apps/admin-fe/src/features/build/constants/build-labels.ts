@@ -1,4 +1,5 @@
 import type { ArtifactRole, BuildStatus, FlagVerdict } from '@/features/build/types/build';
+import type { NotATrapKind } from '@/features/build/utils/not-a-trap';
 
 export const BUILD_STATUS_LABEL: Record<BuildStatus, string> = {
   pending: '대기',
@@ -37,6 +38,18 @@ export const FLAG_VERDICT_LABEL: Record<FlagVerdict, string> = {
   confirmed: '확인',
   fixed: '고침',
   accepted_risk: '알고 받아들임',
+};
+
+export const NOT_A_TRAP_KIND_LABEL: Record<NotATrapKind, string> = {
+  overlap: '함정 아님 · 겹침',
+  neutralized: '함정 아님 · 무력화',
+  unknown: '함정 아님',
+};
+
+export const NOT_A_TRAP_REASON: Record<NotATrapKind, string> = {
+  overlap: '숨은 요구가 공개 테스트에 이미 드러나, 흔한 구현이 공개 테스트에서 먼저 떨어짐',
+  neutralized: '이 과제의 숨은 요구는 AI가 처음 내놓는 답(흔한 구현)도 통과함',
+  unknown: '이 과제의 숨은 요구는 AI가 처음 내놓는 답도 통과함 (또는 공개 테스트에 이미 드러남)',
 };
 
 export const BUILD_STAGES = [

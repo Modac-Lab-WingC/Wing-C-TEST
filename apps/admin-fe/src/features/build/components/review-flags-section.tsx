@@ -1,7 +1,9 @@
 import { Badge } from '@wing/ui/components/badge';
 
+import { NotATrapBadge } from '@/features/build/components/not-a-trap-guide';
 import { BUILD_SECTION_IDS, FLAG_VERDICT_LABEL } from '@/features/build/constants/build-labels';
 import type { FlagView } from '@/features/build/types/build';
+import { isNotATrap } from '@/features/build/utils/not-a-trap';
 import { PageSection, Placeholder } from '@/shared/ui/page-section';
 
 function FlagList({ flags }: { flags: FlagView[] }) {
@@ -21,6 +23,7 @@ function FlagList({ flags }: { flags: FlagView[] }) {
               판단 없음
             </Badge>
           )}
+          {isNotATrap(flag.text) && <NotATrapBadge text={flag.text} />}
           <span className="max-w-3xl">{flag.text}</span>
         </li>
       ))}

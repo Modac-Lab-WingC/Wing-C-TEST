@@ -6,9 +6,11 @@ import { useRouter } from '@tanstack/react-router';
 import { getBuildApproval } from '@/features/build/api/build-actions';
 import { FLAG_VERDICT_LABEL } from '@/features/build/constants/build-labels';
 import { useBuildApprovalForm } from '@/features/build/hooks/use-build-approval-form';
+import { NotATrapBadge, NotATrapGuide } from '@/features/build/components/not-a-trap-guide';
 import { useBuildDelete } from '@/features/build/hooks/use-build-delete';
 import type { BuildApprovalView, FlagVerdict } from '@/features/build/types/build';
-import type { BuildDecisionStatus, FlagInput } from '@/features/build/utils/build-approval';
+import { allowedVerdicts, type BuildDecisionStatus, type FlagInput } from '@/features/build/utils/build-approval';
+import { isNotATrap } from '@/features/build/utils/not-a-trap';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
 import { FormMessage, LabeledField, NativeSelect } from '@/shared/ui/form-parts';
 import { Placeholder } from '@/shared/ui/page-section';
@@ -28,19 +30,24 @@ interface FlagVerdictRowProps {
 }
 
 function FlagVerdictRow({ text, input, onChange }: FlagVerdictRowProps) {
+  const notATrap = isNotATrap(text);
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      {notATrap && <NotATrapBadge text={text} />}
       <p>{text}</p>
+      {notATrap && <NotATrapGuide text={text} />}
       <div className="flex flex-wrap gap-2">
         <NativeSelect
           aria-label="판단"
           value={input.verdict}
+          disabled={notATrap}
+          title={notATrap ? "이 표시는 '알고 받아들임'으로만 승인합니다" : undefined}
           onChange={(event) => {
             onChange({ verdict: isVerdict(event.target.value) ? event.target.value : '' });
           }}
         >
-          <option value="">판단 선택</option>
-          {VERDICTS.map((verdict) => (
+          {!notATrap && <option value="">판단 선택</option>}
+          {allowedVerdicts(text, VERDICTS).map((verdict) => (
             <option key={verdict} value={verdict}>
               {FLAG_VERDICT_LABEL[verdict]}
             </option>
