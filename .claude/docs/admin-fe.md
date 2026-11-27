@@ -167,6 +167,12 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   이미지 묶음·전달은 기본으로 접는다. 상태 이름 `review` 는 "검토 대기".
 - 빌드 승인(검토 상태): `GET /builds/{id}/approval` 은 승인 thread 를 **시작**한다. 미리 불러오기가 켜지면 loader 에 넣은 요청은
   링크에 마우스만 올려도 나가므로, 승인 칸 컴포넌트가 화면에 그려질 때 부른다(`build-approval-form.tsx`).
+  - 검토 표시(`flags`)마다 판단(확인 `confirmed`·고침 `fixed`·알고 받아들임 `accepted_risk`)을 하나씩 고르고, 받은 `flag_id`·`text` 를 그대로 돌려보낸다.
+    승인 요청이 422 `build_approval_invalid` 면 `error.message` 를 승인 칸 아래에 보이고(빌드는 그대로 승인 대기), 409(승인 대기가 아님)면 알림 뒤 다시 읽는다.
+  - '함정 아님' 표시(P1 #341·#347, `text` 가 `함정 아님(채점 유지): ` 로 시작): 숨은 요구가 공개 테스트와 겹치거나(겹침) 흔한 구현이 통과해(무력화)
+    AI 첫 답과 구별되지 않는 과제다. P1 은 '알고 받아들임'으로만 승인한다(아니면 422). 판단을 '알고 받아들임'으로 미리 채우고 칸을 잠그며,
+    배지(겹침·무력화는 문장 안 `구별 불가(겹침)`·`구별 불가(무력화)` 로 가름)와 승인자 안내를 붙이고, 승인 버튼에서 확인 창을 한 번 띄운다
+    (`utils/not-a-trap.ts`, `components/not-a-trap-guide.tsx`). 승인 뒤 검토 표시 목록에도 배지를 붙인다.
 - 미리 불러오기 끔(`app/router.ts` `defaultPreload: false`): 목록 줄·카드가 통째로 링크라 마우스가 지나가기만 해도 상세를 미리 불러왔고
   (빌드 상세 1개 = GET 5개), Task API nginx 속도 제한(IP 당 초당 10건·순간 20건)에 걸려 503 이 났다. 링크에 `preload` 를 다시 켜지 않는다.
 - 테스트(`/cases`)·문제(`/readme`·`/facilitator`)는 빌드가 `review`·`approved`·`published` 일 때만 Task API 가 준다(그 밖은 404 `cases_not_available` 등).
@@ -174,6 +180,7 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   `/cases` 는 빌드 응답 직후 이어 부르고(나머지 셋은 동시에), `cases_not_available` 만 "없음"으로 바꾸며 503·네트워크 오류는 오류 문구로 보인다(`BuildCasesResult`).
 - `/delivery-targets` 는 빌드마다 같은 목록이라 `getDeliveryTargets()` 가 5분 동안 메모리에 두고 재사용한다(실패하면 버리고 다음에 다시).
   실패 빌드는 같은 칸에서 같은 공통 과제로 다시 요청한다.
+  실패 사유(`error`)에 `다시 빌드해 볼 수 있음` 이 있으면(채점 조절값을 이번 회차에서 못 찾음) 다시 요청 칸에 "다시 요청하면 성공할 수 있음"을 덧붙인다.
 - 빌드 목록에서 지우기: 실패 빌드의 "다시 요청" 칸에 [목록에서 지우기](`build-delete-button.tsx`, `use-build-delete.ts`) → `DELETE /builds/{id}`. 서버에는 기록이 남고
   목록·상세·하위 경로가 404 가 된다. 409 `build_not_deletable` → 메시지 + 다시 읽기. 검토 중 빌드는 승인 칸의 [반려하고 지우기] — 사유가 비면 막고,
   `POST /approve`(`rejected`) 응답 `state === 'rejected'` 를 본 뒤 DELETE 한다. 반려 뒤 지우기만 실패하면 알리고 다시 읽는다(반려된 빌드에서 다시 지우면 됨).
