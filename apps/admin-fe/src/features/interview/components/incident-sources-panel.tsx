@@ -129,7 +129,15 @@ function SourceChoices({ controller, sources }: { controller: InterviewControlle
   );
 }
 
-export function IncidentSourcesPanel({ controller }: { controller: InterviewController }) {
+const DEFAULT_SUMMARY = '인터뷰할 사례가 없나요? 이미 있는 사례로 하기';
+
+export function IncidentSourcesPanel({
+  controller,
+  summary = DEFAULT_SUMMARY,
+}: {
+  controller: InterviewController;
+  summary?: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = controller.interview.interview_id;
   const sources = useAsyncResource(open ? id : null, (signal) => getIncidentSources(id, signal));
@@ -138,7 +146,7 @@ export function IncidentSourcesPanel({ controller }: { controller: InterviewCont
       className="rounded-lg border p-3"
       onOpenChange={setOpen}
       summaryClassName="text-sm font-medium"
-      summary="인터뷰할 사례가 없나요? 이미 있는 사례로 하기"
+      summary={summary}
     >
       <div className="mt-3">
         {sources.error !== null && (

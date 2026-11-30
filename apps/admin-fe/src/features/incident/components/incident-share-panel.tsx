@@ -4,9 +4,14 @@ import { Textarea } from '@wing/ui/components/textarea';
 
 import { COMMENT_MAX, NAME_MAX } from '@/features/incident/constants/incident-fields';
 import type { IncidentShareState } from '@/features/incident/hooks/use-incident-share';
+import { ContentCheckList } from '@/shared/ui/content-check-list';
 import { FormMessage, LabeledField } from '@/shared/ui/form-parts';
 import { Notice } from '@/shared/ui/notice';
 import { LoadingBlock } from '@/shared/ui/loading-block';
+import { isContentCheck } from '@/shared/utils/content-checks';
+
+const SHARE_CHECKS_NOTE =
+  '공개 사례가 지키는 칸 규칙으로 코드가 점검한 결과입니다(낱말은 빼고 개수만). 공유를 승인하면 같은 회사의 다른 공고가 이 사례로 과제를 만듭니다 — 점검 결과를 보고 판단해 주세요. 승인을 막지는 않습니다.';
 
 function ShareStatus({ share }: { share: IncidentShareState['share'] }) {
   if (share.loading) {
@@ -27,12 +32,16 @@ function ShareStatus({ share }: { share: IncidentShareState['share'] }) {
     );
   }
   const flags = share.data?.flags ?? [];
+  const privacy = flags.filter((flag) => !isContentCheck(flag));
   return (
-    <p className="text-sm text-muted-foreground">
-      {flags.length === 0
-        ? '로컬 탐지기가 찾은 개인정보·고유 이름 표현이 없습니다.'
-        : `개인정보·고유 이름으로 보이는 표현 ${String(flags.length)}건 — 아래 본문의 표시된 칸을 다시 확인하세요.`}
-    </p>
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">
+        {privacy.length === 0
+          ? '로컬 탐지기가 찾은 개인정보·고유 이름 표현이 없습니다.'
+          : `개인정보·고유 이름으로 보이는 표현 ${String(privacy.length)}건 — 아래 본문의 표시된 칸을 다시 확인하세요.`}
+      </p>
+      <ContentCheckList title="칸 점검" items={flags.filter(isContentCheck)} note={SHARE_CHECKS_NOTE} defaultOpen />
+    </div>
   );
 }
 

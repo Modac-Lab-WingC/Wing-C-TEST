@@ -9,6 +9,11 @@ import {
   INCIDENT_TEXT_FIELDS,
   type IncidentValues,
 } from '@/features/interview/utils/incident-edit';
+import { ContentCheckList } from '@/shared/ui/content-check-list';
+import { withoutCheckHead } from '@/shared/utils/content-checks';
+
+const INCIDENT_CHECKS_NOTE =
+  '공개 사례가 지키는 칸 규칙으로 코드가 점검한 결과입니다. 표시만 하고 확인을 막지 않습니다. 칸을 고치면 [다시 검증] 뒤에 고친 내용으로 다시 점검합니다(수십 초).';
 
 interface FieldsProps {
   incident: PublicIncident;
@@ -53,6 +58,18 @@ export function IncidentNotes({ notes }: { notes: string }) {
       <h4 className="text-sm font-medium">비고</h4>
       <PseudonymText text={notes} className="text-sm text-muted-foreground" />
     </div>
+  );
+}
+
+export function IncidentChecks({ checks = [] }: { checks?: readonly string[] }) {
+  return (
+    <ContentCheckList
+      title="사례 칸 점검"
+      items={checks.map(withoutCheckHead)}
+      note={INCIDENT_CHECKS_NOTE}
+      defaultOpen
+      renderText={(text) => <PseudonymText text={text} />}
+    />
   );
 }
 

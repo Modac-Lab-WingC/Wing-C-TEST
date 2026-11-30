@@ -23,3 +23,5 @@ export const GENERATION_TYPICAL_DURATION = '보통 10~15분';
 export const INTERRUPTED_REASON = '서버가 다시 시작돼 과제 만들기가 멈췄습니다.';
 
 export const FAILED_FALLBACK_REASON = '과제를 만들지 못했습니다.';
+
+export const CASE_CHANGE_MARK = '다른 사례를 골라 주세요';
