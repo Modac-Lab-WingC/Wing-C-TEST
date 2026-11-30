@@ -201,7 +201,8 @@ P1 명세 `wing-company-incident-spec.md`(회사 결정적 사건 화면)를 따
   (개수·한 줄 500자 검사). "등록 전에 다시 보기" 뒤 등록(`POST /incidents`) → 상세로. `incident_content_blocked` 면 `message` 에 나온 칸 이름으로 칸을 강조한다
   (메시지 형식이 바뀌면 강조만 빠지고 메시지는 그대로 보인다).
 - 상세(`incident-detail.tsx`): 검토 대기면 그릴 때 `GET /incidents/{id}/share` 를 부른다(라우트 loader 에 넣지 않음 — 빌드 승인과 같은 이유, 링크에 마우스만
-  올려도 열린다). `flags` 는 칸 이름으로 칸 옆에 붙인다. 승인·반려 `POST …/share` `{ status, reviewer, at(ISO, Z), comment }` — 반려는 사유 필수, 보내는 중 버튼 잠금,
+  올려도 열린다). `flags` 는 칸 이름으로 칸 옆에 붙인다. 단 `사례 점검: `·`재료 점검: ` 으로 시작하는 칸 점검 문장(P1 #351, 낱말 없이 개수만)은
+  본문에 붙이지 않고 공유 승인 칸에 "칸 점검 N건"으로 따로 보이며 개인정보 표현 개수에서 뺀다(`shared/utils/content-checks.ts`·`shared/ui/content-check-list.tsx`). 승인·반려 `POST …/share` `{ status, reviewer, at(ISO, Z), comment }` — 반려는 사유 필수, 보내는 중 버튼 잠금,
   409 `incident_not_pending` 이면 다시 불러온다. 보관은 확인 창 + 사유 필수 → `POST …/retire` (검토 대기면 "보관 (등록 취소)").
 - 작성자·승인자·보관한 사람 이름은 로그인이 없어 입력값이다(승인자 이름 기억값 `wing.taskApi.reviewer` 를 기본으로).
 - 공고 회사 정하기: 명세 화면 STEP 1 고른 공고 카드의 `posting-company-editor.tsx` → `PUT /postings/{id}/company` `{ company, set_by }`(null 이면 지움).
@@ -249,15 +250,22 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
   - ⑥ 사례·답안 확인: 인터뷰 사례는 칸을 고칠 수 있고, 고치면 다시 검증(`/incident/validate`)해야 확인할 수 있다. 검증 실패도 확인을 막는다.
     기준 답안은 "지원자에게 보이지 않는 채점 기준". 공개·회사 사례는 읽기만 하고 받은 그대로 확인한다.
     사례의 비고(`notes`)는 읽기만 한다 — 처음 대응을 "모릅니다"로 냈으면 서버가 "실제 실패 시도는 확인되지 않음…"을 붙인다(`IncidentNotes`).
+    인터뷰 응답의 `incident_checks`(P1 #351, 코드가 공개 사례 칸 규칙으로 점검한 문장, 모두 `사례 점검: ` 으로 시작)를 사례 칸 위에 펼쳐 보인다(`IncidentChecks`).
+    표시만 하고 확인을 막지 않는다. 서버가 저장된 사례로 계산하므로 고친 칸은 [다시 검증] 뒤에 다시 점검된다. 공개·회사 사례·닫힌 인터뷰는 서버가 빈 목록을 준다.
   - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`. ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
   - 과제 만들기(P1 #280): `/generate` 는 202 + 인터뷰(`generation.status: running`)로 바로 돌아오고 서버가 뒤에서 만든다(운영 약 12분).
     인터뷰에 `generation` 이 있으면 단계 화면 대신 `generation-stage.tsx` 를 띄운다 — 새로고침·탭을 다시 열어도 같다.
     `GET /generation` 을 2.5초마다(탭이 숨겨지면 쉼, 처음 뜰 때 한 번 바로) 읽어 단계 표(`seed`→`feature`→`request`→`slots`→`finish`, 공용 `PipelineProgress`)와
     `started_at` 부터 걸린 시간을 보이고, 응답의 `revision` 을 컨트롤러 판 번호에 반영한다. `running` 이 끝나면 인터뷰를 다시 읽는다(끝났으면 ⑧ 과제 검토).
     `failed` 는 `reason`, `interrupted` 는 "서버가 다시 시작돼 …"를 보이고 [이어서 하기](`POST /generation/resume`)와 [역량 다시 고르기](역량 칸을 아래에 펼침 —
-    다시 고르면 서버가 멈춘 생성을 버리고 처음부터)를 둔다. 생성 중에는 폐기 버튼을 잠근다(그 밖의 버튼은 단계 화면이 가려져 보이지 않음).
+    다시 고르면 서버가 멈춘 생성을 버리고 처음부터)를 둔다.
+    사유에 `다른 사례를 골라 주세요` 가 있으면(코딩 환경으로 시험할 수 없는 사례 — P1 #351 부터 이어서 하기가 409) 두 버튼 대신 사례를 바꾸는 길을 둔다
+    (`case-change-panel.tsx`): 이미 있는 사례 고르기(`/incident/source`)와 고치기(인터뷰 사례면 ⑥ 사례 고치기·③ 프로젝트 설명부터, 고른 사례면 ③ 만). 둘 다 서버가 멈춘 생성을 지운다.
+    그래도 이어서 하기가 이 문구로 409 면 "다른 화면에서 바뀜" 안내 없이 서버 문구만 보인다(`interview-errors.ts`). 생성 중에는 폐기 버튼을 잠근다(그 밖의 버튼은 단계 화면이 가려져 보이지 않음).
     타입(`GenerationView`·`InterviewGeneration`)은 P1 계약대로 `types/interview.ts` 에 손으로 썼다 — P1 배포 뒤 `interview-api.gen.ts` 를 다시 만들면 옮긴다.
-    `review_flags` 는 맨 위 빨간 상자. 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장. 고치기는 앞 단계로 돌아가기·과제 다시 만들기만(과제·질문 직접 편집은 아직 없음).
+    `review_flags` 는 맨 위 빨간 상자. `사례 점검: `·`재료 점검: ` 문장(P1 #351)은 빨간 상자에서 빼 머리말별로 접어 둔다(승인을 막지 않음). 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장.
+    고치기는 앞 단계로 돌아가기·과제 다시 만들기만(과제·질문 직접 편집은 아직 없음). `target=incident` 는 사례 초안이 있으면 ③ 이 아니라 ⑥ 으로 간다(서버 규칙) —
+    그래서 이름이 "⑥ 사례·답안 확인으로 돌아가 사례 고치기". `target=project` 는 ⑧ 에서도 된다(P1 #351 전에는 409). 수정 요청은 서버와 같이 1000자.
   - ⑨ 승인: 펼칠 때 `GET /approval`(승인 대기를 시작하므로 loader 에 넣지 않음). `problems` 가 있으면 승인 막음, `current` 가 있으면 "교체" 체크 뒤에만 `replaces` 를
     보낸다. 반려는 사유 필수. 422 는 사유를 보이고 다시 읽는다. 승인 뒤 빌드 요청 → `/builds/:buildId` 링크. 폐기는 확인 창.
   - 삭제(`delete-interview-button.tsx`): 머리글 [인터뷰 삭제]는 승인하지 않았고 과제를 만드는 중이 아닐 때만(폐기한·멈춘 인터뷰 포함). 진행 중이면 서버가 폐기 정리 뒤 지운다.

@@ -5,6 +5,7 @@ import { IncidentStatusBadge } from '@/features/incident/components/incident-sta
 import { useIncidentRetire } from '@/features/incident/hooks/use-incident-retire';
 import { useIncidentShare } from '@/features/incident/hooks/use-incident-share';
 import type { IncidentDetail as IncidentDetailData } from '@/features/incident/types/incident';
+import { isContentCheck } from '@/shared/utils/content-checks';
 import { formatKst } from '@/shared/utils/format-kst';
 import { PageHeader } from '@/shared/ui/page';
 import { PageSection } from '@/shared/ui/page-section';
@@ -67,7 +68,10 @@ export function IncidentDetail({ incident, onChanged }: { incident: IncidentDeta
       />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
         <PageSection id="incident-content" title="사례 내용">
-          <IncidentContentView content={incident.incident} flags={share.share.data?.flags ?? []} />
+          <IncidentContentView
+            content={incident.incident}
+            flags={(share.share.data?.flags ?? []).filter((flag) => !isContentCheck(flag))}
+          />
         </PageSection>
         <aside className="flex min-w-0 flex-col gap-4 *:shrink-0 xl:sticky xl:top-18 xl:max-h-[calc(100svh-5.5rem)] xl:overflow-y-auto">
           {pending && (

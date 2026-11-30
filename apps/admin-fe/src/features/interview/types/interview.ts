@@ -51,6 +51,7 @@ export type Interview = InterviewState & {
   ui_drafts: Record<string, StepDraft>;
   draft_revision: number;
   generation?: InterviewGeneration | null;
+  incident_checks?: string[];
 };
 
 export interface IncidentSourceItem {
