@@ -1,4 +1,5 @@
 import {
+  CASE_CHANGE_MARK,
   FAILED_FALLBACK_REASON,
   GENERATION_NODES,
   INTERRUPTED_REASON,
@@ -59,4 +60,8 @@ export function stoppedReason(view: GenerationView): string | null {
     return view.reason ?? FAILED_FALLBACK_REASON;
   }
   return null;
+}
+
+export function needsCaseChange(reason: string | null): boolean {
+  return reason?.includes(CASE_CHANGE_MARK) === true;
 }

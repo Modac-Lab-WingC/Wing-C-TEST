@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { confirmIncident, validateIncident } from '@/features/interview/api/interviews';
 import { AnswerValidationPanel } from '@/features/interview/components/answer-validation-panel';
 import {
+  IncidentChecks,
   IncidentNotes,
   IncidentReviewFields,
   KnownCaseAnswers,
@@ -80,6 +81,7 @@ function ReviewBody({ controller, incident }: { controller: InterviewController;
   return (
     <div className="flex flex-col gap-4">
       {picked && <p className="text-sm text-muted-foreground">고른 사례는 고칠 수 없습니다. 받은 그대로 확인합니다.</p>}
+      <IncidentChecks checks={interview.incident_checks} />
       <IncidentReviewFields values={draft.values} disabled={locked} onChange={change} />
       <IncidentNotes notes={incident.notes} />
       <KnownCaseAnswers incident={incident} values={draft.values} disabled={locked} onChange={change} />
