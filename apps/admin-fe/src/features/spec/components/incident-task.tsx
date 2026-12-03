@@ -3,6 +3,7 @@ import { cn } from '@wing/ui/lib/utils';
 import {
   AnchorsBlock,
   Deliverables,
+  InvariantBlock,
   MaterialTitles,
   TaskArtifactList,
   TaskHeading,
@@ -47,6 +48,7 @@ export function IncidentTask({ task }: { task: TaskItem }) {
             hidden: true,
             content: (
               <HiddenZone note="함정·자료 역할·행동 기준">
+                <InvariantBlock invariant={task.invariant} />
                 {(task.traps ?? []).length > 0 && (
                   <SubBlock title="함정">
                     <TrapCards task={task} context={context} />
