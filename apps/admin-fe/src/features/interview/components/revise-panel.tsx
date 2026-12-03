@@ -3,6 +3,7 @@ import { Textarea } from '@wing/ui/components/textarea';
 import { useState } from 'react';
 
 import { reviseInterview } from '@/features/interview/api/interviews';
+import { REVISION_NOTE_MAX } from '@/features/interview/constants/revision';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import type { RevisionRequest } from '@/features/interview/types/interview';
 import { LabeledField, NativeSelect } from '@/shared/ui/form-parts';
@@ -10,8 +11,6 @@ import { Disclosure } from '@/shared/ui/disclosure';
 
 type ReviseTarget = RevisionRequest['target'];
 export type BackTarget = Exclude<ReviseTarget, 'questions'>;
-
-const NOTE_MAX = 1000;
 
 const TARGET_LABEL: Readonly<Record<BackTarget, string>> = {
   common: '과제를 버리고 ⑦ 역량부터 다시 만들기',
@@ -76,7 +75,7 @@ export function RevisePanel({ controller, only, summary = DEFAULT_SUMMARY }: Rev
         <LabeledField label="수정 요청 (필수 — 다음 생성에 반영됩니다)">
           <Textarea
             rows={3}
-            maxLength={NOTE_MAX}
+            maxLength={REVISION_NOTE_MAX}
             disabled={disabled}
             value={note}
             className="text-foreground"

@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 
 import { ExtensionSlots } from '@/features/interview/components/extension-slots';
 import { PseudonymText } from '@/features/interview/components/interview-parts';
+import { QuestionsRevisePanel } from '@/features/interview/components/questions-revise-panel';
 import { RevisePanel } from '@/features/interview/components/revise-panel';
 import { TargetedAnswers } from '@/features/interview/components/targeted-answers';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import type { InterviewSpec, TaskItem } from '@/features/interview/types/interview';
+import { questionsKey } from '@/features/interview/utils/question-edit';
 import { ContentCheckList } from '@/shared/ui/content-check-list';
 import { Placeholder } from '@/shared/ui/page-section';
 import { groupContentChecks } from '@/shared/utils/content-checks';
@@ -105,6 +107,7 @@ export function TaskReviewBody({
       <ExtensionSlots slots={spec.extension_slots ?? []} flags={flags} renderTask={renderTask} />
       <SpecExtras spec={spec} />
       <TargetedAnswers controller={controller} spec={spec} />
+      {editable && <QuestionsRevisePanel key={questionsKey(spec)} controller={controller} spec={spec} />}
       {editable && <RevisePanel controller={controller} />}
     </div>
   );

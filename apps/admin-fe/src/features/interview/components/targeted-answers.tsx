@@ -67,6 +67,9 @@ export function TargetedAnswers({ controller, spec }: { controller: InterviewCon
   const disabled = controller.busy !== null || controller.readOnly;
   const id = controller.interview.interview_id;
   const unanswered = questions.filter((question) => (draft.values[question.question_id] ?? '').trim() === '').length;
+  const unsaved = questions.filter(
+    (question) => (draft.values[question.question_id] ?? '').trim() !== (question.answer ?? '').trim(),
+  ).length;
   const requestDraft = (question: TargetedQuestion) => {
     setDrafting(question.question_id);
     setFailures((previous) =>
@@ -123,6 +126,11 @@ export function TargetedAnswers({ controller, spec }: { controller: InterviewCon
           답 저장
         </Button>
         {unanswered > 0 && <span className="text-sm text-destructive">답이 없는 질문 {String(unanswered)}개</span>}
+        {unsaved > 0 && (
+          <span className="text-sm text-destructive">
+            저장하지 않은 답 {String(unsaved)}개 — [답 저장]을 눌러야 승인할 수 있습니다
+          </span>
+        )}
       </div>
     </div>
   );
