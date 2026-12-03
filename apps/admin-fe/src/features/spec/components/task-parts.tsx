@@ -196,3 +196,15 @@ export function AnchorsBlock({ anchors }: { anchors: BehavioralAnchors | null | 
     </div>
   );
 }
+
+export function InvariantBlock({ invariant }: { invariant: string | null | undefined }) {
+  if (!invariant) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <BlockHead title="유지할 원리" note="소재를 바꿔도 그대로 두는 심층 구조 — 함정·채점의 바탕" />
+      <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-wrap">{invariant}</p>
+    </div>
+  );
+}

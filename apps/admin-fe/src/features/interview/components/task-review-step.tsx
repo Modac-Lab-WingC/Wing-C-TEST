@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { ExtensionSlots } from '@/features/interview/components/extension-slots';
 import { PseudonymText } from '@/features/interview/components/interview-parts';
 import { RevisePanel } from '@/features/interview/components/revise-panel';
 import { TargetedAnswers } from '@/features/interview/components/targeted-answers';
@@ -96,10 +97,12 @@ export function TaskReviewBody({
   if (spec === null) {
     return <Placeholder>만든 과제가 없습니다.</Placeholder>;
   }
+  const flags = spec.review_flags ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <ReviewFlags flags={spec.review_flags ?? []} />
+      <ReviewFlags flags={flags} />
       {renderTask(spec.common_task)}
+      <ExtensionSlots slots={spec.extension_slots ?? []} flags={flags} renderTask={renderTask} />
       <SpecExtras spec={spec} />
       <TargetedAnswers controller={controller} spec={spec} />
       {editable && <RevisePanel controller={controller} />}
