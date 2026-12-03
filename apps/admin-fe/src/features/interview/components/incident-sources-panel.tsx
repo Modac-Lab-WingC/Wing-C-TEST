@@ -1,6 +1,7 @@
 import { Badge } from '@wing/ui/components/badge';
 import { Button } from '@wing/ui/components/button';
 import { cn } from '@wing/ui/lib/utils';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { chooseIncidentSource, getIncidentSources } from '@/features/interview/api/interviews';
@@ -14,12 +15,34 @@ import { Notice } from '@/shared/ui/notice';
 
 type ChosenSource = IncidentSources['incident_source'];
 
+const UNUSABLE_FALLBACK = '코딩 과제 재료가 없어 고를 수 없습니다.';
+
+function UnusableNote({ item, detailCompanyId }: { item: IncidentSourceItem; detailCompanyId: string | null }) {
+  return (
+    <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+      <span>{item.unusable_reason ?? UNUSABLE_FALLBACK}</span>
+      {item.reask != null && item.reask !== '' && <span>{item.reask}</span>}
+      {detailCompanyId !== null && (
+        <Link
+          to="/companies/$companyId/incidents/$incidentId"
+          params={{ companyId: detailCompanyId, incidentId: item.incident_id }}
+          className="w-fit underline"
+        >
+          회사 사례 상세 보기 (보관)
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function SourceRow({
   item,
+  detailCompanyId,
   disabled,
   onChoose,
 }: {
   item: IncidentSourceItem;
+  detailCompanyId: string | null;
   disabled: boolean;
   onChoose: () => void;
 }) {
@@ -38,7 +61,7 @@ function SourceRow({
           이 사례로 하기
         </Button>
       </div>
-      {!item.usable && <span className="text-xs text-muted-foreground">코딩 과제 재료가 없어 고를 수 없습니다.</span>}
+      {!item.usable && <UnusableNote item={item} detailCompanyId={detailCompanyId} />}
       {shared && (
         <span className="text-sm text-destructive">
           이미 다른 공고 {String(item.used_by_postings)}곳이 이 사례를 씁니다 — 두 공고에 모두 지원한 사람은 정답을 알
@@ -52,11 +75,13 @@ function SourceRow({
 function SourceList({
   title,
   items,
+  detailCompanyId,
   disabled,
   onChoose,
 }: {
   title: string;
   items: IncidentSourceItem[];
+  detailCompanyId: string | null;
   disabled: boolean;
   onChoose: (item: IncidentSourceItem) => void;
 }) {
@@ -71,6 +96,7 @@ function SourceList({
             <SourceRow
               key={item.incident_id}
               item={item}
+              detailCompanyId={detailCompanyId}
               disabled={disabled}
               onChoose={() => {
                 onChoose(item);
@@ -99,6 +125,7 @@ function SourceChoices({ controller, sources }: { controller: InterviewControlle
       <SourceList
         title={`회사 사례 (${sources.company_id ?? '회사 없음'})`}
         items={sources.company}
+        detailCompanyId={sources.company_id}
         disabled={disabled}
         onChoose={(item) => {
           choose('company', item.incident_id);
@@ -107,6 +134,7 @@ function SourceChoices({ controller, sources }: { controller: InterviewControlle
       <SourceList
         title={`공개 사례 (${sources.sub})`}
         items={sources.public}
+        detailCompanyId={null}
         disabled={disabled}
         onChoose={(item) => {
           choose('public_fixed', item.incident_id);
