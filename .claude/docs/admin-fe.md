@@ -110,7 +110,7 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   요약의 검토 표시는 "검토할 것" 목록 — 표시마다 "보러 가기"로 해당 과제·흘림 검토·슬롯·주장 카드로 이동하며 잠깐 강조한다(`utils/run-flags.ts` 의 `target`,
   `utils/spec-anchors.ts`). 대조는 겹침·관련 경험만 표로, 공고에만 있는 역량은 접는다.
   공통 과제는 **지원자에게 보이는 것**(README 글·공개 요구(일반 판)·제출물·자료 제목·2단계 상황)과 **숨김 — 승인자·진행자만**(흘림 검토·공식 요구(문제 분석 판)·
-  사실/추가 요구 표·함정 카드·자료 역할·본문·행동 기준) 두 구역으로 나눈다. 함정 카드는 함정마다 숨김 기준·허용 설계·단서 추가 요구를 모은다(`trap-cards.tsx`).
+  사실/추가 요구 표·유지할 원리(`invariant`)·함정 카드·자료 역할·본문·행동 기준) 두 구역으로 나눈다. 함정 카드는 함정마다 숨김 기준·허용 설계·단서 추가 요구를 모은다(`trap-cards.tsx`).
   r·p·f·c·t·h·d·a ID 는 칩으로 — 마우스를 올리면 내용, 누르면 그 항목으로 이동(`task-ref.tsx`, `utils/task-refs.ts`).
 - 명세 승인: 승인·수정 요청(범위·과제 유형·슬롯 재배정·겹침 낮추기/되돌리기/올리기)·반려 → `POST /runs/{id}/approve`.
   검사 규칙은 `features/spec/utils/run-approval.ts`. 확정된 명세는 JSON 내려받기와 기능 개발형 과제마다 과제 생성
@@ -253,6 +253,8 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     인터뷰 응답의 `incident_checks`(P1 #351, 코드가 공개 사례 칸 규칙으로 점검한 문장, 모두 `사례 점검: ` 으로 시작)를 사례 칸 위에 펼쳐 보인다(`IncidentChecks`).
     표시만 하고 확인을 막지 않는다. 서버가 저장된 사례로 계산하므로 고친 칸은 [다시 검증] 뒤에 다시 점검된다. 공개·회사 사례·닫힌 인터뷰는 서버가 빈 목록을 준다.
   - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`. ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
+    확장 문항(`spec.extension_slots`, 사례형)도 공통 과제 아래에 같은 `renderTask` 로 슬롯마다 접어 그린다(`extension-slots.tsx`). 표시 중 그 슬롯을 가리키는 것
+    (끝의 `(확장 슬롯 s1 · 역량)` — P1 #361, 또는 경로 `slots[s1]`)이 있으면 "표시 N건"을 달고 펼쳐 둔다(`utils/slot-flags.ts`). ⑨ 승인된 화면도 같다.
   - 과제 만들기(P1 #280): `/generate` 는 202 + 인터뷰(`generation.status: running`)로 바로 돌아오고 서버가 뒤에서 만든다(운영 약 12분).
     인터뷰에 `generation` 이 있으면 단계 화면 대신 `generation-stage.tsx` 를 띄운다 — 새로고침·탭을 다시 열어도 같다.
     `GET /generation` 을 2.5초마다(탭이 숨겨지면 쉼, 처음 뜰 때 한 번 바로) 읽어 단계 표(`seed`→`feature`→`request`→`slots`→`finish`, 공용 `PipelineProgress`)와
