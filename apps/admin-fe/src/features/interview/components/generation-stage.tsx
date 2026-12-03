@@ -2,6 +2,7 @@ import { Button } from '@wing/ui/components/button';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { resumeGeneration } from '@/features/interview/api/interviews';
+import { CaseChangePanel } from '@/features/interview/components/case-change-panel';
 import { GENERATION_PHASES } from '@/features/interview/constants/generation-phases';
 import { useGenerationProgress } from '@/features/interview/hooks/use-generation-progress';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
@@ -10,6 +11,7 @@ import {
   generationFinishedCount,
   generationNodeState,
   generationTimeLabel,
+  needsCaseChange,
   stoppedReason,
 } from '@/features/interview/utils/generation-progress';
 import { PipelineProgress } from '@/shared/ui/pipeline-progress';
@@ -35,7 +37,7 @@ function ElapsedSince({ since }: { since: string }) {
 interface GenerationProgressViewProps {
   controller: InterviewController;
   generation: InterviewGeneration;
-  actions: ReactNode;
+  actions: (reason: string) => ReactNode;
 }
 
 function GenerationProgressView({ controller, generation, actions }: GenerationProgressViewProps) {
@@ -67,7 +69,7 @@ function GenerationProgressView({ controller, generation, actions }: GenerationP
         stateOf={(key) => generationNodeState(view, key)}
         timeOf={(key, state) => generationTimeLabel(state, durationOf(key))}
       />
-      {reason !== null && actions}
+      {reason !== null && actions(reason)}
     </div>
   );
 }
@@ -93,7 +95,7 @@ export function GenerationStage({ controller, generation, competencyStep }: Gene
         }
       });
   };
-  const actions = (
+  const resumeActions = (
     <div className="flex flex-wrap gap-2">
       <Button type="button" disabled={disabled} onClick={resume}>
         이어서 하기
@@ -112,6 +114,8 @@ export function GenerationStage({ controller, generation, competencyStep }: Gene
       )}
     </div>
   );
+  const actions = (reason: string) =>
+    needsCaseChange(reason) ? <CaseChangePanel controller={controller} /> : resumeActions;
   return (
     <div className="flex flex-col gap-4">
       <GenerationProgressView key={String(attempt)} controller={controller} generation={generation} actions={actions} />

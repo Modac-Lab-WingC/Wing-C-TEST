@@ -1,3 +1,4 @@
+import { CASE_CHANGE_MARK } from '@/features/interview/constants/generation-phases';
 import { taskApiErrorCode } from '@/shared/api/task-api-client';
 import { messageOf } from '@/shared/utils/error-message';
 
@@ -27,10 +28,16 @@ const PREFIX_BY_KIND: Readonly<Record<InterviewFailureKind, string>> = {
   message: '',
 };
 
+function failureKind(code: string | null, message: string): InterviewFailureKind {
+  if (message.includes(CASE_CHANGE_MARK)) {
+    return 'message';
+  }
+  return (code === null ? undefined : KIND_BY_CODE[code]) ?? 'message';
+}
+
 export function interviewFailure(reason: unknown): InterviewFailure {
-  const code = taskApiErrorCode(reason);
-  const kind = (code === null ? undefined : KIND_BY_CODE[code]) ?? 'message';
   const message = messageOf(reason, FALLBACK);
+  const kind = failureKind(taskApiErrorCode(reason), message);
   const prefix = PREFIX_BY_KIND[kind];
   return { kind, text: prefix === '' ? message : `${prefix} (${message})` };
 }
