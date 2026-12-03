@@ -59,6 +59,8 @@ export interface IncidentSourceItem {
   title: string;
   tech: string[];
   usable: boolean;
+  unusable_reason?: string;
+  reask?: string | null;
   from_interview?: boolean;
   used_by_postings?: number;
 }
