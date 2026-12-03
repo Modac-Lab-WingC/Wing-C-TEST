@@ -105,6 +105,7 @@ pnpm db:reset                  # MySQL 데이터 초기화
   WING_TASK_API_URL=https://<운영 서버 IP>/task-api
   WING_PREVIEW_URL_TEMPLATE='https://p{port}.<서버 IP 대시 표기>.sslip.io:8443'
   ```
+
 - **task-builder 묶음을 복사 없이 쓰기**: `.deploy/.env` 에 `WING_BUILDER_IMAGES_DIR=/srv/task-spec/images` 를 두면 그 폴더를 backend 에
   같은 경로로 **읽기 전용** 마운트하고 `EXAM_PACKAGES_DIR` 로 쓴다. Task API 모드(`apps/backend/.env` 의 `TASK_API_BASE_URL`·`TASK_API_USERNAME`·
   `TASK_API_PASSWORD`)일 때만 허용한다 — 목록·승인 상태·README·진행자 보기는 Task API 가, 이미지·`candidate.json`·`grader.json` 은
