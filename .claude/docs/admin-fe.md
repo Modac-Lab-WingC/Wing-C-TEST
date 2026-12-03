@@ -90,10 +90,10 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
 
 - 호출: `shared/api/task-api-client.ts` 의 `taskApiGet`·`taskApiPostJson`·`taskApiPostForm` 이 `VITE_TASK_API_BASE_URL` + 경로를 부른다(Wing `/api` 를 거치지 않음 →
   [architecture.md](./architecture.md#요청-흐름)). `apps/admin-fe/.env.example` 을 `.env` 로 복사해서 쓴다. 운영 빌드는
-  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(기본 `https://180.80.194.21/task-api`, `WING_TASK_API_URL`)로 넣는다.
+  `.deploy/run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`(`.deploy/.env` 의 `WING_TASK_API_URL`, 필수)로 넣는다.
 - 로그인: 앱 전체의 관리자 로그인 계정을 그대로 쓴다(위 "관리자 로그인"). Task API 가 401 을 주면 저장값을 지우고 폼으로 돌아간다.
 - 타입: `shared/types/task-api.gen.ts` 는 Task API OpenAPI 에서 만든 생성물이다(lint·prettier 제외). Task API 가 바뀌면
-  `curl -u <계정> https://180.80.194.21/task-api/openapi.json -o /tmp/task-api.json` 후
+  `curl -u <계정> https://<운영 서버 IP>/task-api/openapi.json -o /tmp/task-api.json` 후
   `pnpm --filter admin-fe task-api:types /tmp/task-api.json`. 화면 타입은 `features/{build,spec}/types/*.ts` 에서 이름만 붙여 쓴다.
 - 명세 생성(`/specs`): 공고는 새로 등록(`POST /postings/suggest` → 직군·업종·확인자 → `POST /postings`, 임시 공고)하거나
   찾아서 고른다(`GET /postings`, 입력 뒤 250ms). 이력서는 파일(pdf·docx·hwpx·txt, 10MB) 또는 텍스트(`resume.txt` 로 보냄) → `POST /runs`.

@@ -99,6 +99,12 @@ pnpm db:reset                  # MySQL 데이터 초기화
   `tar -xf ct-….tar -C ~/.local/share/wing/exam-packages` 로 풀면 재배포 없이 목록에 나온다.
 - `GEMINI_API_KEY` 등 비밀 값은 `apps/backend/.env` 에 넣고 `.deploy/run.sh` 를 다시 실행한다.
 - 배포 선택값은 레포의 `.deploy/.env`(git·빌드 이미지 제외)에 `WING_…=값` 으로 두면 `run.sh` 가 매번 읽는다(셸에서 넘긴 값보다 뒤에 읽혀 덮어쓴다).
+- 운영 서버 주소는 레포에 두지 않는다. `.deploy/.env` 에 아래 두 줄이 없으면 `run.sh` 가 바로 멈춘다.
+
+  ```bash
+  WING_TASK_API_URL=https://<운영 서버 IP>/task-api
+  WING_PREVIEW_URL_TEMPLATE='https://p{port}.<서버 IP 대시 표기>.sslip.io:8443'
+  ```
 - **task-builder 묶음을 복사 없이 쓰기**: `.deploy/.env` 에 `WING_BUILDER_IMAGES_DIR=/srv/task-spec/images` 를 두면 그 폴더를 backend 에
   같은 경로로 **읽기 전용** 마운트하고 `EXAM_PACKAGES_DIR` 로 쓴다. Task API 모드(`apps/backend/.env` 의 `TASK_API_BASE_URL`·`TASK_API_USERNAME`·
   `TASK_API_PASSWORD`)일 때만 허용한다 — 목록·승인 상태·README·진행자 보기는 Task API 가, 이미지·`candidate.json`·`grader.json` 은
@@ -108,13 +114,13 @@ pnpm db:reset                  # MySQL 데이터 초기화
 - 로컬 폴더 모드에서 Task API 모드로 바꾸면 시험 id 가 폴더 이름(`…-rb2`, `…-r1`)에서 `build_id`(`…-b2`)로 바뀐다. 기존 세션의
   `exam_sessions`·`exam_submissions`·`exam_assistant_turns.examId` 를 같은 묶음(`SHA256SUMS` 일치 확인)의 `build_id` 로 바꿔야 이어서 응시·채점이 된다.
 - admin-fe 가 브라우저에서 부를 Task API 주소는 빌드 때 들어간다: `run.sh` 가 `--build-arg VITE_TASK_API_BASE_URL`
-  (기본 `https://180.80.194.21/task-api`, 바꾸려면 `WING_TASK_API_URL`)을 넘긴다. 운영 Wing 과 같은 출처라 CORS 는 필요 없다.
+  (`.deploy/.env` 의 `WING_TASK_API_URL`, 필수)을 넘긴다. 운영 Wing 과 같은 출처라 CORS 는 필요 없다.
   backend 의 `TASK_API_BASE_URL`(`apps/backend/.env`)도 같은 주소다.
 - 채점 시간 때문에 `wing-web` `/api/` 와 `task-nginx` 443 `/` 의 `proxy_read_timeout` 은 1300s 다.
 - 미리보기: 응시자 앱은 루트(`/`)·절대 경로 `/api/v1`·루트 범위 MSW service worker 를 전제로 하고 그 파일들이 잠겨 있어,
   경로 prefix 로는 못 붙인다(Wing 과 같은 출처가 되면 Wing API·화면까지 건드린다). 그래서 **미리보기마다 별도 호스트명**을 쓴다.
   backend 가 `EXAM_PREVIEW_PORTS=20000-20019` 에서 빈 포트를 골라 `127.0.0.1:<포트>` 에 붙이고
-  `https://p<포트>.180-80-194-21.sslip.io:8443` 를 돌려준다(`WING_PREVIEW_PORTS`, `WING_PREVIEW_URL_TEMPLATE`).
+  `https://p<포트>.<서버 IP 대시 표기>.sslip.io:8443` 를 돌려준다(`WING_PREVIEW_PORTS`, `.deploy/.env` 의 `WING_PREVIEW_URL_TEMPLATE`).
   `task-nginx` 의 8443 미리보기 server 블록이 `server_name` 정규식으로 그 범위 포트만 넘긴다(범위 밖 로컬 포트 접근 차단),
   Host 는 `localhost` 로 바꾸고(Vite 호스트 검사) WebSocket(HMR) 을 통과시킨다. Basic 인증은 걸지 않는다(iframe).
 - 미리보기 인증서: certbot(root, snap) `--cert-name wing-preview`, 호스트명 20개, webroot `/etc/task-spec/acme`.
