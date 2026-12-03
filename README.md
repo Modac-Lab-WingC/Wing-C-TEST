@@ -49,17 +49,25 @@ flowchart LR
 
 과제 하나는 두 시점으로 보인다 — 지원자가 받는 과제 설명과, 지원자의 질문에 답하는 진행자(AI)의 답변 규칙.
 
-| 지원자 과제 설명                                        | 진행자 보기                                        |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| ![지원자 과제 설명](docs/images/assignment-student.png) | ![진행자 보기](docs/images/assignment-teacher.png) |
+**지원자 과제 설명**
+
+![지원자 과제 설명](docs/images/assignment-student.png)
+
+**진행자 보기**
+
+![진행자 보기](docs/images/assignment-teacher.png)
 
 ### 2. 응시 (지원자)
 
 응시자 ID 로 들어와 과제를 고른다. 시작하면 타이머가 돈다.
 
-| 과제 고르기                             | 응시 시작                                |
-| --------------------------------------- | ---------------------------------------- |
-| ![과제 목록](docs/images/exam-list.png) | ![응시 시작](docs/images/exam-start.png) |
+**과제 고르기**
+
+![과제 목록](docs/images/exam-list.png)
+
+**응시 시작**
+
+![응시 시작](docs/images/exam-start.png)
 
 응시 화면은 IDE 다. 왼쪽 과제 설명, 가운데 편집기·테스트 결과·터미널, 오른쪽 두 AI 에이전트.
 "테스트 실행"은 공개 테스트만 돌려 보여 주고, 숨은 테스트는 제출 뒤 채점에만 쓴다.
@@ -69,9 +77,17 @@ flowchart LR
 과제 설명에 모든 조건이 적혀 있지 않다. 지원자는 **문제정의 에이전트**에게 묻고 자료를 요청해 숨은 요구를 찾아내고,
 **코딩 에이전트**에게 구현을 맡기거나 도움을 받는다. 모든 질문·대화·코드 수정은 평가 기록으로 남는다.
 
-| 문제정의 에이전트 — 알아낸 요구                        | 코딩 에이전트 — 코드 수정                        | 자료 요청                                    |
-| ------------------------------------------------------ | ------------------------------------------------ | -------------------------------------------- |
-| ![문제정의 에이전트](docs/images/exam-facilitator.png) | ![코딩 에이전트](docs/images/exam-assistant.png) | ![자료 요청](docs/images/exam-materials.png) |
+**문제정의 에이전트 — 알아낸 요구**
+
+![문제정의 에이전트](docs/images/exam-facilitator.png)
+
+**코딩 에이전트 — 코드 수정**
+
+![코딩 에이전트](docs/images/exam-assistant.png)
+
+**자료 요청**
+
+![자료 요청](docs/images/exam-materials.png)
 
 최종 제출 뒤에는 제출한 코드와 대화 기록으로 만든 마무리 질문(원인 진단·설계 이유·AI 활용)에 답한다.
 
@@ -81,21 +97,39 @@ flowchart LR
 
 제출 코드는 공개·숨은 테스트로 결과 점수를 내고, 질문·AI 대화·코드 수정 기록으로 과정 점수를 낸다(AI 초안).
 
+**지원자 목록**
+
 ![지원자 목록](docs/images/admin-candidates.png)
+
+**평가 리포트**
 
 ![평가 리포트](docs/images/admin-report.png)
 
-| 점수 확정                                        | 문제 정보                                          |
-| ------------------------------------------------ | -------------------------------------------------- |
-| ![점수 확정](docs/images/admin-report-score.png) | ![문제 정보](docs/images/admin-report-problem.png) |
+**점수 확정**
+
+![점수 확정](docs/images/admin-report-score.png)
+
+**문제 정보**
+
+![문제 정보](docs/images/admin-report-problem.png)
 
 ### 관리자 화면 둘러보기
 
-| 대시보드                                           | 회사                                          |
-| -------------------------------------------------- | --------------------------------------------- |
-| ![대시보드](docs/images/admin-dashboard.png)       | ![회사 목록](docs/images/admin-companies.png) |
-| **회사 상세**                                      | **빌드 목록**                                 |
-| ![회사 상세](docs/images/admin-company-detail.png) | ![빌드 목록](docs/images/admin-builds.png)    |
+**대시보드**
+
+![대시보드](docs/images/admin-dashboard.png)
+
+**회사**
+
+![회사 목록](docs/images/admin-companies.png)
+
+**회사 상세**
+
+![회사 상세](docs/images/admin-company-detail.png)
+
+**빌드 목록**
+
+![빌드 목록](docs/images/admin-builds.png)
 
 ## 구성
 
