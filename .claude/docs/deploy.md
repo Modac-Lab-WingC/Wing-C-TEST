@@ -129,20 +129,20 @@ SFTP_TARGETS__wing_prod_candidate__HOST_KEY_FINGERPRINT=SHA256:…
 
 ## 방화벽
 
-SFTP 포트는 **Task API 서버 IP `180.80.194.21` 에서만** 열어 둔다.
+SFTP 포트는 **Task API 서버 IP `<운영 서버 IP>` 에서만** 열어 둔다.
 
 ```bash
-sudo ufw allow from 180.80.194.21 to any port 2222 proto tcp
+sudo ufw allow from <운영 서버 IP> to any port 2222 proto tcp
 sudo ufw deny 2222/tcp
 ```
 
 Docker 가 게시한 포트는 ufw 규칙을 우회할 수 있다(`iptables` 의 `DOCKER` 체인). 그래서 `DOCKER-USER` 체인에도 건다:
 
 ```bash
-sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2222 --ctdir ORIGINAL ! -s 180.80.194.21 -j DROP
+sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2222 --ctdir ORIGINAL ! -s <운영 서버 IP> -j DROP
 ```
 
-클라우드라면 보안 그룹에서 같은 규칙(TCP 2222, 소스 `180.80.194.21/32`)을 거는 것이 가장 간단하다.
+클라우드라면 보안 그룹에서 같은 규칙(TCP 2222, 소스 `<운영 서버 IP>/32`)을 거는 것이 가장 간단하다.
 
 ## 커밋하지 않는 것 (`.gitignore`)
 
