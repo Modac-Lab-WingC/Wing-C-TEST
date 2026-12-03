@@ -3,7 +3,7 @@ import { Badge } from '@wing/ui/components/badge';
 import { ClarificationsTable, FactsTable } from '@/features/spec/components/answer-tables';
 import { PublicAcceptanceList, RequirementList } from '@/features/spec/components/requirement-blocks';
 import { LinkedText, RefList } from '@/features/spec/components/task-ref';
-import { AnchorsBlock, TaskArtifactList } from '@/features/spec/components/task-parts';
+import { AnchorsBlock, InvariantBlock, TaskArtifactList } from '@/features/spec/components/task-parts';
 import { HiddenZone, Prose, SubBlock } from '@/features/spec/components/task-zones';
 import { TrapCards } from '@/features/spec/components/trap-cards';
 import type { TaskItem } from '@/features/spec/types/spec';
@@ -104,6 +104,7 @@ export function HiddenGradingZone({ task, context }: Omit<HiddenProps, 'expanded
   const hasTraps = (task.traps ?? []).length + (task.acceptance_hidden ?? []).length > 0;
   return (
     <HiddenZone note="함정마다 채점 기준·통과로 인정하는 설계·단서">
+      <InvariantBlock invariant={task.invariant} />
       {hasTraps ? <TrapCards task={task} context={context} /> : <Prose>함정이 없습니다.</Prose>}
       <AnchorsBlock anchors={task.behavioral_anchors} />
     </HiddenZone>
