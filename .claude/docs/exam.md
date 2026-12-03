@@ -101,7 +101,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
      채점용 이미지 `grade`(`--network none`, 공개+숨은)는 백그라운드에서 그 스냅숏으로 돌려 같은 행을 채운다(`recordGrade` → `setup` 이 `ok` 등). 실패하면 로그 + `setup='grade_failed'`.
      지원자 화면에는 제출 결과(공개·숨은)를 보여 주지 않는다. "테스트 결과" 탭의 "테스트 실행"(`public-checks`)은 그대로다.
      `submittedStages` 는 이 행들로 계산하므로 채점 전에도 바로 맞다. 채점 중 서버가 재시작되면 그 행은 `grading` 으로 남는다(재채점 없음).
-     - 1단계 보기에서 "1단계 제출" → 확인 창 → 즉시 2단계가 열린다(`openStageTwo`: `stage`·`stageTwoStartedAt` 저장, 화면에 "1단계를 제출했습니다. 2단계가 열렸습니다."). 2단계 중에도 "1단계 다시 제출" 할 수 있다(1단계 기록으로 남음).
+     - 1단계 보기에서 "1단계 제출" → 확인 창 → **1단계 채점 중**(코드 수정 잠김, 3초마다 세션 다시 읽음). 채점이 끝나면 숨은 케이스를 모두 통과한 응시는 2단계 없이 마무리 질문으로, 아니면 2단계가 열린다(`StageOneResolution`, 아래 "1단계 채점과 조기 종료"). 2단계 중에도 "1단계 다시 제출" 할 수 있다(1단계 기록으로 남음).
      - 2단계 보기에서 "최종 제출" → 확인 창("제출하면 더 이상 수정할 수 없고 마무리 질문으로 넘어갑니다") 후 응시 종료(`finishedAt`). 이후 코드 저장·파일 조작·초기화·자료·질문·AI·제출을 **서버가 막고**(`requireOpenSession`) 화면은 마무리 질문으로 바뀐다.
      - 확인 창은 모두 `@wing/ui` Dialog(`shared/ui/confirm-dialog.tsx` + `shared/providers/confirm-provider.tsx` 의 `useConfirm()`). 제출 3종·파일 삭제·초기화가 같은 창을 쓴다(`window.confirm` 안 씀).
      - 2단계 제출은 1단계 제출 전엔 서버가 거절한다. 최종 제출은 2단계에서만.
