@@ -18,9 +18,9 @@ BACKEND_ENV="${WING_BACKEND_ENV:-$PWD/apps/backend/.env}"
 EXAM_ROOT="${WING_EXAM_ROOT:-$HOME/.local/share/wing}"
 ENGINE_SOCKET="${WING_ENGINE_SOCKET:-/run/user/$(id -u)/podman/podman.sock}"
 PREVIEW_PORTS="${WING_PREVIEW_PORTS:-20000-20019}"
-DEFAULT_PREVIEW_URL_TEMPLATE='https://p{port}.<서버 IP 대시 표기>.sslip.io:8443'
-PREVIEW_URL_TEMPLATE="${WING_PREVIEW_URL_TEMPLATE:-$DEFAULT_PREVIEW_URL_TEMPLATE}"
-TASK_API_PUBLIC_URL="${WING_TASK_API_URL:-https://<운영 서버 IP>/task-api}"
+# 운영 서버 주소는 레포에 두지 않는다 — .deploy/.env(gitignore)에 적는다
+PREVIEW_URL_TEMPLATE="${WING_PREVIEW_URL_TEMPLATE:?.deploy/.env 에 WING_PREVIEW_URL_TEMPLATE 를 지정하세요 — 형식은 .claude/docs/tooling.md}"
+TASK_API_PUBLIC_URL="${WING_TASK_API_URL:?.deploy/.env 에 WING_TASK_API_URL 을 지정하세요 — 형식은 .claude/docs/tooling.md}"
 BUILDER_IMAGES_DIR="${WING_BUILDER_IMAGES_DIR:-}"
 
 wait_healthy() {
