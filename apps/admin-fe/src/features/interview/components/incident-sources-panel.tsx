@@ -111,10 +111,19 @@ function SourceList({
   );
 }
 
-function SourceChoices({ controller, sources }: { controller: InterviewController; sources: IncidentSources }) {
+interface SourceChoicesProps {
+  controller: InterviewController;
+  sources: IncidentSources;
+  confirmText: string | null;
+}
+
+function SourceChoices({ controller, sources, confirmText }: SourceChoicesProps) {
   const id = controller.interview.interview_id;
   const disabled = controller.busy !== null || controller.readOnly;
   const choose = (source: ChosenSource, incidentId?: string) => {
+    if (confirmText !== null && !window.confirm(confirmText)) {
+      return;
+    }
     void controller.run('사례를 고르는 중', (revision) =>
       chooseIncidentSource(id, { revision, source, incident_id: incidentId }),
     );
@@ -164,9 +173,11 @@ const DEFAULT_SUMMARY = '인터뷰할 사례가 없나요? 이미 있는 사례�
 export function IncidentSourcesPanel({
   controller,
   summary = DEFAULT_SUMMARY,
+  confirmText = null,
 }: {
   controller: InterviewController;
   summary?: string;
+  confirmText?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const id = controller.interview.interview_id;
@@ -185,7 +196,9 @@ export function IncidentSourcesPanel({
           </Notice>
         )}
         {sources.loading && <LoadingBlock label="사례를 불러오는 중" />}
-        {sources.data !== null && <SourceChoices controller={controller} sources={sources.data} />}
+        {sources.data !== null && (
+          <SourceChoices controller={controller} sources={sources.data} confirmText={confirmText} />
+        )}
       </div>
     </Disclosure>
   );

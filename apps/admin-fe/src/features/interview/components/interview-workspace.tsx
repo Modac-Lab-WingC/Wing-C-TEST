@@ -12,6 +12,7 @@ import { IncidentReviewStep } from '@/features/interview/components/incident-rev
 import { IncidentStep } from '@/features/interview/components/incident-step';
 import { InterviewStatus, PseudonymText } from '@/features/interview/components/interview-parts';
 import { InterviewStepper } from '@/features/interview/components/interview-stepper';
+import { PickedCaseSwitch } from '@/features/interview/components/picked-case-switch';
 import { SuccessStep } from '@/features/interview/components/success-step';
 import { type RenderTask, TaskReviewBody } from '@/features/interview/components/task-review-step';
 import { TrapStep } from '@/features/interview/components/trap-step';
@@ -114,7 +115,10 @@ function StageSection({ controller, renderTask }: StageProps) {
   if (generation === null) {
     return (
       <PageSection id="interview-stage" title={STAGE_LABEL[interview.stage]}>
-        {stageView}
+        <div className="flex flex-col gap-4">
+          <PickedCaseSwitch controller={controller} />
+          {stageView}
+        </div>
       </PageSection>
     );
   }

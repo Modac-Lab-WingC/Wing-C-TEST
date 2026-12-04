@@ -258,6 +258,10 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     사례의 비고(`notes`)는 읽기만 한다 — 처음 대응을 "모릅니다"로 냈으면 서버가 "실제 실패 시도는 확인되지 않음…"을 붙인다(`IncidentNotes`).
     인터뷰 응답의 `incident_checks`(P1 #351, 코드가 공개 사례 칸 규칙으로 점검한 문장, 모두 `사례 점검: ` 으로 시작)를 사례 칸 위에 펼쳐 보인다(`IncidentChecks`).
     표시만 하고 확인을 막지 않는다. 서버가 저장된 사례로 계산하므로 고친 칸은 [다시 검증] 뒤에 다시 점검된다. 공개·회사 사례·닫힌 인터뷰는 서버가 빈 목록을 준다.
+  - 고른 사례(공개·회사) 되돌리기(`picked-case-switch.tsx`): ⑥·⑦·⑧ 단계 화면 맨 위에 "고른 사례 바꾸기 — 지금 사례: 제목"을 둔다(생성 화면이 떠 있을 땐 그리지 않음).
+    [인터뷰 사례로 돌아가기]는 `/incident/source` `{ source: 'known_problem' }` — 서버가 사례·답안·역량·과제를 비우고 ③ 으로 돌리며 사례 대화는 남긴다.
+    [다른 사례로 바꾸기]는 ③ 과 같은 사례 목록 패널이다. ⑦·⑧ 에서는 고른 역량·만든 과제가 비워지므로 둘 다 `window.confirm` 을 거친다(⑥ 은 잃는 것이 없어 바로).
+    인터뷰 사례에는 이 칸이 없다(⑧ 의 "앞 단계로 돌아가기"를 쓴다).
   - ⑦ 역량 2~3개(추천 미리 체크) → `/competencies` 다음 `/generate`. ⑧ 과제는 명세 화면의 `FeatureTask`·`IncidentTask` 를 라우트가 `renderTask` 로 넘겨 그린다.
     확장 문항(`spec.extension_slots`, 사례형)도 공통 과제 아래에 같은 `renderTask` 로 슬롯마다 접어 그린다(`extension-slots.tsx`). 표시 중 그 슬롯을 가리키는 것
     (끝의 `(확장 슬롯 s1 · 역량)` — P1 #361, 또는 경로 `slots[s1]`)이 있으면 "표시 N건"을 달고 펼쳐 둔다(`utils/slot-flags.ts`). ⑨ 승인된 화면도 같다.
@@ -268,7 +272,7 @@ P1 명세 `wing-recruiter-interview-spec.md` 를 따른다. P1 의 `/interviews`
     `failed` 는 `reason`, `interrupted` 는 "서버가 다시 시작돼 …"를 보이고 [이어서 하기](`POST /generation/resume`)와 [역량 다시 고르기](역량 칸을 아래에 펼침 —
     다시 고르면 서버가 멈춘 생성을 버리고 처음부터)를 둔다.
     사유에 `다른 사례를 골라 주세요` 가 있으면(코딩 환경으로 시험할 수 없는 사례 — P1 #351 부터 이어서 하기가 409) 두 버튼 대신 사례를 바꾸는 길을 둔다
-    (`case-change-panel.tsx`): 이미 있는 사례 고르기(`/incident/source`)와 고치기(인터뷰 사례면 ⑥ 사례 고치기·③ 프로젝트 설명부터, 고른 사례면 ③ 만). 둘 다 서버가 멈춘 생성을 지운다.
+    (`case-change-panel.tsx`): 이미 있는 사례 고르기(`/incident/source`)와 고치기(인터뷰 사례면 ⑥ 사례 고치기·③ 프로젝트 설명부터, 고른 사례면 [인터뷰 사례로 돌아가기]·③ 프로젝트 설명부터). 둘 다 서버가 멈춘 생성을 지운다.
     그래도 이어서 하기가 이 문구로 409 면 "다른 화면에서 바뀜" 안내 없이 서버 문구만 보인다(`interview-errors.ts`). 생성 중에는 폐기 버튼을 잠근다(그 밖의 버튼은 단계 화면이 가려져 보이지 않음).
     타입(`GenerationView`·`InterviewGeneration`)은 P1 계약대로 `types/interview.ts` 에 손으로 썼다 — P1 배포 뒤 `interview-api.gen.ts` 를 다시 만들면 옮긴다.
     `review_flags` 는 맨 위 빨간 상자. `사례 점검: `·`재료 점검: ` 문장(P1 #351)은 빨간 상자에서 빼 머리말별로 접어 둔다(승인을 막지 않음). 짚은 질문 답은 AI 초안(저장 안 함) → 고쳐서 저장.
