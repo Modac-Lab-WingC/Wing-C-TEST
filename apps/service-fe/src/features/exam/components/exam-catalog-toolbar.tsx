@@ -14,7 +14,7 @@ interface ExamCatalogToolbarProps {
 }
 
 function isKindFilter(value: string): value is KindFilter {
-  return value === 'all' || value === 'frontend' || value === 'backend' || value === 'other';
+  return value === 'all' || Object.hasOwn(KIND_LABELS, value);
 }
 
 export function ExamCatalogToolbar({ exams, filter, query, onFilterChange, onQueryChange }: ExamCatalogToolbarProps) {

@@ -15,6 +15,7 @@ const DEFAULT_ASSISTANT_MODEL = 'gemini-3.8-flash';
 const ROLE_BY_TEMPLATE_KIND: ReadonlyMap<string, string> = new Map([
   ['frontend', '프론트엔드 개발자'],
   ['backend', '백엔드 개발자'],
+  ['data', '데이터 엔지니어'],
 ]);
 const UNKNOWN_ROLE = '개발자';
 
