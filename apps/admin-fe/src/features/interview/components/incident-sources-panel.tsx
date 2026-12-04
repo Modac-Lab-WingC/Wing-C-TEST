@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { chooseIncidentSource, getIncidentSources } from '@/features/interview/api/interviews';
+import { SourcePreview } from '@/features/interview/components/incident-source-preview';
 import type { InterviewController } from '@/features/interview/hooks/use-interview';
 import type { IncidentSourceItem, IncidentSources } from '@/features/interview/types/interview';
 import { useAsyncResource } from '@/shared/hooks/use-async-resource';
@@ -68,6 +69,7 @@ function SourceRow({
           수 있어요.
         </span>
       )}
+      {item.preview !== undefined && <SourcePreview preview={item.preview} />}
     </li>
   );
 }

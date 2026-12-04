@@ -54,6 +54,19 @@ export type Interview = InterviewState & {
   incident_checks?: string[];
 };
 
+export type IncidentSourcePreview = Pick<
+  PublicIncident,
+  | 'org'
+  | 'url'
+  | 'published'
+  | 'source_lang'
+  | 'symptom'
+  | 'naive_fix'
+  | 'root_cause'
+  | 'why_naive_fails'
+  | 'key_insight'
+>;
+
 export interface IncidentSourceItem {
   incident_id: string;
   title: string;
@@ -61,6 +74,7 @@ export interface IncidentSourceItem {
   usable: boolean;
   unusable_reason?: string;
   reask?: string | null;
+  preview?: IncidentSourcePreview;
   from_interview?: boolean;
   used_by_postings?: number;
 }
