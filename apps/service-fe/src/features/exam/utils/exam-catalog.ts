@@ -7,6 +7,7 @@ export type ExamCardStatus = 'ready' | 'warming' | 'preparing' | 'in-progress' |
 export const KIND_LABELS: Record<ExamKind, string> = {
   frontend: '프론트엔드',
   backend: '백엔드',
+  data: '데이터',
   other: '기타',
 };
 
@@ -18,7 +19,7 @@ export const STATUS_LABELS: Record<ExamCardStatus, string> = {
   finished: '제출 완료',
 };
 
-const KIND_ORDER: readonly ExamKind[] = ['frontend', 'backend', 'other'];
+const KIND_ORDER: readonly ExamKind[] = ['frontend', 'backend', 'data', 'other'];
 
 export function availableKinds(exams: readonly ExamSummary[]): ExamKind[] {
   return KIND_ORDER.filter((kind) => exams.some((exam) => exam.kind === kind));

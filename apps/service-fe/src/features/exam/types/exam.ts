@@ -1,4 +1,4 @@
-export type ExamKind = 'frontend' | 'backend' | 'other';
+export type ExamKind = 'frontend' | 'backend' | 'data' | 'other';
 
 export type ExamAvailability = 'ready' | 'preparing' | 'warming';
 

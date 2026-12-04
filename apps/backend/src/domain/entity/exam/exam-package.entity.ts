@@ -50,7 +50,7 @@ export interface ContainerImage {
   readonly name: string;
 }
 
-export type WorkspaceKind = 'frontend' | 'backend' | 'other';
+export type WorkspaceKind = 'frontend' | 'backend' | 'data' | 'other';
 
 export interface WorkspaceCommands {
   readonly build: string | null;

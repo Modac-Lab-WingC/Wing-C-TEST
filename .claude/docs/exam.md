@@ -176,6 +176,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
 | --------------------- | ---------- | -------- | ---------------------------------- |
 | `frontend/…`          | `frontend` | 있음     | `commands` + vitest 파일 하나      |
 | `backend/…`           | `backend`  | API 호출 | `commands` + `bootRun`·`java -jar` |
+| `data/…`              | `data`     | 없음     | `commands` 그대로                  |
 | 그 밖                 | `other`    | 없음     | `commands` 그대로                  |
 
 `GET /api/exam-sessions/:id` 의 `workspace: { kind, preview, terminalCommands }` 로 service-fe 가 하단 탭·터미널 안내를 바꾼다. 나머지 화면은 같다.
@@ -226,7 +227,7 @@ mkdir -p exam-packages && tar -xf ct-a7f2e982833d-r1.tar -C exam-packages
   - 목록(`GET /api/exams`): `GET /builds?limit=200` 한 번 + 로컬 폴더 상태만으로 만든다(README·facilitator 는 받지 않는다 → 빠름).
     `common_id` 마다 `seq` 가 가장 큰 목록 대상 빌드 1개. 대상 = `approved`·`published`(+`packages_final_at`),
     `TASK_API_INCLUDE_REVIEW=true` 면 `review` 도. `failed`·`pending`·`generating`·`verifying` 은 늘 뺀다(`isListedBuild`, `newestPerCommonId`).
-    응답 `[{ id, title, kind('frontend'|'backend'|'other', template_ref 앞부분), timeLimitMin|null, stageTwoTimeLimitMin|null, availability('ready'|'preparing') }]`.
+    응답 `[{ id, title, kind('frontend'|'backend'|'data'|'other', template_ref 앞부분 — 과제 목록 필터 프론트엔드·백엔드·데이터·기타), timeLimitMin|null, stageTwoTimeLimitMin|null, availability('ready'|'preparing') }]`.
     시간은 캐시에 facilitator 가 있을 때만 채우고 없으면 `null`(목록에서 facilitator 를 받지 않는다).
   - `availability`: 그 빌드의 전달 폴더에 `candidate/`·`grader/` 가 모두 `.done` 을 갖고, 각 `SHA256SUMS` 의 파일이 해시와 맞으면 `ready`, 아니면 `preparing`
     (`infrastructure/exam/delivery-verifier.ts`). `eval_kit/` 은 없어도 된다. 해시는 경로+크기+mtime 키로 메모리에 기억해 같은 파일을 다시 읽지 않는다.
