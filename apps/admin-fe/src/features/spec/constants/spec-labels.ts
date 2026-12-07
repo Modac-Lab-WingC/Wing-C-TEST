@@ -30,6 +30,8 @@ export const POSTING_SECTION_LABEL: Record<PostingSection, string> = {
   other: '기타·제외',
 };
 
+export const POSTING_SECTIONS = Object.keys(POSTING_SECTION_LABEL) as PostingSection[];
+
 export const ARTIFACT_ROLE_LABEL: Record<ArtifactRole, string> = { key: '핵심', support: '보조', distractor: '방해' };
 
 export const TASK_KIND_LABEL: Record<TaskKind, string> = { incident: '이슈 해결형', feature: '기능 개발형' };

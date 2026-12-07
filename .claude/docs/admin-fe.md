@@ -144,6 +144,12 @@ Task API `/ui/` 의 작업대(명세)와 빌드 화면을 옮겨 온 것이다.
   확인 칸 위에 알린다. 확정이 409 `posting_duplicate` 면 "그래도 따로 등록" 버튼 → `allow_duplicate: true` 로 다시 보낸다(`use-posting-confirm.ts`).
   명세 화면과 인터뷰의 "아직 공고가 없어요"가 같은 등록 칸을 쓴다. 이 두 칸은 `task-api.gen.ts` 를 다시 만들지 않고 `types/spec.ts` 에서 더했다
   (지금 OpenAPI 로 다시 만들면 `TaskItem` 이 Input/Output 으로 나뉘어 명세 화면 타입을 함께 고쳐야 한다).
+- 공고 내용 보기(`features/spec/components/posting-detail.tsx`): 공고 찾기 줄마다(명세 화면·인터뷰 시작이 같은 `PostingSearch`)와 같은 공고 안내의 id 마다
+  [공고 내용 보기] — 펼칠 때만 `GET /postings/{id}` 를 부른다(Task API 속도 제한 때문. 다시 펼치면 받은 내용을 먼저 보이고 새로 읽는다). 펼쳐도 고르지 않는다.
+  실행 상세 헤더는 화면을 열 때 받은 공고로 [공고 내용]을 그리고, 인터뷰·빌드 상세 헤더는 라우트가 `renderPosting` 으로 넘긴다(interview·build feature 는 spec 을 import 못 함).
+  P1 `lines`(`[{line_id, section, text}]`, 담당업무 → 자격요건 → 우대사항)를 절마다 묶고, 줄 옆 칩은 `competencies[].line_ids` 를 거꾸로 이어
+  그 줄에서 잡힌 역량을 보인다(채운 칩 주 역량, 빈 칩 우대사항에만 나온 보조 역량). `lines` 가 없는 응답이면 안내 문구와 역량 칩만 보여 P1 과 어느 쪽을 먼저 배포해도 된다.
+  `lines` 는 `task-api.gen.ts` 를 다시 만들지 않고 `types/spec.ts` 에서 선택 칸으로 더했다. 지원자 리포트 문제 정보 탭(Wing backend 경유)에는 아직 없다.
 - 문제 고르기(P1 #274): 고른 공고로 `GET /postings/{id}/tasks`(이 공고와 이어진 공고에 승인된 문제, 최근 승인 순)를 읽고, 2개 이상이면 STEP 1 에
   고르기 칸(`run-task-field.tsx`, `use-task-choice.ts`)을 띄워 `POST /runs` 에 `common_id` 로 보낸다. 고르지 않으면 보내지 않는다. 이어진 공고에만 하나 있으면
   서버가 그것을 쓰므로 칸을 띄우지 않는다. 422 `common_task_choice_required` 면 칸을 띄우고, `common_task_not_choosable` 이면 다시 고르라고 안내한다.

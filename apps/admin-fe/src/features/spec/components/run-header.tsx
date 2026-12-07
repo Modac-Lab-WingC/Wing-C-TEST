@@ -1,5 +1,6 @@
 import { Badge } from '@wing/ui/components/badge';
 
+import { PostingDetailBody } from '@/features/spec/components/posting-detail';
 import { RunStatusBadge } from '@/features/spec/components/run-status-badge';
 import type { RunPage, RunView } from '@/features/spec/types/spec';
 import { postingKindLabel } from '@/features/spec/utils/posting-name';
@@ -38,6 +39,13 @@ export function RunHeader({ page, view }: { page: RunPage; view: RunView }) {
           {metaParts(page, view).map((part) => (
             <span key={part}>{part}</span>
           ))}
+          {page.posting !== null && (
+            <Disclosure className="basis-full" summary="공고 내용">
+              <div className="mt-2">
+                <PostingDetailBody posting={page.posting} />
+              </div>
+            </Disclosure>
+          )}
           <Disclosure className="basis-full" summary="세부 정보">
             <ul className="mt-1 flex flex-col gap-0.5 font-mono break-all">
               {technicalParts(page, view).map((part) => (

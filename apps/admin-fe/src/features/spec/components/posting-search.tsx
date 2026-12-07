@@ -6,6 +6,7 @@ import { cn } from '@wing/ui/lib/utils';
 import { POSTING_SEARCH_LIMIT } from '@/features/spec/api/postings';
 import { PostingCareerEditor } from '@/features/spec/components/posting-career-editor';
 import { PostingCompanyEditor } from '@/features/spec/components/posting-company-editor';
+import { PostingDetailToggle } from '@/features/spec/components/posting-detail';
 import type { PickedPosting } from '@/features/spec/hooks/use-new-run';
 import { usePostingSearch } from '@/features/spec/hooks/use-posting-search';
 import type { PostingHit } from '@/features/spec/types/spec';
@@ -49,19 +50,19 @@ function HitList({
   scoped: boolean;
 }) {
   return (
-    <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
+    <ul className="flex max-h-120 flex-col gap-1 overflow-y-auto">
       {hits.map((hit) => (
-        <li key={hit.posting_id}>
+        <li
+          key={hit.posting_id}
+          className={cn('flex flex-col rounded-lg border', picked?.id === hit.posting_id && 'border-primary')}
+        >
           <button
             type="button"
             aria-pressed={picked?.id === hit.posting_id}
             onClick={() => {
               onPick(toPicked(hit, scoped));
             }}
-            className={cn(
-              'flex w-full flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted/50',
-              picked?.id === hit.posting_id && 'border-primary',
-            )}
+            className="flex w-full flex-col items-start gap-0.5 rounded-t-lg px-3 pt-2 pb-1 text-left text-sm hover:bg-muted/50"
           >
             <span className="font-medium">{hitName(hit, scoped)}</span>
             <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -71,6 +72,7 @@ function HitList({
               <span className="font-mono">{hit.posting_id}</span>
             </span>
           </button>
+          <PostingDetailToggle postingId={hit.posting_id} className="px-3 pb-2" withMeta={false} />
         </li>
       ))}
     </ul>

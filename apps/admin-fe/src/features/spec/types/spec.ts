@@ -24,13 +24,21 @@ export type ApprovalDecision = Schemas['ApprovalDecision'];
 export type DecisionStatus = ApprovalDecision['status'];
 export type ReviseTarget = NonNullable<ApprovalDecision['revise_target']>;
 export type PostingHit = Schemas['PostingHit'];
-export type PostingProfile = Schemas['PostingProfileView'];
+export type PostingCompetency = Schemas['PostingCompetency'];
+export type PostingSection = Schemas['PostingLineIn']['section'];
+
+export interface PostingLine {
+  line_id: string;
+  section: PostingSection;
+  text: string;
+}
+
+export type PostingProfile = Schemas['PostingProfileView'] & { lines?: PostingLine[] };
 export type CareerLevelOut = Schemas['CareerLevelOut'];
 export type SuggestResponse = Schemas['SuggestResponse'] & {
   existing_posting_ids?: string[];
   similar_posting_ids?: string[];
 };
-export type PostingSection = Schemas['PostingLineIn']['section'];
 export type ConfirmRequest = Schemas['ConfirmRequest'] & { allow_duplicate?: boolean };
 export type ConfirmResponse = Schemas['ConfirmResponse'];
 

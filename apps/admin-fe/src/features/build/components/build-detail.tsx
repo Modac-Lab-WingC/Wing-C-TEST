@@ -1,6 +1,6 @@
 import { Badge } from '@wing/ui/components/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wing/ui/components/tabs';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { ArtifactsSection } from '@/features/build/components/artifacts-section';
 import { BuildCasesSection } from '@/features/build/components/build-cases-section';
@@ -80,7 +80,12 @@ function BuildTabs({ page, build, tab, onTabChange: setTab }: BuildTabsProps) {
   );
 }
 
-export function BuildDetail({ page }: { page: BuildPage }) {
+interface BuildDetailProps {
+  page: BuildPage;
+  renderPosting: (postingId: string) => ReactNode;
+}
+
+export function BuildDetail({ page, renderPosting }: BuildDetailProps) {
   const { build, now } = useBuildProgress(page.build, page.loadedAt);
   const [tab, setTab] = useState<BuildTab>('verify');
   const decision = hasBuildDecision(build.status);
@@ -93,6 +98,7 @@ export function BuildDetail({ page }: { page: BuildPage }) {
         onOpenProblem={() => {
           setTab('problem');
         }}
+        renderPosting={renderPosting}
       />
       {decision ? (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
