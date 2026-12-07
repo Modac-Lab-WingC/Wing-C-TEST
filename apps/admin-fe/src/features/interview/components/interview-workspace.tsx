@@ -1,5 +1,5 @@
 import { Badge } from '@wing/ui/components/badge';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import { ApprovalPanel } from '@/features/interview/components/approval-panel';
 import { ApprovedPanel } from '@/features/interview/components/approved-panel';
@@ -137,10 +137,11 @@ function StageSection({ controller, renderTask }: StageProps) {
 interface InterviewWorkspaceProps {
   initial: Interview;
   renderTask: RenderTask;
+  renderPosting: (postingId: string) => ReactNode;
   onDeleted: () => void;
 }
 
-export function InterviewWorkspace({ initial, renderTask, onDeleted }: InterviewWorkspaceProps) {
+export function InterviewWorkspace({ initial, renderTask, renderPosting, onDeleted }: InterviewWorkspaceProps) {
   const controller = useInterview(initial);
   const { interview } = controller;
   return (
@@ -158,6 +159,7 @@ export function InterviewWorkspace({ initial, renderTask, onDeleted }: Interview
             <span>{interview.company}</span>
             <span className="font-mono">{interview.posting_id}</span>
             <span className="font-mono">{interview.interview_id}</span>
+            {renderPosting(interview.posting_id)}
           </>
         }
         actions={

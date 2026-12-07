@@ -5,7 +5,8 @@ import { Badge } from '@wing/ui/components/badge';
 import { Button } from '@wing/ui/components/button';
 import { Input } from '@wing/ui/components/input';
 
-import { POSTING_SECTION_LABEL } from '@/features/spec/constants/spec-labels';
+import { PostingDetailToggle } from '@/features/spec/components/posting-detail';
+import { POSTING_SECTION_LABEL, POSTING_SECTIONS } from '@/features/spec/constants/spec-labels';
 import type { PostingRegister } from '@/features/spec/hooks/use-posting-register';
 import type { PostingSection, SuggestResponse } from '@/features/spec/types/spec';
 import { CareerLevelBadge } from '@/shared/ui/career-level-badge';
@@ -16,7 +17,6 @@ import { Notice } from '@/shared/ui/notice';
 
 const SUB_CANDIDATE_LIMIT = 5;
 const SCORE_DIGITS = 2;
-const SECTIONS = Object.keys(POSTING_SECTION_LABEL) as PostingSection[];
 
 function sectionCount(suggestion: SuggestResponse, section: PostingSection): number {
   return suggestion.lines.filter((line) => line.section === section).length;
@@ -34,7 +34,7 @@ function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
       }
     >
       <div className="mt-2 flex flex-wrap gap-1">
-        {SECTIONS.map((section) => (
+        {POSTING_SECTIONS.map((section) => (
           <Badge key={section} variant="outline">
             {POSTING_SECTION_LABEL[section]} {sectionCount(suggestion, section)}
           </Badge>
@@ -52,6 +52,25 @@ function SegmentedLines({ suggestion }: { suggestion: SuggestResponse }) {
   );
 }
 
+function PostingIdList({ ids }: { ids: string[] }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {ids.map((id) => (
+        <li key={id}>
+          <PostingDetailToggle
+            postingId={id}
+            summary={
+              <>
+                <span className="font-mono">{id}</span> 내용 보기
+              </>
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DuplicateNotice({ register, suggestion }: { register: PostingRegister; suggestion: SuggestResponse }) {
   const existing = suggestion.existing_posting_ids ?? [];
   const similar = suggestion.similar_posting_ids ?? [];
@@ -64,16 +83,18 @@ function DuplicateNotice({ register, suggestion }: { register: PostingRegister; 
       <AlertTitle>같은 공고가 이미 있을 수 있습니다</AlertTitle>
       <AlertDescription className="flex flex-col gap-1.5">
         {existing.length > 0 && (
-          <span>
-            같은 회사·같은 원문으로 이미 확정한 공고가 있습니다:{' '}
-            <span className="font-mono">{existing.join(', ')}</span>. 그 공고를 고르면 됩니다.
-          </span>
+          <div className="flex flex-col gap-1">
+            <span>같은 회사·같은 원문으로 이미 확정한 공고가 있습니다. 그 공고를 고르면 됩니다.</span>
+            <PostingIdList ids={existing} />
+          </div>
         )}
         {similar.length > 0 && (
-          <span className="text-muted-foreground">
-            같은 제목인데 원문이 다른 공고: <span className="font-mono">{similar.join(', ')}</span> — 고쳐 올린 같은
-            공고인지 확인하세요.
-          </span>
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground">
+              같은 제목인데 원문이 다른 공고입니다. 고쳐 올린 같은 공고인지 확인하세요.
+            </span>
+            <PostingIdList ids={similar} />
+          </div>
         )}
         {register.duplicate && (
           <div>

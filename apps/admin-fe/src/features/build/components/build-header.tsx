@@ -1,4 +1,5 @@
 import { Button } from '@wing/ui/components/button';
+import type { ReactNode } from 'react';
 
 import { BuildQueueLine } from '@/features/build/components/build-queue-line';
 import { BuildStageProgress } from '@/features/build/components/build-stage-progress';
@@ -14,9 +15,10 @@ interface BuildHeaderProps {
   build: BuildDetail;
   now: number;
   onOpenProblem: () => void;
+  renderPosting: (postingId: string) => ReactNode;
 }
 
-export function BuildHeader({ build, now, onOpenProblem }: BuildHeaderProps) {
+export function BuildHeader({ build, now, onOpenProblem, renderPosting }: BuildHeaderProps) {
   return (
     <div className="flex flex-col gap-3">
       <PageHeader
@@ -44,6 +46,7 @@ export function BuildHeader({ build, now, onOpenProblem }: BuildHeaderProps) {
             <span className="font-mono" title={build.posting_id ?? undefined}>
               {build.build_id}
             </span>
+            {build.posting_id && renderPosting(build.posting_id)}
           </>
         }
         actions={

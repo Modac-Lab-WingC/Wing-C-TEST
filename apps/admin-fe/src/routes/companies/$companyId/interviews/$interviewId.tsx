@@ -4,6 +4,7 @@ import { getInterview } from '@/features/interview/api/interviews';
 import { InterviewWorkspace } from '@/features/interview/components/interview-workspace';
 import { FeatureTask } from '@/features/spec/components/feature-task';
 import { IncidentTask } from '@/features/spec/components/incident-task';
+import { PostingDetailToggle } from '@/features/spec/components/posting-detail';
 import { TaskApiLoadError } from '@/shared/ui/task-api-load-error';
 import { Page } from '@/shared/ui/page';
 
@@ -43,6 +44,9 @@ function RouteComponent() {
         renderTask={(task) =>
           task.task_kind === 'feature' ? <FeatureTask task={task} /> : <IncidentTask task={task} />
         }
+        renderPosting={(postingId) => (
+          <PostingDetailToggle postingId={postingId} summary="공고 내용" className="basis-full" />
+        )}
       />
     </Page>
   );
